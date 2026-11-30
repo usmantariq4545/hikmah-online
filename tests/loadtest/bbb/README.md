@@ -16,6 +16,9 @@ Repo Settings > Secrets and variables > Actions > New repository secret:
 
 ## Run it
 
+The workflow appears in the Actions tab only once this file is on `main`. Start with a smoke run
+(runners 1, bots 3, step 2) and check the screenshot and monitor counts before the full 40.
+
 Actions > "BBB load test" > Run workflow. Defaults: 4 runners x 10 bots, 5-minute steps.
 
 Ramp (times from the start): 2 min warm-up, then 1 shard joins (10 bots), +1 shard every step, then one

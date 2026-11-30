@@ -3,7 +3,7 @@
 import { chromium } from 'playwright';
 import os from 'node:os';
 import fs from 'node:fs';
-import { joinUrl } from './bbb-api.mjs';
+import { create, joinUrl } from './bbb-api.mjs';
 
 const env = process.env;
 const MEETING_ID = env.MEETING_ID;
@@ -113,6 +113,8 @@ const sys = [];
 const bots = [];
 console.log(`shard ${SHARD}: waiting ${START_DELAY_S}s, then ${BOTS} bots`);
 await sleep(START_DELAY_S * 1000);
+// BBB drops a meeting nobody joined within a few minutes; create is idempotent, so re-create before joining.
+if (!TEST_URL) await create(MEETING_ID).catch((e) => console.log(`shard ${SHARD}: re-create failed: ${e.message}`));
 
 const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
   '--disable-gpu', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
