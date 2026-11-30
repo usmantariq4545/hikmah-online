@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-30 — Live class load test on GitHub Actions (free)
+
+- New manual workflow "BBB load test" (.github/workflows/bbb-loadtest.yml, code in tests/loadtest/bbb/): headless
+  Chromium bots with fake camera/mic join one BigBlueButton meeting, ramping 10 → 20 → 30 → 40 (4 free runners x 10
+  bots, 5-minute steps, about 27 min). One teacher bot with mic + webcam, four with mic, the rest listen-only.
+- Uses its own meeting (hikmah-loadtest-<run id>): no recording, no callbacks, no Moodle link, so attendance never
+  sees it; ended automatically. Needs repository secrets BBB_URL and BBB_SECRET. Logs never show join links.
+- Report in the run summary: participants/voice/video per step from getMeetingInfo, join times, audio, packet loss,
+  RTT, runner load. Checked: API checksum accepted by BiggerBlueButton (getMeetingInfo on an unknown id). Not yet
+  run for real: the client selectors and userdata params are unconfirmed until the first run.
+
 ## 2026-11-28 — "Complete your details" as one clean form
 
 - user/edit.php is one white card with one column: labels above the boxes, standard 1rem text, no section headings or
