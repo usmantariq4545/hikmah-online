@@ -98,6 +98,8 @@ async function runBot(browser, n, bots) {
     bot.joined = true;
     await sleep(5000);
     bot.audio = await anyVisible(page, AUDIO);
+    // BBB joins muted; unmute the teacher so the fake tone is mixed and sent to everyone, like a real lesson.
+    if (p.role === 'MODERATOR') await page.locator('[data-test="unmuteMicButton"]').first().click({ timeout: 10000 }).catch(() => {});
     if (n === 0) {
       await sleep(55000);
       await page.screenshot({ path: `results/shard-${SHARD}-bot0.png` }).catch(() => {});
