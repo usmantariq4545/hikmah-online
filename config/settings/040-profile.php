@@ -19,13 +19,17 @@ if (!$category) {
 }
 
 // Shortname => [name, datatype, required, on sign-up form, extra]. None is on the sign-up form: sign-up asks only
-// the basics and Moodle asks the required ones after the first sign-in (owner's decision, 2026-11-20).
+// the basics and Moodle asks the required ones after the first sign-in (owner's decision, 2026-11-20). Decision
+// 2026-11-30: all Hikmah fields stay required and Organization and Institute are added; sortorder follows this array
+// order on every run, so fields that already exist are moved into place too.
 $fields = [
     'hkgender' => ['Gender', 'menu', 1, 0, ['param1' => "Male\nFemale", 'defaultdata' => '']],
     'hkdob' => ['Date of birth', 'datetime', 1, 0, ['param1' => 1930, 'param2' => (int) date('Y'), 'param3' => 0]],
     'hkphone' => ['Mobile / WhatsApp number', 'text', 1, 0, ['param1' => 30, 'param2' => 30, 'param3' => 0]],
     'hkprofession' => ['Profession', 'text', 1, 0, ['param1' => 30, 'param2' => 100, 'param3' => 0]],
+    'hkorganization' => ['Organization', 'text', 1, 0, ['param1' => 30, 'param2' => 100, 'param3' => 0]],
     'hkqualification' => ['Highest qualification', 'text', 1, 0, ['param1' => 30, 'param2' => 100, 'param3' => 0]],
+    'hkinstitute' => ['Institute', 'text', 1, 0, ['param1' => 30, 'param2' => 100, 'param3' => 0]],
     'hkguardian' => ['Guardian contact (for learners under 18)', 'text', 0, 0, ['param1' => 40, 'param2' => 100,
         'param3' => 0]],
     'hkconsentcomms' => ['Send me news about new courses and offers by email', 'checkbox', 0, 0, ['defaultdata' => 0]],
