@@ -49,7 +49,8 @@ final class signup_test extends \advanced_testcase {
         $policy = \tool_policy\api::form_policydoc_add((object) [
             'name' => 'Terms', 'type' => \tool_policy\policy_version::TYPE_SITE,
             'audience' => \tool_policy\policy_version::AUDIENCE_ALL, 'archived' => 0, 'revision' => '1',
-            'summary_editor' => ['text' => 's', 'format' => FORMAT_HTML], 'content_editor' => ['text' => 'c', 'format' => FORMAT_HTML],
+            'summary_editor' => ['text' => 's', 'format' => FORMAT_HTML],
+            'content_editor' => ['text' => 'c', 'format' => FORMAT_HTML],
             'agreementstyle' => \tool_policy\policy_version::AGREEMENTSTYLE_CONSENTPAGE,
             'optional' => \tool_policy\policy_version::AGREEMENT_COMPULSORY,
         ]);

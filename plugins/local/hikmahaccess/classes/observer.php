@@ -62,15 +62,22 @@ class observer {
      * @param int $userid
      */
     public static function accept_compulsory_policies(int $userid): void {
-        $ids = [];
+        global $DB;
+        // Written directly: the policy tool's accept_policies() refuses when nobody is logged in yet, as here.
+        $now = time();
         foreach (\tool_policy\api::list_current_versions() as $version) {
-            if ((int) $version->optional === \tool_policy\policy_version::AGREEMENT_COMPULSORY) {
-                $ids[] = (int) $version->id;
+            if (
+                (int) $version->optional !== \tool_policy\policy_version::AGREEMENT_COMPULSORY
+                    || $DB->record_exists('tool_policy_acceptances', ['userid' => $userid, 'policyversionid' => $version->id])
+            ) {
+                continue;
             }
+            $record = ['policyversionid' => $version->id, 'userid' => $userid, 'status' => 1, 'lang' => current_language(),
+                'usermodified' => 0, 'note' => null, 'timecreated' => $now, 'timemodified' => $now];
+            $record['id'] = $DB->insert_record('tool_policy_acceptances', $record);
+            \tool_policy\event\acceptance_created::create_from_record((object) $record)->trigger();
         }
-        if ($ids) {
-            \tool_policy\api::accept_policies($ids, $userid);
-        }
+        \tool_policy\api::update_policyagreed($userid);
     }
 
     /**
