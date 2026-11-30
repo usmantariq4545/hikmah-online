@@ -35,11 +35,9 @@
         "privacyurl": "#",
         "termsurl": "#",
         "refundurl": "#",
-        "khizerphoto": "khizer.webp",
+        "featured": {"title": "Sample Course Title Here", "titlestart": "Sample Course", "titlemark": "Title Here", "announce": "Sample Course Title Here · Starts 1 Dec", "summary": "A short summary.", "startdate": "Starts 1 Dec", "mode": "Live", "islive": true, "length": "3 sessions", "teachers": "A. Teacher", "hasteachers": true, "isfree": false, "pricelabel": "PKR 1,500", "pricecurrency": "PKR", "priceamount": "1,500", "enrolurl": "#", "detailurl": "#"},
         "year": "2026",
         "promises": [{"title": "Grounded in tradition", "text": "Taught by trained scholars."}],
-        "sessions": [{"title": "Sources of Islamic Law", "text": "(Tue 1 Dec)"}],
-        "times": [{"title": "Pakistan (PKT)", "text": "8:00–9:30 PM"}],
         "courses": [],
         "topics": [{"name": "Seerah", "text": "Walk with the Prophet.", "tag1": "Makkan period", "tag2": "Character", "alt": "A mosque", "image": "seerah.jpg", "url": "#"}],
         "steps": [{"title": "Create your account", "text": "Sign up with your email."}],
@@ -51,11 +49,13 @@
 }}
 <div class="hk2">
 
+    {{#featured}}
     <a class="hk2-announce" href="#hk2-featured">
         <span class="hk2-chip hk2-chip--sun">{{#str}}home2_announce_new, theme_hikmah{{/str}}</span>
-        <span class="hk2-announce__text">{{#str}}home2_announce_text, theme_hikmah{{/str}}</span>
+        <span class="hk2-announce__text">{{announce}}</span>
         <span class="hk2-announce__more">{{#str}}home2_enroll, theme_hikmah{{/str}}{{> theme_hikmah/home2_arrow }}</span>
     </a>
+    {{/featured}}
 
     <section class="hk2-hero">
         <div class="hk2-wrap hk2-hero__grid">
@@ -89,30 +89,26 @@
         </div>
     </section>
 
+    {{#featured}}
     <section class="hk2-section" id="hk2-featured">
         <div class="hk2-wrap hk2-spot">
             <div data-hk-reveal="left">
                 <span class="hk2-chip hk2-chip--sun hk2-spot__new"><span class="hk2-dot hk2-dot--sky"></span>{{#str}}home2_announce_new, theme_hikmah{{/str}}</span>
-                <p class="hk2-spot__kicker">{{#str}}home2_spot_eyebrow, theme_hikmah{{/str}}</p>
-                <h2 class="hk2-title hk2-spot__title">{{#str}}home2_spot_title, theme_hikmah{{/str}} <span class="hk2-spot__mark">{{#str}}home2_spot_title_mark, theme_hikmah{{/str}}</span></h2>
-                <p class="hk2-lead">{{#str}}home2_spot_lead, theme_hikmah{{/str}}</p>
+                <h2 class="hk2-title hk2-spot__title">{{titlestart}} {{#titlemark}}<span class="hk2-spot__mark">{{titlemark}}</span>{{/titlemark}}</h2>
+                {{#summary}}<p class="hk2-lead">{{summary}}</p>{{/summary}}
                 <div class="hk2-chips">
-                    <span class="hk2-chip hk2-chip--ink">{{#str}}home2_spot_dates, theme_hikmah{{/str}}</span>
-                    <span class="hk2-chip hk2-chip--sun"><span class="hk2-dot"></span>{{#str}}home2_spot_live, theme_hikmah{{/str}}</span>
-                    <span class="hk2-chip">{{#str}}home2_spot_sessions, theme_hikmah{{/str}}</span>
-                    <span class="hk2-chip">{{#str}}home2_topic_sharia, theme_hikmah{{/str}}</span>
+                    {{#startdate}}<span class="hk2-chip hk2-chip--ink">{{startdate}}</span>{{/startdate}}
+                    {{#islive}}<span class="hk2-chip hk2-chip--sun"><span class="hk2-dot"></span>{{#str}}home2_spot_live, theme_hikmah{{/str}}</span>{{/islive}}
+                    {{^islive}}{{#mode}}<span class="hk2-chip">{{mode}}</span>{{/mode}}{{/islive}}
+                    {{#length}}<span class="hk2-chip">{{length}}</span>{{/length}}
                 </div>
-                <h3 class="hk2-spot__sub">{{#str}}home2_spot_cover, theme_hikmah{{/str}}</h3>
-                <ol class="hk2-spot__sessions">
-                    {{#sessions}}<li><strong>{{title}}</strong> {{text}}</li>{{/sessions}}
-                </ol>
+                {{#hasteachers}}
                 <div class="hk2-spot__teacher">
-                    {{#khizerphoto}}<img src="{{khizerphoto}}" alt="">{{/khizerphoto}}
                     <div>
-                        <div class="hk2-spot__name">{{#str}}home2_teacher_khizer, theme_hikmah{{/str}}</div>
-                        <div class="hk2-muted">{{#str}}home2_teacher_khizer_cred1, theme_hikmah{{/str}} · {{#str}}home2_teacher_khizer_cred2, theme_hikmah{{/str}}</div>
+                        <div class="hk2-spot__name">{{teachers}}</div>
                     </div>
                 </div>
+                {{/hasteachers}}
             </div>
             <aside class="hk2-enroll" data-hk-reveal="right" aria-label="{{#str}}detail_enrol, theme_hikmah{{/str}}">
                 <div class="hk2-enroll__media">
@@ -121,24 +117,19 @@
                 </div>
                 <div class="hk2-enroll__body">
                     <div class="hk2-enroll__price-box">
-                        <div class="hk2-enroll__price"><small>PKR</small>{{#str}}home2_spot_price, theme_hikmah{{/str}}</div>
-                        <p class="hk2-muted">{{#str}}home2_spot_pricenote, theme_hikmah{{/str}}</p>
+                        {{#isfree}}<div class="hk2-enroll__price">{{pricelabel}}</div>{{/isfree}}
+                        {{^isfree}}<div class="hk2-enroll__price"><small>{{pricecurrency}}</small>{{priceamount}}</div>
+                        <p class="hk2-muted">{{#str}}home2_spot_pricenote, theme_hikmah{{/str}}</p>{{/isfree}}
                     </div>
-                    <table class="hk2-enroll__times table-reboot">
-                        <caption>{{#str}}home2_spot_times, theme_hikmah{{/str}}</caption>
-                        <tbody>
-                            {{#times}}<tr><th scope="row">{{title}}</th><td>{{text}}</td></tr>{{/times}}
-                        </tbody>
-                    </table>
                     <div class="hk2-enroll__actions">
-                        <a class="hk2-btn hk2-btn--sun hk2-btn--block" href="{{catalogurl}}">{{#str}}home2_enroll, theme_hikmah{{/str}}{{> theme_hikmah/home2_arrow }}</a>
-                        <a class="hk2-link" href="{{catalogurl}}">{{#str}}home2_spot_details, theme_hikmah{{/str}}{{> theme_hikmah/home2_arrow }}</a>
-                        <p class="hk2-muted">{{#str}}home2_spot_note, theme_hikmah{{/str}}</p>
+                        <a class="hk2-btn hk2-btn--sun hk2-btn--block" href="{{enrolurl}}">{{#str}}home2_enroll, theme_hikmah{{/str}}{{> theme_hikmah/home2_arrow }}</a>
+                        <a class="hk2-link" href="{{detailurl}}">{{#str}}home2_spot_details, theme_hikmah{{/str}}{{> theme_hikmah/home2_arrow }}</a>
                     </div>
                 </div>
             </aside>
         </div>
     </section>
+    {{/featured}}
 
     {{#courses.0}}
     <section class="hk2-section hk2-section--tint">
