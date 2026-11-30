@@ -65,3 +65,23 @@
     }
     update();
 })();
+
+// Continue with Google: the agreement box must be ticked first, and the choice is remembered for ten minutes
+// (cookie read by local_hikmahaccess\observer::user_created) so the policy tool does not ask again after sign-up.
+(function() {
+    var box = document.getElementById('id_hkagree');
+    if (!box) {
+        return;
+    }
+    document.querySelectorAll('.hk-signup-idp a.login-identityprovider-btn').forEach(function(a) {
+        a.addEventListener('click', function(e) {
+            if (!box.checked) {
+                e.preventDefault();
+                box.focus();
+                box.reportValidity();
+                return;
+            }
+            document.cookie = 'hk_agreed=1; path=/; max-age=600; SameSite=Lax';
+        });
+    });
+})();

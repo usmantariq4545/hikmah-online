@@ -35,6 +35,40 @@ class observer {
     }
 
     /**
+     * A person who ticked the agreement box on the sign-up form and then chose Continue with Google (signup.js sets the
+     * hk_agreed cookie) has agreed once: record the policy tool's acceptances now, so it does not ask a second time.
+     * Anyone else, and anyone with a newly published policy version later, still gets the policy tool's own pages.
+     *
+     * @param \core\event\user_created $event
+     */
+    public static function user_created(\core\event\user_created $event): void {
+        global $CFG, $DB;
+        if (empty($_COOKIE['hk_agreed']) || ($CFG->sitepolicyhandler ?? '') !== 'tool_policy') {
+            return;
+        }
+        if ($DB->record_exists('user', ['id' => $event->objectid, 'auth' => 'oauth2'])) {
+            self::accept_compulsory_policies((int) $event->objectid);
+        }
+    }
+
+    /**
+     * Records acceptance of the current version of every compulsory policy for a user.
+     *
+     * @param int $userid
+     */
+    public static function accept_compulsory_policies(int $userid): void {
+        $ids = [];
+        foreach (\tool_policy\api::list_current_versions() as $version) {
+            if ((int) $version->optional === \tool_policy\policy_version::AGREEMENT_COMPULSORY) {
+                $ids[] = (int) $version->id;
+            }
+        }
+        if ($ids) {
+            \tool_policy\api::accept_policies($ids, $userid);
+        }
+    }
+
+    /**
      * One enrollment per learner per course: when staff enrol by hand someone who already has active
      * access another way (paid, self, approval), the new, redundant manual enrollment is removed.
      * Only manual: cohort sync would re-add its own, and paid ones are refused before payment.

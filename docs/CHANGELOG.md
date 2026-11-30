@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 — Google sign-up no longer asks for the policies twice
+
+- Diagnosis (live DB): email sign-ups already get tool_policy acceptances (3 rows); Google (oauth2) sign-ups got none, so
+  the policy page appeared right after sign-up. Email users are only asked again when a policy revision is published.
+- The sign-up page's Continue with Google now needs the agreement box ticked and remembers it (10-minute cookie);
+  local_hikmahaccess records the compulsory acceptances when that oauth2 account is created. Needs upgrade.php (events).
+
 ## 2026-11-30 — Profile: Organization and Institute added, all fields required
 
 - Owner decision: all Hikmah profile fields stay required; new required text fields Organization (hkorganization, after
