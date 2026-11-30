@@ -36,7 +36,7 @@ class catalog {
     /** @var string[] Course custom field shortnames created by config/settings/060-courses.php. */
     public const FIELDS = [
         'mode', 'language', 'price', 'currency', 'accesspolicy', 'eligibility',
-        'outcomes', 'schedule', 'length', 'prerequisites',
+        'outcomes', 'schedule', 'length', 'prerequisites', 'credentials',
     ];
 
     /**

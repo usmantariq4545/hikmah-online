@@ -64,6 +64,22 @@ final class featured_test extends \basic_testcase {
         $this->assertSame(2, $picked);
     }
 
+    public function test_dates_and_times(): void {
+        $dec1 = gmmktime(15, 0, 0, 12, 1, 2026);
+        $dec3 = gmmktime(15, 0, 0, 12, 3, 2026);
+        $this->assertSame("1\u{2013}3 Dec 2026", featured::date_range($dec1, $dec3));
+        $this->assertSame('1 Dec 2026', featured::date_range($dec1, $dec1));
+        $this->assertSame(
+            "30 Nov\u{2013}2 Dec 2026",
+            featured::date_range(gmmktime(15, 0, 0, 11, 30, 2026), gmmktime(15, 0, 0, 12, 2, 2026))
+        );
+        // 8:00 to 9:30 PM in Pakistan is 10:00 to 11:30 AM in New York (winter).
+        $end = $dec1 + 5400;
+        $this->assertSame("8:00\u{2013}9:30 PM", featured::time_range($dec1, $end, 'Asia/Karachi'));
+        $this->assertSame("10:00\u{2013}11:30 AM", featured::time_range($dec1, $end, 'America/New_York'));
+        $this->assertSame("11:00 AM\u{2013}12:30 PM", featured::time_range($dec1 - 14400, $end - 14400, 'UTC'));
+    }
+
     public function test_pinned_course_wins_if_eligible(): void {
         $courses = [$this->course(1, self::NOW + 10, 1), $this->course(2, self::NOW - 10, 1)];
         $this->assertSame(2, featured::pick($courses, self::NOW, 2));

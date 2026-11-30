@@ -503,6 +503,18 @@
             font-size: 14px;
         }
     }
+    &__initials {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 52px;
+        height: 52px;
+        flex: none;
+        border-radius: 50%;
+        background: $hk-ink;
+        color: #fff;
+        font-weight: 600;
+    }
     &__name {
         font-weight: 600;
     }
