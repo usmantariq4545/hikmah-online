@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-30 — Standard certificate template
+
+- 100-certificates.php now builds one template, "Hikmah Online — Standard certificate" (constant HIKMAH_CERT_TEMPLATE; the old "Hikmah certificate of completion" is renamed in place): brand frame and logo, learner name, course name in brand blue, sub-text, issue date, code, QR, signatory (env CERT_SIGNATORY, default "Course Instructor"). Layout is rebuilt only when HIKMAH_CERT_LAYOUT changes. Background drawn by scripts/dev/make_certificate_bg.py into config/assets/. Not run on a Moodle site yet (no PHP locally).
+
 ## 2026-11-30 — Course script: The World Behind an Islamic Ruling
 
 - New idempotent CLI script scripts/courses/islamic-ruling.php creates or updates the course (live, 7-9 Dec 2026,
