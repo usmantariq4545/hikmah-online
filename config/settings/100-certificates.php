@@ -22,12 +22,11 @@ foreach (['coursecertificate'] as $module) {
 }
 
 // The one standard template. Course scripts find it by this exact name (also used as a constant:
-// HIKMAH_CERT_TEMPLATE) and attach it with mod_coursecertificate. Design source: the Hikmah palette in
-// plugins/theme/hikmah/scss/pre.scss (no separate DESIGN.md exists in the repo). The old name is renamed in place.
+// HIKMAH_CERT_TEMPLATE) and attach it with mod_coursecertificate. Design source: docs/design.md. The old name is renamed in place.
 const HIKMAH_CERT_TEMPLATE = 'Hikmah Online — Standard certificate';
 // Bump when the layout below changes: the elements are then rebuilt once. Edits made in the template
 // editor survive re-runs while this stays the same.
-const HIKMAH_CERT_LAYOUT = '2026-11-30.1';
+const HIKMAH_CERT_LAYOUT = '2026-11-30.2';
 
 $name = HIKMAH_CERT_TEMPLATE;
 $system = context_system::instance();
@@ -59,15 +58,19 @@ if (get_config('core', 'hikmah_cert_layout') !== HIKMAH_CERT_LAYOUT) {
     $page->save((object) ['width' => 297, 'height' => 210, 'leftmargin' => 0, 'rightmargin' => 0]);
     $pageid = $page->get_id();
 
+    // Colours and layout follow docs/design.md. Fonts: Jost/Inter cannot be embedded in TCPDF without converting
+    // the TTFs on a PHP host, so the closest built-ins are used: helvetica (Latin) and freesans/freeserif, which
+    // also carry Arabic and Urdu letters for learner and course names.
     $ink = '#1a1a1a';
     $muted = '#5c5b55';
-    $sky = '#0a6a9c'; // Hikmah sky-deep: 5.6:1 on paper.
-    $signatory = hk_env('CERT_SIGNATORY', 'Course Instructor');
+    $sky = '#0a6a9c'; // sky-deep.
+    $signatory = hk_env('CERT_SIGNATORY', 'Maulana Khizer Khalid · Co-founder, Hikmah Institute');
 
     // Images: background and logo come from config/assets/; the file goes into the element's file area.
+    // The white logo sits on the ink band drawn in the background.
     $images = [
         ['Background', 'certificate-bg.png', ['width' => 297, 'height' => 210, 'isbackground' => 1]],
-        ['Logo', 'hikmah-logo.png', ['width' => 58, 'height' => 0, 'isbackground' => 0, 'posx' => 119, 'posy' => 14]],
+        ['Logo', 'hikmah-logo-light.png', ['width' => 50, 'height' => 0, 'isbackground' => 0, 'posx' => 20, 'posy' => 10]],
     ];
     $fs = get_file_storage();
     $usercontext = context_user::instance(get_admin()->id);
@@ -82,35 +85,36 @@ if (get_config('core', 'hikmah_cert_layout') !== HIKMAH_CERT_LAYOUT) {
             'name' => $elementname, 'image' => $draftid, 'refpoint' => 0], $data));
     }
 
+    // Left aligned, refpoint 0 (top left), content column x 20 to 277.
     $elements = [
-        ['text', 'Title', ['data' => 'CERTIFICATE OF COMPLETION', 'font' => 'freeserif', 'fontsize' => 30,
-            'colour' => $ink, 'posx' => 148, 'posy' => 54, 'width' => 0, 'refpoint' => 1, 'alignment' => 'C']],
+        ['text', 'Eyebrow', ['data' => 'CERTIFICATE OF COMPLETION', 'font' => 'helvetica', 'fontsize' => 12,
+            'colour' => $ink, 'posx' => 34, 'posy' => 57, 'width' => 0, 'refpoint' => 0, 'alignment' => 'L']],
         ['text', 'Lead', ['data' => 'This certificate is proudly presented to', 'fontsize' => 12, 'colour' => $muted,
-            'posx' => 148, 'posy' => 68, 'width' => 0, 'refpoint' => 1, 'alignment' => 'C']],
-        ['userfield', 'Learner name', ['data' => 'fullname', 'font' => 'freeserif', 'fontsize' => 32, 'colour' => $ink,
-            'posx' => 148, 'posy' => 82, 'width' => 230, 'refpoint' => 1, 'alignment' => 'C']],
+            'posx' => 20, 'posy' => 72, 'width' => 257, 'refpoint' => 0, 'alignment' => 'L']],
+        ['userfield', 'Learner name', ['data' => 'fullname', 'font' => 'freesans', 'fontsize' => 34, 'colour' => $ink,
+            'posx' => 20, 'posy' => 82, 'width' => 257, 'refpoint' => 0, 'alignment' => 'L']],
         ['text', 'Completed', ['data' => 'has successfully completed the course', 'fontsize' => 13, 'colour' => $muted,
-            'posx' => 148, 'posy' => 98, 'width' => 0, 'refpoint' => 1, 'alignment' => 'C']],
-        ['program', 'Course name', ['data' => json_encode(['display' => 'coursefullname']), 'font' => 'freeserif',
-            'fontsize' => 26, 'colour' => $sky, 'posx' => 148, 'posy' => 113, 'width' => 230, 'refpoint' => 1,
-            'alignment' => 'C']],
+            'posx' => 20, 'posy' => 104, 'width' => 257, 'refpoint' => 0, 'alignment' => 'L']],
+        ['program', 'Course name', ['data' => json_encode(['display' => 'coursefullname']), 'font' => 'freesans',
+            'fontsize' => 24, 'colour' => $sky, 'posx' => 20, 'posy' => 113, 'width' => 257, 'refpoint' => 0,
+            'alignment' => 'L']],
         ['text', 'Sub text', ['data' => 'offered by Hikmah Online, demonstrating commitment to learning and '
-            . 'understanding of the course content', 'fontsize' => 11, 'colour' => $muted, 'posx' => 148, 'posy' => 134,
-            'width' => 190, 'refpoint' => 1, 'alignment' => 'C']],
-        ['text', 'Issued label', ['data' => 'Issued on', 'fontsize' => 10, 'colour' => $muted, 'posx' => 30, 'posy' => 160,
+            . 'understanding of the course content', 'fontsize' => 11, 'colour' => $muted, 'posx' => 20, 'posy' => 134,
+            'width' => 190, 'refpoint' => 0, 'alignment' => 'L']],
+        ['text', 'Issued label', ['data' => 'ISSUED', 'fontsize' => 9, 'colour' => $muted, 'posx' => 20, 'posy' => 160,
             'width' => 0, 'refpoint' => 0, 'alignment' => 'L']],
         ['date', 'Issue date', ['data' => json_encode(['dateitem' => -1, 'dateformat' => 'strftimedate']),
-            'fontsize' => 13, 'colour' => $ink, 'posx' => 30, 'posy' => 166, 'width' => 0, 'refpoint' => 0,
+            'fontsize' => 12, 'colour' => $ink, 'posx' => 20, 'posy' => 166, 'width' => 0, 'refpoint' => 0,
             'alignment' => 'L']],
-        ['text', 'Code label', ['data' => 'Certificate code', 'fontsize' => 10, 'colour' => $muted, 'posx' => 30,
+        ['text', 'Code label', ['data' => 'CERTIFICATE CODE', 'fontsize' => 9, 'colour' => $muted, 'posx' => 20,
             'posy' => 178, 'width' => 0, 'refpoint' => 0, 'alignment' => 'L']],
-        ['code', 'Code', ['data' => json_encode(['display' => 1]), 'fontsize' => 13, 'colour' => $ink, 'posx' => 30,
+        ['code', 'Code', ['data' => json_encode(['display' => 1]), 'fontsize' => 12, 'colour' => $ink, 'posx' => 20,
             'posy' => 184, 'width' => 0, 'refpoint' => 0, 'alignment' => 'L']],
-        ['text', 'Signatory', ['data' => $signatory, 'font' => 'freeserif', 'fontsize' => 13, 'colour' => $ink,
-            'posx' => 148, 'posy' => 178, 'width' => 90, 'refpoint' => 1, 'alignment' => 'C']],
-        ['code', 'QR code', ['data' => json_encode(['display' => 4]), 'posx' => 237, 'posy' => 156, 'width' => 32,
+        ['text', 'Signatory', ['data' => $signatory, 'font' => 'freesans', 'fontsize' => 10, 'colour' => $ink,
+            'posx' => 123, 'posy' => 176, 'width' => 90, 'refpoint' => 1, 'alignment' => 'C']],
+        ['code', 'QR code', ['data' => json_encode(['display' => 4]), 'posx' => 192, 'posy' => 160, 'width' => 28,
             'refpoint' => 0]],
-        ['text', 'Verify hint', ['data' => 'Scan to verify', 'fontsize' => 9, 'colour' => $muted, 'posx' => 253,
+        ['text', 'Verify hint', ['data' => 'SCAN TO VERIFY', 'fontsize' => 8, 'colour' => $muted, 'posx' => 206,
             'posy' => 191, 'width' => 0, 'refpoint' => 1, 'alignment' => 'C']],
     ];
     foreach ($elements as [$type, $elementname, $data]) {
