@@ -48,6 +48,11 @@ class observer {
         }
         if ($DB->record_exists('user', ['id' => $event->objectid, 'auth' => 'oauth2'])) {
             self::accept_compulsory_policies((int) $event->objectid);
+            // One account per tick: a second account made in this browser must agree for itself.
+            unset($_COOKIE['hk_agreed']);
+            if (!PHPUNIT_TEST && !headers_sent()) {
+                setcookie('hk_agreed', '', time() - 3600, '/');
+            }
         }
     }
 
