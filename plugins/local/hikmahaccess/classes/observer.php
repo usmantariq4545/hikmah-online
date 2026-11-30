@@ -73,7 +73,7 @@ class observer {
                 continue;
             }
             $record = ['policyversionid' => $version->id, 'userid' => $userid, 'status' => 1, 'lang' => current_language(),
-                'usermodified' => 0, 'note' => null, 'timecreated' => $now, 'timemodified' => $now];
+                'usermodified' => $userid, 'note' => null, 'timecreated' => $now, 'timemodified' => $now];
             $record['id'] = $DB->insert_record('tool_policy_acceptances', $record);
             \tool_policy\event\acceptance_created::create_from_record((object) $record)->trigger();
         }
