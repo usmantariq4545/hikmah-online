@@ -1,0 +1,183 @@
+name: BBB load test
+
+on:
+  workflow_dispatch:
+    inputs:
+      runners:
+        description: Number of runners (shards); one more shard joins every step
+        type: choice
+        default: "4"
+        options: ["1", "2", "3", "4", "5", "6"]
+      bots_per_runner:
+        description: Bots per runner
+        type: string
+        default: "10"
+      step_minutes:
+        description: Minutes between ramp steps (and final hold)
+        type: string
+        default: "5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bbb-loadtest
+  cancel-in-progress: false
+
+# The BBB secrets are given only to the steps that call BBB (not to npm installs).
+env:
+  RUNNERS: ${{ inputs.runners }}
+  BOTS_PER_RUNNER: ${{ inputs.bots_per_runner }}
+  STEP_MINUTES: ${{ inputs.step_minutes }}
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      meeting_id: ${{ steps.plan.outputs.meeting_id }}
+      start: ${{ steps.plan.outputs.start }}
+      end_at: ${{ steps.plan.outputs.end_at }}
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check secrets
+        env:
+          BBB_URL: ${{ secrets.BBB_URL }}
+          BBB_SECRET: ${{ secrets.BBB_SECRET }}
+        run: |
+          if [ -z "$BBB_URL" ] || [ -z "$BBB_SECRET" ]; then
+            echo "::error::Repository secrets BBB_URL and BBB_SECRET must both be set (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+      - name: Create meeting and plan the ramp
+        id: plan
+        env:
+          BBB_URL: ${{ secrets.BBB_URL }}
+          BBB_SECRET: ${{ secrets.BBB_SECRET }}
+        run: |
+          MEETING_ID="hikmah-loadtest-${{ github.run_id }}"
+          node tests/loadtest/bbb/bbb-api.mjs create "$MEETING_ID"
+          START=$(date +%s)
+          END_AT=$((START + 120 + RUNNERS * STEP_MINUTES * 60 + STEP_MINUTES * 60))
+          SHARDS=$(node -e 'console.log(JSON.stringify([...Array(+process.env.RUNNERS).keys()]))')
+          {
+            echo "meeting_id=$MEETING_ID"
+            echo "start=$START"
+            echo "end_at=$END_AT"
+            echo "shards=$SHARDS"
+          } >> "$GITHUB_OUTPUT"
+
+  bots:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.setup.outputs.shards) }}
+    defaults:
+      run:
+        working-directory: tests/loadtest/bbb
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: tests/loadtest/bbb/package.json
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npx playwright install --with-deps chromium
+      - name: Run bots
+        env:
+          BBB_URL: ${{ secrets.BBB_URL }}
+          BBB_SECRET: ${{ secrets.BBB_SECRET }}
+          MEETING_ID: ${{ needs.setup.outputs.meeting_id }}
+          END_AT: ${{ needs.setup.outputs.end_at }}
+          SETUP_START: ${{ needs.setup.outputs.start }}
+          SHARD: ${{ matrix.shard }}
+          BOTS: ${{ inputs.bots_per_runner }}
+        run: |
+          TARGET=$((SETUP_START + 120 + SHARD * STEP_MINUTES * 60))
+          DELAY=$((TARGET - $(date +%s)))
+          if [ "$DELAY" -lt 0 ]; then DELAY=0; fi
+          START_DELAY_S=$DELAY node bots.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shard-${{ matrix.shard }}
+          path: tests/loadtest/bbb/results/
+          if-no-files-found: warn
+
+  monitor:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Poll the meeting
+        env:
+          BBB_URL: ${{ secrets.BBB_URL }}
+          BBB_SECRET: ${{ secrets.BBB_SECRET }}
+          MEETING_ID: ${{ needs.setup.outputs.meeting_id }}
+          END_AT: ${{ needs.setup.outputs.end_at }}
+          SETUP_START: ${{ needs.setup.outputs.start }}
+        run: |
+          mkdir -p results
+          while [ "$(date +%s)" -lt $((END_AT + 60)) ]; do
+            NOW=$(date +%s)
+            K=$(( (NOW - SETUP_START - 120) / (STEP_MINUTES * 60) + 1 ))
+            if [ "$NOW" -lt $((SETUP_START + 120)) ]; then K=0; fi
+            if [ "$K" -gt "$RUNNERS" ]; then K=$RUNNERS; fi
+            EXPECTED=$((K * BOTS_PER_RUNNER))
+            if LINE=$(node tests/loadtest/bbb/bbb-api.mjs info "$MEETING_ID" 2>/dev/null); then
+              echo "$LINE" | jq -c --argjson t "$NOW" --argjson e "$EXPECTED" '. + {t: $t, expected: $e}' | tee -a results/monitor.jsonl
+            else
+              echo "info call failed at $NOW"
+            fi
+            sleep 20
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: monitor
+          path: results/
+          if-no-files-found: warn
+
+  teardown:
+    needs: [setup, bots, monitor]
+    if: ${{ always() && needs.setup.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: End the meeting
+        env:
+          BBB_URL: ${{ secrets.BBB_URL }}
+          BBB_SECRET: ${{ secrets.BBB_SECRET }}
+          MEETING_ID: ${{ needs.setup.outputs.meeting_id }}
+        run: node tests/loadtest/bbb/bbb-api.mjs end "$MEETING_ID" || true
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+          merge-multiple: true
+        continue-on-error: true
+      - name: Build the report
+        run: |
+          mkdir -p results
+          node tests/loadtest/bbb/report.mjs results | tee -a "$GITHUB_STEP_SUMMARY" > results/report.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loadtest-report
+          path: results/
