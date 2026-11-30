@@ -7,7 +7,8 @@
 //   HIKMAH_ENV=prod scripts/dc.sh exec -T -u www-data -w /var/www/moodle moodle php - [--dry-run] [--teacher=username] \
 //       < scripts/courses/islamic-ruling.php
 // --dry-run does everything inside a database transaction and rolls it back.
-// --teacher=username enrols that user as the course's teacher (editing teacher).
+// --teacher=username (default khizer.khalid) is the course's editing teacher; created if missing with a random password
+// that is written only to --credfile (default /tmp/khizer-credentials.txt, mode 600); the password is never printed.
 //
 // Needs: the payment account "hikmah" (config/settings/070-enrol.php) and the certificate template
 // "Hikmah Online — Standard certificate" (config/settings/100-certificates.php). Fails with a message when missing.
@@ -20,7 +21,7 @@ foreach (['/clilib.php', '/testing/generator/lib.php', '/completionlib.php', '/g
 require_once($CFG->dirroot . '/course/lib.php');
 require_once($CFG->dirroot . '/enrol/locallib.php');
 
-[$options] = cli_get_params(['dry-run' => false, 'teacher' => ''], []);
+[$options] = cli_get_params(['dry-run' => false, 'teacher' => 'khizer.khalid', 'credfile' => '/tmp/khizer-credentials.txt'], []);
 \core\session\manager::set_user(get_admin());
 
 const HK_IDNUMBER = 'islamic-ruling';
@@ -47,12 +48,12 @@ $start = '20:00';
 $end = '21:30';
 $summary = '<p>Ever wondered how scholars arrive at a ruling? This three-part live course explains how Islamic law is '
     . 'derived, how it evolved, and how its principles are understood and applied today.</p>'
-    . '<p>Subject: Sharia &amp; Ethics. Taught by Maulana Khizer Khalid, Co-Founder, Hikmah Institute.</p>';
+    . '<p>Subject: Sharia &amp; Ethics. Taught by Maulana Khizer Khalid, Co-Founder, Hikmah Institute. Taught in English and Urdu.</p>';
 $fields = [
     'mode' => 'Live',
-    'language' => 'English',
+    'language' => 'English and Urdu',
     'length' => '3 live sessions of 90 minutes',
-    'schedule' => 'Mon 7, Tue 8 and Wed 9 December 2026, 8:00-9:30 PM Pakistan time (PKT, Asia/Karachi). '
+    'schedule' => 'Taught in English and Urdu. Mon 7, Tue 8 and Wed 9 December 2026, 8:00-9:30 PM Pakistan time (PKT, Asia/Karachi). '
         . 'Saudi Arabia 6:00-7:30 PM, UAE 7:00-8:30 PM, USA Eastern 10:00-11:30 AM.',
     'price' => '1500',
     'currency' => 'PKR',
@@ -76,7 +77,7 @@ if (!$DB->get_field('modules', 'visible', ['name' => 'coursecertificate'])
 }
 $studentrole = $DB->get_record('role', ['shortname' => 'student'], '*', MUST_EXIST);
 $teacherrole = $DB->get_record('role', ['shortname' => 'editingteacher'], '*', MUST_EXIST);
-$teacher = $options['teacher'] !== '' ? $DB->get_record('user', ['username' => $options['teacher'], 'deleted' => 0], '*', MUST_EXIST) : null;
+$teacher = null;
 
 $gen = new testing_data_generator();
 $transaction = $DB->start_delegated_transaction();
@@ -147,7 +148,23 @@ try {
             $say('fee enrolment updated: ' . implode(', ', array_keys($differs)));
         }
     }
-    if ($teacher && !$DB->record_exists('role_assignments', ['userid' => $teacher->id, 'roleid' => $teacherrole->id,
+    $teacher = $DB->get_record('user', ['username' => $options['teacher'], 'deleted' => 0]);
+    if (!$teacher) {
+        require_once($CFG->dirroot . '/user/lib.php');
+        $password = generate_password(20);
+        $userid = user_create_user((object) ['username' => $options['teacher'], 'auth' => 'manual', 'confirmed' => 1,
+            'mnethostid' => $CFG->mnet_localhost_id, 'firstname' => 'Maulana Khizer', 'lastname' => 'Khalid',
+            'email' => 'khizer.khalid@invalid.hikmahonline.com', 'password' => $password], true, false);
+        set_user_preference('auth_forcepasswordchange', 1, $userid);
+        // Credentials go to a private file only; nothing secret is printed.
+        $credfile = (string) $options['credfile'];
+        touch($credfile);
+        chmod($credfile, 0600);
+        file_put_contents($credfile, "username: {$options['teacher']}\npassword: $password\n");
+        $teacher = $DB->get_record('user', ['id' => $userid], '*', MUST_EXIST);
+        $say("teacher account created; credentials in $credfile (mode 600); password change forced at first login");
+    }
+    if (!$DB->record_exists('role_assignments', ['userid' => $teacher->id, 'roleid' => $teacherrole->id,
             'contextid' => context_course::instance($course->id)->id])) {
         enrol_try_internal_enrol($course->id, $teacher->id, $teacherrole->id);
         $say("teacher enrolled: {$teacher->username}");
@@ -180,6 +197,7 @@ try {
             'role' => 'moderator'],
     ]);
 
+    $track = ['completion' => COMPLETION_TRACKING_AUTOMATIC, 'completionview' => 1];
     foreach ($days as $n => $day) {
         $opens = $at($day['date'], $start);
         $closes = $at($day['date'], $end);
@@ -197,7 +215,7 @@ try {
         // the plugin's observer) gives it its attendance session and link, and switches autowrite on once.
         $room = $find('bigbluebuttonbn', $n, 'Live class');
         if (!$room) {
-            $add('bigbluebuttonbn', $n, ['name' => 'Live class', 'type' => 0, 'wait' => 1, 'record' => 1,
+            $add('bigbluebuttonbn', $n, $track + ['name' => 'Live class', 'type' => 0, 'wait' => 1, 'record' => 1,
                 'intro' => '<p>' . s($day['title']) . ' is live here on ' . $label . ', 8:00-9:30 PM (Pakistan time). '
                     . 'The recording appears here a few hours after the class.</p>',
                 'openingtime' => $opens, 'closingtime' => $closes]);
@@ -212,14 +230,21 @@ try {
                 $say("live class $n times updated");
             }
         }
+        foreach ([$room, $find('page', $n, 'Study material')] as $tracked) {
+            if ($tracked && ((int) $tracked->completion !== COMPLETION_TRACKING_AUTOMATIC || !$tracked->completionview)) {
+                $DB->update_record('course_modules', (object) ['id' => $tracked->id,
+                    'completion' => COMPLETION_TRACKING_AUTOMATIC, 'completionview' => 1]);
+                $say("completion (view) set on {$tracked->modname} in day $n");
+            }
+        }
         $result = \local_hikmahattendance\manager::ensure_for_room((int) $room->instance, (int) get_admin()->id);
         if ($result) {
             $say("attendance session for day $n: $result");
         }
 
-        // Study material: a placeholder for the teacher. No completion tracking, so it does not hold up the certificate.
+        // Study material: a placeholder for the teacher.
         if (!$find('page', $n, 'Study material')) {
-            $add('page', $n, ['name' => 'Study material', 'intro' => '', 'contentformat' => FORMAT_HTML,
+            $add('page', $n, $track + ['name' => 'Study material', 'intro' => '', 'contentformat' => FORMAT_HTML,
                 'content' => '<p><strong>TODO (teacher):</strong> add the study material for Day ' . $n . ' ('
                     . s($day['title']) . ') here: notes, readings and slides.</p>']);
         }
