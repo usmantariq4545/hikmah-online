@@ -6,7 +6,7 @@
 // issue deleted tool_certificate templates and revoked issued certificates.
 require(__DIR__ . '/lib.php');
 
-global $DB;
+global $CFG, $DB;
 
 if (!class_exists('\tool_certificate\template')) {
     cli_writeln('  note: tool_certificate is not installed; skipping');
@@ -21,12 +21,43 @@ foreach (['coursecertificate'] as $module) {
     }
 }
 
-// The one standard template. Course scripts find it by this exact name (also used as a constant:
-// HIKMAH_CERT_TEMPLATE) and attach it with mod_coursecertificate. Design source: config/assets/certificate-seal.html (palette in docs/design.md). The old name is renamed in place.
+// The one standard template. Course scripts find it by this exact name (also the constant
+// HIKMAH_CERT_TEMPLATE) and attach it with mod_coursecertificate. Design source:
+// config/assets/certificate-seal.html (palette in docs/design.md). The old name is renamed in place.
 const HIKMAH_CERT_TEMPLATE = 'Hikmah Online — Standard certificate';
 // Bump when the layout below changes: the elements are then rebuilt once. Edits made in the template
 // editor survive re-runs while this stays the same.
-const HIKMAH_CERT_LAYOUT = '2026-11-30.3';
+const HIKMAH_CERT_LAYOUT = '2026-11-30.4';
+
+// PDF fonts. Moodle only reads a custom font folder ($CFG->dataroot/fonts) when it also holds the standard
+// TCPDF fonts, so those are copied in first. Jost 500 and Inter 400/600 (SIL OFL, static instances in
+// config/assets/fonts/) are then converted to TCPDF fonts there. Files that exist are left alone.
+$fontdir = $CFG->dataroot . '/fonts/';
+$stockdir = $CFG->dirroot . '/lib/tcpdf/fonts/';
+if (!is_dir($fontdir)) {
+    make_writable_directory($fontdir);
+}
+$copied = 0;
+foreach (glob($stockdir . '*') as $stockfile) {
+    if (is_file($stockfile) && !file_exists($fontdir . basename($stockfile))) {
+        copy($stockfile, $fontdir . basename($stockfile));
+        $copied++;
+    }
+}
+if ($copied) {
+    hk_changed("$copied standard PDF font files copied to $fontdir");
+}
+require_once($CFG->libdir . '/pdflib.php');
+foreach (['hikmahjost500', 'hikmahinter400', 'hikmahinter600'] as $font) {
+    if (file_exists($fontdir . $font . '.php')) {
+        continue;
+    }
+    \TCPDF_FONTS::addTTFfont(__DIR__ . '/../assets/fonts/' . $font . '.ttf', 'TrueTypeUnicode', '', 32, $fontdir);
+    if (!file_exists($fontdir . $font . '.php')) {
+        cli_error("PDF font $font could not be converted");
+    }
+    hk_changed("PDF font $font installed");
+}
 
 $name = HIKMAH_CERT_TEMPLATE;
 $system = context_system::instance();
@@ -44,8 +75,10 @@ if ($templateid) {
     hk_changed("certificate template '$name' created");
 }
 
-if (get_config('core', 'hikmah_cert_layout') !== HIKMAH_CERT_LAYOUT) {
-    // A4 landscape, 297 x 210 mm. refpoint 1 = position is the centre of the element, 0 = top left.
+if (!class_exists('\certificateelement_hikmah\element')) {
+    cli_writeln('  note: certificateelement_hikmah is not installed yet (run the upgrade first); layout not applied');
+} else if (get_config('core', 'hikmah_cert_layout') !== HIKMAH_CERT_LAYOUT) {
+    // A4 landscape, 297 x 210 mm. refpoint 0 = top left, 1 = centre of the element.
     $pages = $template->get_pages();
     if ($pages) {
         $page = reset($pages);
@@ -58,15 +91,9 @@ if (get_config('core', 'hikmah_cert_layout') !== HIKMAH_CERT_LAYOUT) {
     $page->save((object) ['width' => 297, 'height' => 210, 'leftmargin' => 0, 'rightmargin' => 0]);
     $pageid = $page->get_id();
 
-    // Design: config/assets/certificate-seal.html (approved seal version, docs/design.md palette). The static art
-    // (photo band, logo, seal, dashed rules, labels, QR frame) is the background image rendered from it by
-    // scripts/dev/make_certificate_bg.py; the elements below sit on the HTML's positions (px x 0.2646 = mm).
-    // Fonts: Jost/Inter cannot be embedded in TCPDF without converting the TTFs on a PHP host, so freesans
-    // (Latin, Arabic and Urdu letters) is used for the dynamic text.
-    $ink = '#1a1a1a';
-    $muted = '#5c5b55';
-    $signatory = hk_env('CERT_SIGNATORY', 'Maulana Khizer Khalid · Co-founder, Hikmah Institute');
-
+    // The static art (photo band, logo, seal, dashed rules, labels, QR frame) is the background image rendered
+    // from the HTML by scripts/dev/make_certificate_bg.py. The elements sit on the HTML's positions
+    // (px x 0.2646 = mm, pt = px x 0.75). Names in Arabic or Urdu switch to FreeSans inside the element.
     $fs = get_file_storage();
     $usercontext = context_user::instance(get_admin()->id);
     $draftid = file_get_unused_draft_itemid();
@@ -78,27 +105,34 @@ if (get_config('core', 'hikmah_cert_layout') !== HIKMAH_CERT_LAYOUT) {
     $element->save_form_data((object) ['pageid' => $pageid, 'element' => 'image', 'name' => 'Background',
         'image' => $draftid, 'refpoint' => 0, 'width' => 297, 'height' => 210, 'isbackground' => 1]);
 
-    // Left aligned, refpoint 0 (top left). Column x 31.75 mm (120 px), width 185 mm (700 px).
+    $ink = '#1a1a1a';
+    $muted = '#5c5b55';
+    $left = 31.75; // 120 px.
+    $field = function (string $what) {
+        return json_encode(['field' => $what]);
+    };
     $elements = [
-        ['userfield', 'Learner name', ['data' => 'fullname', 'font' => 'freesans', 'fontsize' => 37, 'colour' => $ink,
-            'posx' => 31.75, 'posy' => 76, 'width' => 185, 'refpoint' => 0, 'alignment' => 'L']],
-        ['text', 'Completed', ['data' => 'has successfully completed the online course', 'fontsize' => 12.75,
-            'colour' => $muted, 'posx' => 31.75, 'posy' => 111, 'width' => 185, 'refpoint' => 0, 'alignment' => 'L']],
-        ['program', 'Course name', ['data' => json_encode(['display' => 'coursefullname']), 'font' => 'freesans',
-            'fontsize' => 30, 'colour' => $ink, 'posx' => 31.75, 'posy' => 118.5, 'width' => 185, 'refpoint' => 0,
-            'alignment' => 'L']],
-        ['text', 'Sub text', ['data' => 'offered by Hikmah Online, demonstrating commitment to learning and '
-            . 'understanding of the course content', 'fontsize' => 12, 'colour' => $muted, 'posx' => 31.75,
-            'posy' => 137, 'width' => 185, 'refpoint' => 0, 'alignment' => 'L']],
-        ['text', 'Signatory', ['data' => $signatory, 'font' => 'freesans', 'fontsize' => 11, 'colour' => $ink,
-            'posx' => 31.75, 'posy' => 152, 'width' => 185, 'refpoint' => 0, 'alignment' => 'L']],
-        ['date', 'Issue date', ['data' => json_encode(['dateitem' => -1, 'dateformat' => 'strftimedate']),
-            'font' => 'freesans', 'fontsize' => 13.5, 'colour' => $ink, 'posx' => 31.75, 'posy' => 165, 'width' => 55,
-            'refpoint' => 0, 'alignment' => 'L']],
-        ['code', 'Code', ['data' => json_encode(['display' => 1]), 'font' => 'freesans', 'fontsize' => 13.5,
-            'colour' => $ink, 'posx' => 102, 'posy' => 165, 'width' => 63, 'refpoint' => 0, 'alignment' => 'L']],
-        ['code', 'QR code', ['data' => json_encode(['display' => 4]), 'posx' => 230, 'posy' => 155.5, 'width' => 29.6,
+        // Header line under HIKMAH INSTITUTE: the course category, white.
+        ['hikmah', 'Header course line', ['data' => $field('category'), 'font' => 'hikmahjost500', 'fontsize' => 16.5,
+            'colour' => '#ffffff', 'posx' => 93.1, 'posy' => 31.75, 'width' => 120, 'refpoint' => 0]],
+        ['hikmah', 'Learner name', ['data' => $field('name'), 'font' => 'hikmahjost500', 'fontsize' => 36,
+            'colour' => $ink, 'posx' => $left, 'posy' => 76.2, 'width' => 185, 'refpoint' => 0]],
+        ['text', 'Completed', ['data' => 'has successfully completed the online course', 'font' => 'hikmahinter400',
+            'fontsize' => 12.75, 'colour' => $muted, 'posx' => $left, 'posy' => 111.4, 'width' => 185, 'refpoint' => 0]],
+        ['hikmah', 'Course name', ['data' => $field('course'), 'font' => 'hikmahjost500', 'fontsize' => 31.5,
+            'colour' => $ink, 'posx' => $left, 'posy' => 119.9, 'width' => 185, 'refpoint' => 0]],
+        ['hikmah', 'Sub-line', ['data' => $field('subline'), 'font' => 'hikmahinter400', 'fontsize' => 12,
+            'colour' => $muted, 'posx' => $left, 'posy' => 138, 'width' => 185, 'refpoint' => 0]],
+        ['hikmah', 'Issue date', ['data' => $field('date'), 'font' => 'hikmahinter600', 'fontsize' => 13.5,
+            'colour' => $ink, 'posx' => $left, 'posy' => 165.1, 'width' => 55, 'refpoint' => 0]],
+        ['code', 'Certificate code', ['data' => json_encode(['display' => 1]), 'font' => 'hikmahinter600',
+            'fontsize' => 13.5, 'colour' => $ink, 'posx' => 102.1, 'posy' => 165.1, 'width' => 63, 'refpoint' => 0]],
+        // Verification QR: encodes <wwwroot>/admin/tool/certificate/index.php?code=<code>. 29 mm inside the white frame.
+        ['code', 'QR code', ['data' => json_encode(['display' => 4]), 'posx' => 230.5, 'posy' => 155.9, 'width' => 29,
             'refpoint' => 0]],
+        // Site host under the QR, from $CFG->wwwroot.
+        ['hikmah', 'Site host', ['data' => $field('host'), 'font' => 'hikmahinter400', 'fontsize' => 9,
+            'colour' => '#0a6a9c', 'posx' => 245, 'posy' => 194.5, 'width' => 50, 'refpoint' => 1]],
     ];
     foreach ($elements as [$type, $elementname, $data]) {
         $element = \tool_certificate\element::instance(0, (object) ['pageid' => $pageid, 'element' => $type]);
@@ -106,7 +140,7 @@ if (get_config('core', 'hikmah_cert_layout') !== HIKMAH_CERT_LAYOUT) {
             'pageid' => $pageid,
             'element' => $type,
             'name' => $elementname,
-            'font' => 'freesans',
+            'font' => 'hikmahinter400',
         ], $data));
     }
     set_config('hikmah_cert_layout', HIKMAH_CERT_LAYOUT);

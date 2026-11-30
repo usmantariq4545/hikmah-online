@@ -69,6 +69,8 @@ COPY plugins/local/hikmahurls/ /var/www/moodle/public/local/hikmahurls/
 COPY plugins/theme/hikmah/ /var/www/moodle/public/theme/hikmah/
 COPY plugins/mod/bigbluebuttonbn/extension/hikmah/ /var/www/moodle/public/mod/bigbluebuttonbn/extension/hikmah/
 COPY config/config.php /var/www/moodle/config.php
+COPY plugins/admin/tool/certificate/element/hikmah/ /var/www/moodle/public/admin/tool/certificate/element/hikmah/
+COPY config/assets/ /opt/hikmah/assets/
 COPY config/settings/ /opt/hikmah/settings/
 COPY config/roles/ /opt/hikmah/roles/
 

@@ -2,7 +2,11 @@
 
 ## 2026-11-30 — Standard certificate template
 
-- 100-certificates.php now builds one template, "Hikmah Online — Standard certificate" (constant HIKMAH_CERT_TEMPLATE; the old "Hikmah certificate of completion" is renamed in place): brand frame and logo, learner name, course name in brand blue, sub-text, issue date, code, QR, signatory (env CERT_SIGNATORY, default "Course Instructor"). Design is the approved seal version (config/assets/certificate-seal.html): static art rendered to config/assets/certificate-bg.png by scripts/dev/make_certificate_bg.py; template elements for name, course, wording, date, code, QR and signatory (default "Maulana Khizer Khalid · Co-founder, Hikmah Institute"). Jost/Inter are not embedded (needs TTF conversion on a PHP host); freesans is used. Layout is rebuilt only when HIKMAH_CERT_LAYOUT changes. Background drawn by scripts/dev/make_certificate_bg.py into config/assets/. Not run on a Moodle site yet (no PHP locally).
+- 100-certificates.php builds one template, "Hikmah Online — Standard certificate" (constant HIKMAH_CERT_TEMPLATE; the old "Hikmah certificate of completion" is renamed in place), from the approved seal design (config/assets/certificate-seal.html). Static art is rendered to config/assets/certificate-bg.png by scripts/dev/make_certificate_bg.py; the site host under the QR is text from $CFG->wwwroot (hikmahonline.com), never part of the image.
+- Fonts: Jost 500 and Inter 400/600 (SIL OFL, static TTFs in config/assets/fonts/) are converted to TCPDF fonts in $CFG->dataroot/fonts by configure (the standard TCPDF fonts are copied there first, as Moodle requires). Existing files are left alone.
+- New element plugin certificateelement_hikmah (plugins/admin/tool/certificate/element/hikmah) prints learner name (FreeSans for Arabic/Urdu), course category, course name with the last two words on a yellow box, the sub-line, the issue date ("3 December 2026") and the site host. Sub-line: optional course custom field "certsubline" (short text; create it per course when needed), else "Live sessions with {course contact} · {dates}", else a generic line.
+- QR is tool_certificate's own code element: it encodes <wwwroot>/admin/tool/certificate/index.php?code=<certificate code>, 29 mm inside the white frame.
+- Layout is rebuilt only when HIKMAH_CERT_LAYOUT changes. Not run on a Moodle site yet (no PHP locally); letter-spacing from the HTML is not reproduced by TCPDF.
 
 ## 2026-11-30 — Course script: The World Behind an Islamic Ruling
 

@@ -348,7 +348,7 @@ foreach ($courses as $idnumber => $spec) {
             'intro' => '<p>Your attendance for each live class.</p>',
         ]);
     }
-    $templateid = (int) $DB->get_field('tool_certificate_templates', 'id', ['name' => 'Hikmah certificate of completion']);
+    $templateid = (int) $DB->get_field('tool_certificate_templates', 'id', ['name' => 'Hikmah Online — Standard certificate']);
     if ($templateid && $DB->record_exists('modules', ['name' => 'coursecertificate'])) {
         try {
             $generator->create_module('coursecertificate', [
@@ -563,7 +563,7 @@ if (!empty($created['demo-tajweed']['bbb'])) {
 
 // ---- A certificate that can be verified ---------------------------------------------------------------
 if (class_exists('\tool_certificate\template')) {
-    $templateid = (int) $DB->get_field('tool_certificate_templates', 'id', ['name' => 'Hikmah certificate of completion']);
+    $templateid = (int) $DB->get_field('tool_certificate_templates', 'id', ['name' => 'Hikmah Online — Standard certificate']);
     if ($templateid) {
         try {
             $course = $created['demo-hadith']['course'];
