@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-30 — Course script: The World Behind an Islamic Ruling
+
+- New idempotent CLI script scripts/courses/islamic-ruling.php creates or updates the course (live, 7-9 Dec 2026,
+  8:00-9:30 PM PKT, PKR 1,500 by transfer via enrol_fee, enrolment closes at the start of day 3): Day 1-3 sections, each with
+  a scheduled live class (attendance session and autowrite via ensure_for_room), a TODO study-material page, a feedback form
+  and certificate on day 3, rules synced by local_hikmahcompletion. Needs the certificate template
+  "Hikmah Online — Standard certificate". Not run yet (no PHP/Moodle available when written); use --dry-run first.
+
 ## 2026-11-30 — Home page featured course is now automatic
 
 - The announcement bar and spotlight on the home page were hard-coded to one course and linked to /courses. They now
