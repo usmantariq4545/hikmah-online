@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-01 — Home page teachers managed in Moodle
+
+- The home and About page teacher arc now comes from the cohort "Featured teachers" (idnumber
+  hikmah-featured-teachers, new config/settings/045-teachers.php): profile picture (else initials), full name, and
+  two new locked, optional "Hikmah profile" fields from 040-profile.php: "Credentials" (hkcredentials, public, up to
+  200 characters, split into two lines at the first " · " or a line break) and "Home page order" (hkteacherorder,
+  staff-only; empty sorts last, then by name). Card size, lift and place on wider screens follow the position
+  (home2::arc(): first teachers in the middle, big; outwards and lower), passed as --hk2-order instead of the fixed
+  nth-child rules.
+- While the cohort is empty the built-in list (home2::TEACHERS, lang strings, moodledata photos) is shown exactly as
+  before. 045 fills empty Credentials / Home page order for khizer.khalid only, and adds people to the cohort only
+  if every built-in teacher has a known account (today it does not), so the page does not change on deploy. Staff:
+  docs/runbooks/site-content.md.
+- The featured course card's credentials line prefers the teacher's Credentials profile field, falling back to the
+  course's "credentials" field. New PHPUnit test teachers_test.
+
 ## 2026-12-01 — Course page: locked items and editable days
 
 - Course detail page syllabus: activities with access restrictions (e.g. the certificate) show a lock and

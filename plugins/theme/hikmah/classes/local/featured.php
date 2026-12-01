@@ -269,14 +269,15 @@ class featured {
     }
 
     /**
-     * The first teacher of the course: name, picture (or initials) and credentials.
+     * The first teacher of the course: name, picture (or initials) and credentials. Credentials come from the
+     * teacher's "Credentials" profile field (hkcredentials), else from the course's "credentials" field.
      *
      * @param \core_course_list_element $course
      * @param string $credentials text of the optional "credentials" course custom field
      * @return array|null
      */
     private static function teacher(\core_course_list_element $course, string $credentials): ?array {
-        global $PAGE;
+        global $DB, $PAGE;
 
         foreach ($course->get_course_contacts() as $contact) {
             $user = \core_user::get_user((int) $contact['user']->id);
@@ -284,6 +285,13 @@ class featured {
                 continue;
             }
             $picture = $user->picture ? (new \user_picture($user))->get_url($PAGE)->out(false) : '';
+            $own = $DB->get_field_sql('SELECT d.data
+                                         FROM {user_info_data} d
+                                         JOIN {user_info_field} f ON f.id = d.fieldid
+                                        WHERE f.shortname = ? AND d.userid = ?', ['hkcredentials', $user->id]);
+            if (trim(strip_tags((string) $own)) !== '') {
+                $credentials = (string) $own;
+            }
             return [
                 'name' => fullname($user),
                 'picture' => $picture,

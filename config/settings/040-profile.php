@@ -33,6 +33,15 @@ $fields = [
     'hkguardian' => ['Guardian contact (for learners under 18)', 'text', 0, 0, ['param1' => 40, 'param2' => 100,
         'param3' => 0]],
     'hkconsentcomms' => ['Send me news about new courses and offers by email', 'checkbox', 0, 0, ['defaultdata' => 0]],
+    // Home page teachers (theme_hikmah home2, 045-teachers.php), 2026-12-01. Locked: only staff who can edit users
+    // see and set them. Credentials show on the home page, so they are public; the order is staff-only.
+    'hkcredentials' => ['Credentials', 'text', 0, 0, ['param1' => 60, 'param2' => 200, 'param3' => 0, 'locked' => 1,
+        'visible' => PROFILE_VISIBLE_ALL,
+        'description' => 'Shown under the name on the home page teacher cards: one line, " · " between items '
+            . '(the first " · " starts a second line).']],
+    'hkteacherorder' => ['Home page order', 'text', 0, 0, ['param1' => 3, 'param2' => 3, 'param3' => 0, 'locked' => 1,
+        'visible' => PROFILE_VISIBLE_NONE,
+        'description' => 'Featured teachers: 1 is first (middle of the arc). Empty = after the numbered ones, by name.']],
 ];
 
 $sort = 0;
