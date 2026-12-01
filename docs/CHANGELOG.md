@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 — Course field: teacher credentials
+
+- New course custom field "credentials" (060-courses.php, text, 200 chars): one line shown under the teacher's name on
+  the home page's featured course card (theme_hikmah featured/catalog already read it). The Islamic Ruling course
+  script sets it for Maulana Khizer Khalid. That teacher's Moodle account (khizer.khalid) got the home page teacher
+  photo as its profile picture on the live site, so the card shows the photo instead of initials.
+
 ## 2026-12-01 — Certificate layout: whole-number positions
 
 - The 2026-12-01 deploy stopped at 100-certificates.php: tool_certificate stores font size and positions as whole
