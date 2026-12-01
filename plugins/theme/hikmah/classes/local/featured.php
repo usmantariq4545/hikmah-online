@@ -141,6 +141,8 @@ class featured {
     /**
      * Live sessions of a course (BigBlueButton activities with opening and closing times), earliest first.
      * The start is the class start, not the early room opening (bbbext_hikmah opens rooms a few minutes early).
+     * Every visible class counts, not only those the viewer can open: visitors and not-yet-enrolled students
+     * see the timetable before they enrol (uservisible is false for them).
      *
      * @param \stdClass $course
      * @return array list of [title, start, end]
@@ -148,7 +150,10 @@ class featured {
     public static function rooms(\stdClass $course): array {
         global $DB;
 
-        $cms = array_filter(get_fast_modinfo($course)->get_instances_of('bigbluebuttonbn'), fn($cm) => $cm->uservisible);
+        $cms = array_filter(
+            get_fast_modinfo($course, -1)->get_instances_of('bigbluebuttonbn'),
+            fn($cm) => $cm->visible && !$cm->deletioninprogress
+        );
         if (!$cms) {
             return [];
         }
