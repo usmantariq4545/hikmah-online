@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-01 — Course page: locked items and editable days
+
+- Course detail page syllabus: activities with access restrictions (e.g. the certificate) show a lock and
+  "Unlocks when you meet the course requirements". Enrolled learners see the lock only while the item is still
+  closed to them; course editors see Moodle's full restriction text instead. Items stay listed for visitors.
+- Course editors (moodle/course:update or moodle/course:manageactivities) get per-day "Edit day" (core
+  editsection.php, returns to the course page), "Add activity" (turns editing on via core editmode.php and opens
+  the day) and one "Open course in edit mode" link. With moodle/course:sectionvisibility they can also hide or
+  show a day; hidden days stay listed for editors with a "Hidden from students" badge and are not shown to anyone
+  else. "Add a day" (moodle/course:update) appends a section named "Day N" and opens its edit form. The actions
+  post to theme/hikmah/section_action.php (sesskey, capability checks) and use core's course format actions.
+- Course index: editors also see the lock on classes that contain restricted items.
+- Checked: the theme does not hide core's edit-mode controls on the course page (rename, add activity, move,
+  hide/show, add section). New PHPUnit test syllabus_test. New strings; relies on the theme_hikmah version bump
+  to 2026120200 in the companion PR.
+
 ## 2026-12-01 — Course form: step bar, step links and card preview fixes
 
 - The step bar sticks just under the top of the scrolling page (it counted the navbar twice and covered fields

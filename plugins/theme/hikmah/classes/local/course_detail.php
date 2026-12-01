@@ -99,6 +99,9 @@ class course_detail {
         }
         $times = $rooms ? featured::class_times($rooms[0]['start'], $rooms[0]['end']) : [];
 
+        $syllabus = self::syllabus($course);
+        $canedit = self::can_edit($context);
+
         return $card + [
             'sessions' => $sessions,
             'hassessions' => !empty($sessions),
@@ -109,7 +112,14 @@ class course_detail {
             'hasdescription' => $description !== '',
             'outcomes' => $outcomes,
             'hasoutcomes' => !empty($outcomes),
-            'syllabus' => self::syllabus($course),
+            'syllabus' => $syllabus,
+            'showsyllabus' => !empty($syllabus) || $canedit,
+            'syllabuseditmode' => $canedit
+                ? self::editmode_url($context, new moodle_url('/course/view.php', ['id' => $course->id])) : '',
+            'syllabuscanadd' => $canedit && day_actions::can_add($context),
+            'dayactionurl' => (new moodle_url('/theme/hikmah/section_action.php'))->out(false),
+            'daycourseid' => $course->id,
+            'daysesskey' => $canedit ? sesskey() : '',
             'teacherlist' => $teachers,
             'hasteacherlist' => !empty($teachers),
             'schedule' => (string) ($fields['schedule'] ?? ''),
@@ -125,43 +135,140 @@ class course_detail {
     }
 
     /**
-     * Section titles and visible activity names: enough for a syllabus, no protected content.
+     * Section titles and visible activity names: enough for a syllabus, no protected content. Items with access
+     * restrictions are marked locked; people who can edit the course also get links to edit each day.
      *
      * @param stdClass $course
      * @return array
      */
-    private static function syllabus(stdClass $course): array {
+    public static function syllabus(stdClass $course): array {
+        global $USER;
+
         $modinfo = get_fast_modinfo($course, -1);
         $format = course_get_format($course);
+        $context = \context_course::instance($course->id);
+        $canedit = self::can_edit($context);
+        // An enrolled learner sees the lock only while the item is still closed to them.
+        $usermodinfo = null;
+        if (!$canedit && isloggedin() && !isguestuser() && is_enrolled($context, $USER, '', true)) {
+            $usermodinfo = get_fast_modinfo($course);
+        }
+        $genericreason = s(get_string('syllabus_lockedreason', 'theme_hikmah'));
+        // Editors also see hidden days (marked), so they can show them again.
+        $showhidden = $canedit && has_capability('moodle/course:viewhiddensections', $context);
+        $cantoggle = $canedit && day_actions::can_toggle($context);
+        $returnurl = (new moodle_url('/theme/hikmah/course.php', ['id' => $course->id]))->out_as_local_url(false);
         $sections = [];
         $number = 0;
         foreach ($modinfo->get_section_info_all() as $section) {
-            if (!$section->visible || (int) $section->section === 0 || !empty($section->component)) {
+            if ((!$section->visible && !$showhidden) || (int) $section->section === 0 || !empty($section->component)) {
                 continue;
             }
             $items = [];
             foreach ($modinfo->sections[$section->section] ?? [] as $cmid) {
                 $cm = $modinfo->cms[$cmid];
-                if (!$cm->visible || $cm->deletioninprogress || !$cm->has_view()) {
+                // In a hidden day, core hides the activities too and remembers their own state in visibleold.
+                $visible = $cm->visible || (!$section->visible && $cm->visibleold);
+                if (!$visible || $cm->deletioninprogress || !$cm->has_view()) {
                     continue;
+                }
+                $locked = self::is_restricted($cm);
+                if ($locked && $usermodinfo) {
+                    $locked = !$usermodinfo->get_cm($cmid)->available;
+                }
+                $reason = '';
+                if ($locked) {
+                    $reason = $genericreason;
+                    if ($canedit) {
+                        // Staff may see every condition, so the full description is shown to them only.
+                        try {
+                            $info = new \core_availability\info_module($cm);
+                            $reason = \core_availability\info::format_info($info->get_full_information(), $course);
+                        } catch (\Throwable $e) {
+                            debugging('Hikmah syllabus lock reason: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                        }
+                    }
                 }
                 $items[] = [
                     'name' => $cm->get_formatted_name(),
                     'type' => $cm->modfullname,
                     'icon' => $cm->get_icon_url()->out(false),
+                    'locked' => $locked,
+                    'reason' => $reason,
                 ];
             }
             $number++;
-            $sections[] = [
+            $name = $format->get_section_name($section);
+            $row = [
                 'number' => $number,
-                'name' => $format->get_section_name($section),
+                'name' => $name,
                 'items' => $items,
                 'count' => count($items),
                 'hasitems' => !empty($items),
                 'open' => $number === 1,
+                'hidden' => !$section->visible,
+                'canedit' => $canedit,
+                'cantoggle' => $cantoggle,
             ];
+            if ($canedit) {
+                $plainname = strip_tags($name);
+                $editurl = new moodle_url('/course/editsection.php', ['id' => $section->id, 'returnurl' => $returnurl]);
+                $row['editurl'] = $editurl->out(false);
+                $row['editlabel'] = get_string('syllabus_editday_aria', 'theme_hikmah', $plainname);
+                $row['addurl'] = self::editmode_url($context, new moodle_url('/course/section.php', ['id' => $section->id]));
+                $row['addlabel'] = get_string('syllabus_addactivity_aria', 'theme_hikmah', $plainname);
+            }
+            if ($cantoggle) {
+                $show = !$section->visible;
+                $row['sectionid'] = $section->id;
+                $row['toggleaction'] = $show ? 'show' : 'hide';
+                $row['togglelabel'] = get_string('syllabus_' . $row['toggleaction'] . 'day', 'theme_hikmah');
+                $row['togglearia'] = get_string('syllabus_' . $row['toggleaction'] . 'day_aria', 'theme_hikmah', $plainname);
+            }
+            $sections[] = $row;
         }
         return $sections;
+    }
+
+    /**
+     * Whether an activity has access restrictions (e.g. a certificate that needs the course rules met).
+     *
+     * @param \cm_info $cm
+     * @return bool
+     */
+    public static function is_restricted(\cm_info $cm): bool {
+        if (empty($cm->availability)) {
+            return false;
+        }
+        $tree = json_decode($cm->availability);
+        return !empty($tree->c);
+    }
+
+    /**
+     * Whether the current user may edit the course's days and activities. Never true for visitors or guests.
+     *
+     * @param \context_course $context
+     * @return bool
+     */
+    public static function can_edit(\context_course $context): bool {
+        return isloggedin() && !isguestuser()
+            && has_any_capability(['moodle/course:update', 'moodle/course:manageactivities'], $context);
+    }
+
+    /**
+     * Link that turns editing on through core editmode.php (as the edit switch does) and opens the given page.
+     *
+     * @param \context_course $context
+     * @param moodle_url $page
+     * @return string
+     */
+    public static function editmode_url(\context_course $context, moodle_url $page): string {
+        return (new moodle_url('/editmode.php', [
+            'setmode' => 1,
+            'context' => $context->id,
+            'pageurl' => $page->out_as_local_url(false),
+            'sesskey' => sesskey(),
+        ]))->out(false);
     }
 
     /**

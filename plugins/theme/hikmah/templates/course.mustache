@@ -93,30 +93,68 @@
                 </section>
             {{/hasoutcomes}}
 
-            {{#syllabus.0}}
+            {{#showsyllabus}}
                 <section data-hk-reveal>
                     <h2>{{#str}}detail_syllabus, theme_hikmah{{/str}}</h2>
-                    <div class="hk-syllabus">
+                    {{#syllabuseditmode}}
+                        <p class="hk-syllabus-edit"><a class="hk-syllabus-edit__mode" href="{{syllabuseditmode}}">{{#str}}syllabus_editmode, theme_hikmah{{/str}}</a></p>
+                    {{/syllabuseditmode}}
+                    {{#syllabus.0}}<div class="hk-syllabus">
                         {{#syllabus}}
                             <details class="hk-syllabus__item" data-hk-acc{{#open}} open{{/open}}>
                                 <summary>
                                     <span class="hk-syllabus__num" aria-hidden="true">{{number}}</span>
                                     <span>{{{name}}}</span>
+                                    {{#hidden}}<span class="hk-syllabus__hidden">{{#str}}syllabus_hidden, theme_hikmah{{/str}}</span>{{/hidden}}
                                     {{#hasitems}}<span class="hk-syllabus__count">{{#str}}detail_items, theme_hikmah, {{count}}{{/str}}</span>{{/hasitems}}
                                 </summary>
                                 <div class="hk-syllabus__body" data-hk-acc-body>
                                     <div>
                                         <ul>
-                                            {{#items}}<li><img src="{{icon}}" alt="" width="18" height="18"> <span>{{{name}}}</span></li>{{/items}}
+                                            {{#items}}
+                                                <li{{#locked}} class="hk-syllabus__locked"{{/locked}}>
+                                                    <img src="{{icon}}" alt="" width="18" height="18"> <span>{{{name}}}</span>
+                                                    {{#locked}}
+                                                        <span class="hk-syllabus__lock">
+                                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                                                            {{#str}}syllabus_locked, theme_hikmah{{/str}}
+                                                        </span>
+                                                        <span class="hk-syllabus__reason">{{{reason}}}</span>
+                                                    {{/locked}}
+                                                </li>
+                                            {{/items}}
                                             {{^hasitems}}<li>{{#str}}detail_comingsoon, theme_hikmah{{/str}}</li>{{/hasitems}}
                                         </ul>
+                                        {{#canedit}}
+                                            <div class="hk-syllabus__actions">
+                                                <a href="{{editurl}}" aria-label="{{editlabel}}">{{#str}}syllabus_editday, theme_hikmah{{/str}}</a>
+                                                <a href="{{addurl}}" aria-label="{{addlabel}}">{{#str}}syllabus_addactivity, theme_hikmah{{/str}}</a>
+                                                {{#cantoggle}}
+                                                    <form method="post" action="{{dayactionurl}}">
+                                                        <input type="hidden" name="sesskey" value="{{daysesskey}}">
+                                                        <input type="hidden" name="courseid" value="{{daycourseid}}">
+                                                        <input type="hidden" name="sectionid" value="{{sectionid}}">
+                                                        <input type="hidden" name="action" value="{{toggleaction}}">
+                                                        <button type="submit" aria-label="{{togglearia}}">{{togglelabel}}</button>
+                                                    </form>
+                                                {{/cantoggle}}
+                                            </div>
+                                        {{/canedit}}
                                     </div>
                                 </div>
                             </details>
                         {{/syllabus}}
-                    </div>
+                    </div>{{/syllabus.0}}
+                    {{#syllabuscanadd}}
+                        <form class="hk-syllabus-add" method="post" action="{{dayactionurl}}">
+                            <input type="hidden" name="sesskey" value="{{daysesskey}}">
+                            <input type="hidden" name="courseid" value="{{daycourseid}}">
+                            <input type="hidden" name="action" value="add">
+                            <button type="submit">{{#str}}syllabus_addday, theme_hikmah{{/str}}</button>
+                        </form>
+                    {{/syllabuscanadd}}
                 </section>
-            {{/syllabus.0}}
+            {{/showsyllabus}}
 
             {{#hasteacherlist}}
                 <section data-hk-reveal>
