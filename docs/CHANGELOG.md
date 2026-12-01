@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-01 — Certificate template keeps staff edits
+
+- 100-certificates.php lays out the standard certificate's elements only while the template has none (new
+  template, or all elements removed). A template with elements is left as edited in Site administration >
+  Certificates > Manage certificate templates, even when HIKMAH_CERT_LAYOUT changes; the script prints a note.
+- To rebuild from code on purpose: `HIKMAH_CERT_REBUILD=1 scripts/configure.sh` (configure.sh passes the variable
+  into the container). Documented in docs/runbooks/upgrade.md. Fonts, template creation/rename, verify capability
+  and certificate rules sync are unchanged.
+
 ## 2026-12-01 — Course form: step bar, step links and card preview fixes
 
 - The step bar sticks just under the top of the scrolling page (it counted the navbar twice and covered fields

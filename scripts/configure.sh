@@ -4,10 +4,15 @@
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
+# HIKMAH_CERT_REBUILD=1 scripts/configure.sh replaces the certificate template's elements with the layout in
+# 100-certificates.php (otherwise edits made in the template editor are kept).
+envargs=()
+[ -n "${HIKMAH_CERT_REBUILD:-}" ] && envargs=(-e "HIKMAH_CERT_REBUILD=$HIKMAH_CERT_REBUILD")
+
 failed=0
 for file in "$ROOT_DIR"/config/settings/[0-9][0-9][0-9]-*.php; do
     name="$(basename "$file")"
-    if ! moodle_exec php "/opt/hikmah/settings/$name"; then
+    if ! dc exec -T -u www-data -w /var/www/moodle ${envargs[@]+"${envargs[@]}"} moodle php "/opt/hikmah/settings/$name"; then
         echo "FAILED: $name" >&2
         failed=1
     fi
