@@ -363,8 +363,13 @@ class hook_callbacks {
             return;
         }
         $locked = [];
+        // Staff can open every item, so for them mark each class that holds items with access restrictions.
+        $staff = has_capability('moodle/course:update', \context_course::instance($PAGE->course->id));
         foreach (get_fast_modinfo($PAGE->course)->get_cms() as $cm) {
-            if (!$cm->uservisible && $cm->availableinfo && $cm->is_visible_on_course_page()) {
+            if (
+                (!$cm->uservisible && $cm->availableinfo && $cm->is_visible_on_course_page())
+                    || ($staff && !$cm->deletioninprogress && \theme_hikmah\local\course_detail::is_restricted($cm))
+            ) {
                 $locked[$cm->section] = $cm->section;
             }
         }

@@ -1,0 +1,85 @@
+// ---- Course detail syllabus: locked items and day editing (course_detail::syllabus) -------------------
+.hk-syllabus__body li.hk-syllabus__locked {
+    flex-wrap: wrap;
+}
+.hk-syllabus__lock {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    margin-inline-start: auto;
+    padding: .1rem .55rem;
+    border-radius: 999px;
+    background: $hk-paper-2;
+    color: $hk-ink;
+    font-size: .78rem;
+    font-weight: 600;
+    svg {
+        width: .9rem;
+        height: .9rem;
+    }
+}
+.hk-syllabus__reason {
+    flex-basis: 100%;
+    padding-inline-start: calc(18px + .6rem);
+    font-size: .82rem;
+    color: $hk-muted;
+    ul,
+    p {
+        margin: 0;
+        padding: 0;
+    }
+}
+.hk-syllabus__hidden {
+    padding: .1rem .55rem;
+    border-radius: 999px;
+    background: $hk-ink;
+    color: #fff;
+    font-size: .75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.hk-syllabus__actions,
+.hk-syllabus-edit,
+.hk-syllabus-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    form {
+        margin: 0;
+    }
+    a,
+    button {
+        display: inline-flex;
+        align-items: center;
+        padding: .3rem .8rem;
+        border: 1px solid $hk-line-strong;
+        border-radius: 999px;
+        background: #fff;
+        color: $hk-ink;
+        font-family: inherit;
+        font-size: .85rem;
+        cursor: pointer;
+        font-weight: 600;
+        text-decoration: none;
+        &:hover,
+        &:focus-visible {
+            background: $hk-sun-soft;
+            border-color: $hk-sun-deep;
+        }
+    }
+}
+.hk-syllabus__actions {
+    padding: 0 1.2rem 1rem 4.2rem;
+}
+.hk-syllabus-edit {
+    margin: -.4rem 0 1rem;
+}
+.hk-syllabus-add {
+    margin-top: 1rem;
+}
+
+@media (max-width: 575.98px) {
+    .hk-syllabus__actions {
+        padding-inline-start: 1.2rem;
+    }
+}
