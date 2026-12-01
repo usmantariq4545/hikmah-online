@@ -283,7 +283,7 @@
             </header>
             <div class="hk2-faq" data-hk-stagger>
                 {{#faqs}}
-                    <details{{#open}} open{{/open}}><summary>{{title}}<span class="hk2-faq__icon" aria-hidden="true"></span></summary><p>{{text}}</p></details>
+                    <details{{#open}} open{{/open}}><summary>{{title}}<span class="hk2-faq__icon" aria-hidden="true"></span></summary><p>{{#lines}}{{line}}{{#br}}<br>{{/br}}{{/lines}}</p></details>
                 {{/faqs}}
             </div>
             {{#whatsappurl}}<p class="hk2-center"><a class="hk2-link" href="{{whatsappurl}}" target="_blank" rel="noopener">{{#str}}home2_faq_contact, theme_hikmah{{/str}}{{> theme_hikmah/home2_arrow }}</a></p>{{/whatsappurl}}

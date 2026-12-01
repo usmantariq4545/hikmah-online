@@ -34,3 +34,17 @@ when the course's first teacher has it filled in.
 
 The deploy only fills in Credentials and Home page order for `khizer.khalid` (from the built-in list, and only when
 empty); it never adds people to the cohort or changes what staff have entered.
+
+## FAQ and home page topic links
+
+- **FAQ questions**: Site administration > Appearance > Themes > Hikmah > **FAQ** > Questions. One block per
+  question: a line `Q: question`, then the answer on the lines below, a blank line between questions. Answers are
+  plain text; a new line is a line break. The FAQ page shows the whole list.
+- **Home page questions**: the same list. Home page > **Show on home page** sets how many questions from the top
+  of the list (0 to 8) appear on the home page.
+- **Topic links**: Site administration > Appearance > Themes > Hikmah > **Home page** > Topic links. One line per
+  topic: `Topic name|Category id` opens the catalog filtered to that category; `Topic name|URL` links to a site path
+  starting with `/` or an `https://` address. Use the topic name as the home page shows it. Topics without a line keep
+  linking to the full catalog. Topic names and images are not editable here.
+- Saving refuses a bad line and shows its line number. The configuration scripts only write the defaults when a
+  setting has never been saved, so a deploy does not overwrite these edits.

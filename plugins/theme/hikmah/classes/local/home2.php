@@ -30,6 +30,9 @@ class home2 {
     /** @var string[] Topic keys: strings home2_topic_<key>[_text|_tag1|_tag2|_alt] and pix/home2/topics/<key>.jpg. */
     private const TOPICS = ['seerah', 'faith', 'sharia', 'self', 'politics', 'psychology', 'history', 'science', 'family'];
 
+    /** @var string A URL in the "Topic links" setting: a site path starting with / or an http(s) address. */
+    private const LINK_PATTERN = '~^(/(?!/)[^\s"\'<>]*|https?://[^\s"\'<>/]+[^\s"\'<>]*)$~i';
+
     /** @var string idnumber of the cohort "Featured teachers": its members are the home page teachers. */
     public const COHORT = 'hikmah-featured-teachers';
 
@@ -91,24 +94,102 @@ class home2 {
         $data['steps'] = self::numbered('step', 4);
         $data['ways'] = self::with_icons(self::numbered('way', 3), ['video', 'clock', 'layers']);
         $data['points'] = self::numbered('point', 3);
-        $data['faqs'] = self::numbered('faq', 5);
-        $data['faqs'][0]['open'] = true;
+        $data['faqs'] = self::faqs();
 
+        $links = self::topic_links();
         $data['topics'] = [];
         foreach (self::TOPICS as $key) {
+            $name = get_string("home2_topic_{$key}", 'theme_hikmah');
             $data['topics'][] = [
-                'name' => get_string("home2_topic_{$key}", 'theme_hikmah'),
+                'name' => $name,
                 'text' => get_string("home2_topic_{$key}_text", 'theme_hikmah'),
                 'tag1' => get_string("home2_topic_{$key}_tag1", 'theme_hikmah'),
                 'tag2' => get_string("home2_topic_{$key}_tag2", 'theme_hikmah'),
                 'alt' => get_string("home2_topic_{$key}_alt", 'theme_hikmah'),
                 'image' => $pix . "topics/{$key}.jpg",
-                'url' => $catalog,
+                'url' => $links[\core_text::strtolower(trim($name))] ?? $catalog,
             ];
         }
 
         $data['teachers'] = self::teachers();
         return $data;
+    }
+
+    /**
+     * Questions on the home page: the first "Show on home page" items of the FAQ setting, or the home2_faq strings
+     * while the FAQ setting has never been saved.
+     *
+     * @return array list of {title, text, lines, open}; the first one is open
+     */
+    private static function faqs(): array {
+        if (faq::is_set()) {
+            $items = [];
+            foreach (array_slice(faq::items(), 0, faq::home_count()) as $item) {
+                $items[] = ['title' => $item['question'], 'text' => $item['answer'], 'lines' => $item['lines']];
+            }
+        } else {
+            $items = [];
+            foreach (self::numbered('faq', 5) as $item) {
+                $items[] = ['title' => $item['title'], 'text' => $item['text'], 'lines' => faq::lines($item['text'])];
+            }
+        }
+        if ($items) {
+            $items[0]['open'] = true;
+        }
+        return $items;
+    }
+
+    /**
+     * Topic links from the "Topic links" setting: topic name (lower case) => URL of the catalog filtered by a
+     * category, or the given URL.
+     *
+     * @return array
+     */
+    public static function topic_links(): array {
+        $text = get_config('theme_hikmah', 'topiclinks');
+        return $text === false ? [] : self::parse_topic_links((string) $text)['links'];
+    }
+
+    /**
+     * Parse the "Topic links" setting. Each line is "Topic name|category id" (the catalog filtered by that category)
+     * or "Topic name|URL" (a site path starting with / or an http(s) address). The topic name must be one of the home
+     * page topics, compared ignoring case.
+     *
+     * @param string $text
+     * @param string[]|null $names topic names to accept; null for the names in the current language
+     * @return array ['links' => topic name (lower case) => URL, 'errors' => list of bad line numbers]
+     */
+    public static function parse_topic_links(string $text, ?array $names = null): array {
+        $names ??= array_map(fn($key) => get_string("home2_topic_{$key}", 'theme_hikmah'), self::TOPICS);
+        $known = [];
+        foreach ($names as $name) {
+            $known[\core_text::strtolower(trim($name))] = true;
+        }
+        $catalog = new moodle_url('/theme/hikmah/catalog.php');
+        $links = [];
+        $errors = [];
+        foreach (preg_split('/\R/u', $text) as $i => $raw) {
+            $line = trim($raw);
+            if ($line === '') {
+                continue;
+            }
+            $parts = array_map('trim', explode('|', $line));
+            $key = \core_text::strtolower($parts[0]);
+            if (count($parts) !== 2 || $parts[0] === '' || empty($known[$key])) {
+                $errors[] = $i + 1;
+                continue;
+            }
+            if (ctype_digit($parts[1]) && (int) $parts[1] > 0) {
+                $url = (new moodle_url($catalog, ['category' => (int) $parts[1]]))->out(false);
+            } else if (preg_match(self::LINK_PATTERN, $parts[1])) {
+                $url = str_starts_with($parts[1], '/') ? (new moodle_url($parts[1]))->out(false) : $parts[1];
+            } else {
+                $errors[] = $i + 1;
+                continue;
+            }
+            $links[$key] = $url;
+        }
+        return ['links' => $links, 'errors' => $errors];
     }
 
     /**
