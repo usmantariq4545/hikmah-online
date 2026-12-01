@@ -140,11 +140,12 @@ class featured {
 
     /**
      * Live sessions of a course (BigBlueButton activities with opening and closing times), earliest first.
+     * The start is the class start, not the early room opening (bbbext_hikmah opens rooms a few minutes early).
      *
      * @param \stdClass $course
      * @return array list of [title, start, end]
      */
-    private static function rooms(\stdClass $course): array {
+    public static function rooms(\stdClass $course): array {
         global $DB;
 
         $cms = array_filter(get_fast_modinfo($course)->get_instances_of('bigbluebuttonbn'), fn($cm) => $cm->uservisible);
@@ -170,7 +171,8 @@ class featured {
             $name = $section && trim((string) $section->name) !== '' ? $section->name : $cm->name;
             $rooms[] = [
                 'title' => format_string($name),
-                'start' => (int) $record->openingtime,
+                'start' => class_exists('\bbbext_hikmah\local\schedule')
+                    ? \bbbext_hikmah\local\schedule::start((int) $record->openingtime) : (int) $record->openingtime,
                 'end' => (int) $record->closingtime,
             ];
         }
