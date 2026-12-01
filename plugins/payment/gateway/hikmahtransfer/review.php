@@ -118,7 +118,7 @@ if ($id) {
             'filename' => $file->get_filename(),
             'size' => display_size($file->get_filesize()),
             'isimage' => $isimage,
-            'ispdf' => !$isimage,
+            'ispdf' => $file->get_mimetype() === 'application/pdf',
         ];
     }
 

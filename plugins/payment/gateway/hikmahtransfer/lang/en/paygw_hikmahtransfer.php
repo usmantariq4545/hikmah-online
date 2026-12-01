@@ -67,6 +67,7 @@ $string['error:futuredate'] = 'The transfer date cannot be in the future.';
 $string['error:method'] = 'Choose one of the listed transfer methods.';
 $string['error:nomethods'] = 'Fill in at least one transfer method (bank IBAN, JazzCash, Easypaisa or Raast) before enabling this gateway.';
 $string['error:reasonrequired'] = 'Give a reason. The learner will see it.';
+$string['error:receiptchanged'] = 'The receipt file changed while it was being checked. Upload it again and submit.';
 $string['error:receiptinfected'] = 'The receipt file was refused by the virus scanner and has not been saved. Upload a different file.';
 $string['error:receiptread'] = 'The receipt file could not be read. Upload it again.';
 $string['error:receiptrequired'] = 'Upload one receipt file (JPG, PNG or PDF).';
