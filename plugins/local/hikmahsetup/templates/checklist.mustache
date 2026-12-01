@@ -20,7 +20,7 @@
     A course's setup checklist.
 
     Context variables required for this template:
-    * items - array of {key, done, optional, title, help, haslinks, links: [{url, label}], publish: {url, sesskey}}
+    * items - array of items: key, done, optional, title, help, haslinks, links (url, label), publish (url, sesskey)
     * progress - "4 of 7 done"
     * done, total, percent - numbers for the progress bar
     * allset - true when every item is done
@@ -35,7 +35,7 @@
              "help": "Add a course certificate.", "haslinks": true,
              "links": [{"url": "#", "label": "Certificate rules"}]},
             {"key": "visible", "done": false, "optional": false, "title": "Visible to learners",
-             "help": "Publish the course.", "links": [], "publish": {"url": "#", "sesskey": "abc"}}
+             "help": "Publish the course.", "links": [], "publish": {"url": "#", "sesskey": "abc"} }
         ],
         "progress": "1 of 3 done",
         "done": 1,
