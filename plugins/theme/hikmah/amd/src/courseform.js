@@ -98,9 +98,10 @@ const summaryText = () => {
     if (editor) {
         text = editor.getContent({format: 'text'});
     } else {
-        const div = document.createElement('div');
-        div.innerHTML = value('id_summary_editor');
-        text = div.textContent;
+        // Parse in a separate, inert document: the stored summary is not cleaned yet, and HTML parsed into this
+        // page (even a detached element) would load images and run their event handlers.
+        const doc = new DOMParser().parseFromString(value('id_summary_editor'), 'text/html');
+        text = doc.body ? doc.body.textContent : '';
     }
     text = text.replace(/\s+/g, ' ').trim();
     return text.length > 170 ? text.slice(0, 169).trimEnd() + '…' : text;
