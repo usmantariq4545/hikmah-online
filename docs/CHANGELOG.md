@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-01 — Sign-in hardening in Nginx
+
+- `/login/token.php` (and the clean link `/login/token`) answers 403. It is the app's password sign-in and does
+  not ask for the two-step code; the app signs in through the website (tool_mobile typeoflogin=3), so it is not
+  needed. Site administrators could get a token with a password alone.
+- `/login/<script>.php/<anything>` answers 404, and the sign-in limit (20 a minute per visitor) also matches a
+  path after ".php". Such links reached the sign-in, sign-up and password-reset scripts without counting toward
+  the limit. The limit no longer lists token.php.
+- Checked on dev: 45 quick requests each; `/login/index.php/x` 404, `/login/token.php` and `/login/token` 403,
+  plain `POST /login/index.php` still 429 after the burst.
+
 ## 2026-12-01 — Editable FAQ and home page topic links
 
 - Theme settings, new tab "FAQ": "Questions" (one block per question: "Q: question" then answer lines, blocks separated
