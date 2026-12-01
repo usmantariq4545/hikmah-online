@@ -69,8 +69,8 @@ final class topic_links_test extends \advanced_testcase {
 
     public function test_export_uses_configured_link_for_matching_topic(): void {
         $this->resetAfterTest(true);
-        set_config('topiclinks', "Faith|2\nNot a topic|5", 'theme_hikmah');
         $faith = get_string('home2_topic_faith', 'theme_hikmah');
+        set_config('topiclinks', "{$faith}|2\nNot a topic|5", 'theme_hikmah');
         $catalog = (new \moodle_url('/theme/hikmah/catalog.php'))->out(false);
 
         $urls = [];

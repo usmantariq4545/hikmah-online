@@ -181,7 +181,7 @@ class home2 {
             }
             if (ctype_digit($parts[1]) && (int) $parts[1] > 0) {
                 $url = (new moodle_url($catalog, ['category' => (int) $parts[1]]))->out(false);
-            } elseif (preg_match(self::LINK_PATTERN, $parts[1])) {
+            } else if (preg_match(self::LINK_PATTERN, $parts[1])) {
                 $url = str_starts_with($parts[1], '/') ? (new moodle_url($parts[1]))->out(false) : $parts[1];
             } else {
                 $errors[] = $i + 1;
