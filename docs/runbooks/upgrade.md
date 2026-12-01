@@ -91,3 +91,18 @@ The analytics payload is not formally documented. Before trusting attendance aga
 
 Take a backup first. A reported tool_certificate issue deleted templates and revoked issued
 certificates when categories were restructured.
+
+## Certificate template
+
+The standard template ("Hikmah Online — Standard certificate") is edited on the platform: Site
+administration > Certificates > Manage certificate templates. Deploys and `scripts/configure.sh` no
+longer overwrite it: `100-certificates.php` lays out the elements only while the template has none,
+and prints a note when its own layout (`HIKMAH_CERT_LAYOUT`) differs from what is on the site.
+
+To throw away the edits and go back to the layout in code, take a backup, then run once:
+
+```bash
+HIKMAH_CERT_REBUILD=1 scripts/configure.sh
+```
+
+Every run with the variable set rebuilds again, so do not put it in an env file or cron.

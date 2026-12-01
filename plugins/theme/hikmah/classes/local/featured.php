@@ -25,11 +25,15 @@ namespace theme_hikmah\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class featured {
+    /** @var string Default of the "Class time zones" setting: one "Label|Timezone" per line. */
+    public const DEFAULT_ZONES = "Pakistan|Asia/Karachi\nSaudi Arabia|Asia/Riyadh\nUAE|Asia/Dubai\nUSA Eastern|America/New_York";
+
     /**
      * Pick the course to feature from candidates that are already open for enrolment.
      *
      * An upcoming course (start date in the future) wins, the one starting soonest first; otherwise the most
-     * recently created. A course id pinned with the theme_hikmah "featuredcourseid" config wins over both.
+     * recently created. A course pinned with the "Featured course" setting (theme_hikmah/featuredcourseid) wins
+     * over both while it is open for enrolment.
      *
      * @param array $candidates list of [id, startdate, timecreated]
      * @param int $now current time
@@ -114,6 +118,7 @@ class featured {
 
         return [
             'title' => $card['fullname'],
+            'topic' => self::topic((int) $course->category),
             'titlestart' => implode(' ', array_slice($words, 0, $split)),
             'titlemark' => implode(' ', array_slice($words, $split)),
             'announce' => $card['startdate'] ? get_string('home2_featured_announce', 'theme_hikmah', $a) : $card['fullname'],
@@ -136,6 +141,35 @@ class featured {
             'enrolurl' => $actionurl,
             'detailurl' => $detailurl,
         ];
+    }
+
+    /**
+     * The name of a course category, shown as the featured card's topic chip.
+     *
+     * @param int $categoryid
+     * @return string plain text (templates escape it), or '' when the category is missing
+     */
+    public static function topic(int $categoryid): string {
+        $category = \core_course_category::get($categoryid, IGNORE_MISSING, true);
+        if (!$category) {
+            return '';
+        }
+        return format_string($category->name, true, ['context' => $category->get_context(), 'escape' => false]);
+    }
+
+    /**
+     * Choices for the "Featured course" setting: automatic first, then every visible course by name.
+     *
+     * @return array course id => name
+     */
+    public static function course_choices(): array {
+        global $DB;
+        $choices = [0 => get_string('settings_featuredcourse_auto', 'theme_hikmah')];
+        $courses = $DB->get_records_select('course', 'id <> :site AND visible = 1', ['site' => SITEID], 'fullname', 'id, fullname');
+        foreach ($courses as $course) {
+            $choices[$course->id] = format_string($course->fullname, true, ['context' => \context_course::instance($course->id)]);
+        }
+        return $choices;
     }
 
     /**
@@ -238,30 +272,21 @@ class featured {
     }
 
     /**
-     * The first session's time in Pakistan and the other zones students join from.
+     * The first session's time in each zone of the "Class time zones" setting (theme_hikmah/classzones).
+     * Lines that do not parse are skipped here; the setting rejects them on save.
      *
      * @param int $start
      * @param int $end
      * @return array list of [title, zone, text]
      */
     public static function class_times(int $start, int $end): array {
-        $zones = [
-            ['pakistan', 'Asia/Karachi', 'PKT', 5],
-            ['saudi', 'Asia/Riyadh', 'AST', 3],
-            ['uae', 'Asia/Dubai', 'GST', 4],
-            ['usa', 'America/New_York', '', 0],
-        ];
+        $setting = get_config('theme_hikmah', 'classzones');
+        $zones = self::parse_zones($setting === false ? self::DEFAULT_ZONES : (string) $setting)['zones'];
         $times = [];
-        foreach ($zones as [$key, $tz, $code, $offset]) {
-            if ($key === 'usa') {
-                $dt = (new \DateTimeImmutable('@' . $start))->setTimezone(new \DateTimeZone($tz));
-                $code = $dt->format('I') ? 'EDT' : 'EST';
-                $offset = $dt->getOffset() / 3600;
-            }
-            $gmt = 'GMT' . ($offset < 0 ? "\u{2212}" : '+') . abs($offset);
+        foreach ($zones as [$label, $tz]) {
             $times[] = [
-                'title' => get_string("home2_zone_{$key}", 'theme_hikmah'),
-                'zone' => "$code \u{00b7} $gmt",
+                'title' => format_string($label, true, ['context' => \context_system::instance(), 'escape' => false]),
+                'zone' => self::zone_label($start, $tz),
                 'text' => self::time_range($start, $end, $tz),
             ];
         }
@@ -269,14 +294,59 @@ class featured {
     }
 
     /**
-     * The first teacher of the course: name, picture (or initials) and credentials.
+     * Parse the "Class time zones" setting: one "Label|Timezone" per line, blank lines ignored.
+     *
+     * @param string $text
+     * @return array ['zones' => list of [label, timezone], 'errors' => list of bad line numbers]
+     */
+    public static function parse_zones(string $text): array {
+        $known = array_flip(\DateTimeZone::listIdentifiers());
+        $zones = [];
+        $errors = [];
+        foreach (preg_split('/\R/', $text) as $i => $line) {
+            if (trim($line) === '') {
+                continue;
+            }
+            $parts = array_map('trim', explode('|', $line));
+            if (count($parts) !== 2 || $parts[0] === '' || !isset($known[$parts[1]])) {
+                $errors[] = $i + 1;
+                continue;
+            }
+            $zones[] = $parts;
+        }
+        return ['zones' => $zones, 'errors' => $errors];
+    }
+
+    /**
+     * A zone's abbreviation and GMT offset at a moment: "PKT · GMT+5", "EDT · GMT−4", or the offset alone
+     * ("GMT+3", "GMT+5:30") when the zone has no letter abbreviation (Asia/Riyadh gives "+03").
+     *
+     * @param int $time
+     * @param string $zone PHP time zone name
+     * @return string
+     */
+    public static function zone_label(int $time, string $zone): string {
+        $dt = (new \DateTimeImmutable('@' . $time))->setTimezone(new \DateTimeZone($zone));
+        $offset = $dt->getOffset();
+        $minutes = intdiv(abs($offset), 60);
+        $gmt = 'GMT' . ($offset < 0 ? "\u{2212}" : '+') . intdiv($minutes, 60);
+        if ($minutes % 60) {
+            $gmt .= sprintf(':%02d', $minutes % 60);
+        }
+        $code = $dt->format('T');
+        return preg_match('/^[A-Za-z]+$/', $code) ? "$code \u{00b7} $gmt" : $gmt;
+    }
+
+    /**
+     * The first teacher of the course: name, picture (or initials) and credentials. Credentials come from the
+     * teacher's "Credentials" profile field (hkcredentials), else from the course's "credentials" field.
      *
      * @param \core_course_list_element $course
      * @param string $credentials text of the optional "credentials" course custom field
      * @return array|null
      */
     private static function teacher(\core_course_list_element $course, string $credentials): ?array {
-        global $PAGE;
+        global $DB, $PAGE;
 
         foreach ($course->get_course_contacts() as $contact) {
             $user = \core_user::get_user((int) $contact['user']->id);
@@ -284,6 +354,13 @@ class featured {
                 continue;
             }
             $picture = $user->picture ? (new \user_picture($user))->get_url($PAGE)->out(false) : '';
+            $own = $DB->get_field_sql('SELECT d.data
+                                         FROM {user_info_data} d
+                                         JOIN {user_info_field} f ON f.id = d.fieldid
+                                        WHERE f.shortname = ? AND d.userid = ?', ['hkcredentials', $user->id]);
+            if (trim(strip_tags((string) $own)) !== '') {
+                $credentials = (string) $own;
+            }
             return [
                 'name' => fullname($user),
                 'picture' => $picture,

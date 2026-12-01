@@ -1,0 +1,112 @@
+/* Setup checklist (local_hikmahsetup). Colours are the Hikmah tokens from docs/design.md. */
+.hk-setup {
+    max-width: 52rem;
+}
+
+.hk-setup__title {
+    margin-bottom: .4rem;
+}
+
+.hk-setup__lead {
+    color: #5c5b55;
+}
+
+.hk-setup__progress {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin: 1.25rem 0;
+}
+
+.hk-setup__count {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.hk-setup__bar {
+    flex: 1;
+    height: .5rem;
+    border-radius: 999px;
+    background: #f4f1e7;
+    overflow: hidden;
+}
+
+.hk-setup__bar span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #ffe000;
+}
+
+.hk-setup__allset {
+    padding: .75rem 1rem;
+    border-radius: 14px;
+    background: #e2f3ea;
+}
+
+.hk-setup__list {
+    list-style: none;
+    margin: 0 0 1.5rem;
+    padding: 0;
+}
+
+.hk-setup__item {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: .75rem;
+    padding: 1rem 1.25rem;
+    background: #fff;
+    border: 1px solid rgba(26, 26, 26, .1);
+    border-radius: 14px;
+}
+
+.hk-setup__item.is-done {
+    background: #fbfaf6;
+}
+
+.hk-setup__mark {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    border: 2px solid rgba(26, 26, 26, .18);
+}
+
+.hk-setup__item.is-done .hk-setup__mark {
+    border-color: transparent;
+    background: #ffe000;
+}
+
+.hk-setup__item.is-done .hk-setup__mark .icon {
+    margin: 0;
+    color: #1a1a1a;
+}
+
+.hk-setup__body {
+    flex: 1;
+    min-width: 0;
+}
+
+.hk-setup__name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin: .15rem 0 .25rem;
+    font-size: 1.05rem;
+}
+
+.hk-setup__help {
+    margin-bottom: .6rem;
+    color: #5c5b55;
+}
+
+.hk-setup__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}

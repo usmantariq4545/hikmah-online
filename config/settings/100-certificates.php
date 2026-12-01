@@ -4,6 +4,12 @@
 //
 // Caution from the PRD: never change the course category structure without a backup. A reported
 // issue deleted tool_certificate templates and revoked issued certificates.
+//
+// The template is edited on the platform (Site administration > Certificates > Manage certificate
+// templates). This script lays out the elements only while the template has none (a new template, or one
+// whose elements were all removed); after that the editor's version stays, even when HIKMAH_CERT_LAYOUT
+// changes. To replace staff edits with the layout below, run once with HIKMAH_CERT_REBUILD=1
+// (HIKMAH_CERT_REBUILD=1 scripts/configure.sh); every run with it set rebuilds again.
 require(__DIR__ . '/lib.php');
 
 global $CFG, $DB;
@@ -25,8 +31,8 @@ foreach (['coursecertificate'] as $module) {
 // HIKMAH_CERT_TEMPLATE) and attach it with mod_coursecertificate. Design source:
 // config/assets/certificate-seal.html (palette in docs/design.md). The old name is renamed in place.
 const HIKMAH_CERT_TEMPLATE = 'Hikmah Online — Standard certificate';
-// Bump when the layout below changes: the elements are then rebuilt once. Edits made in the template
-// editor survive re-runs while this stays the same.
+// Version of the layout below, stored in core/hikmah_cert_layout when it is applied. Bumping it no longer
+// rebuilds a template that has elements; it only prints a note (see the header).
 const HIKMAH_CERT_LAYOUT = '2026-12-01.1';
 
 // PDF fonts. Moodle only reads a custom font folder ($CFG->dataroot/fonts) when it also holds the standard
@@ -77,7 +83,14 @@ if ($templateid) {
 
 if (!class_exists('\certificateelement_hikmah\element')) {
     cli_writeln('  note: certificateelement_hikmah is not installed yet (run the upgrade first); layout not applied');
-} else if (get_config('core', 'hikmah_cert_layout') !== HIKMAH_CERT_LAYOUT) {
+} else if (!($rebuild = (bool) hk_env('HIKMAH_CERT_REBUILD')) && $DB->count_records_sql(
+        'SELECT COUNT(1) FROM {tool_certificate_elements} e JOIN {tool_certificate_pages} p ON p.id = e.pageid
+          WHERE p.templateid = ?', [$template->get_id()])) {
+    if (get_config('core', 'hikmah_cert_layout') !== HIKMAH_CERT_LAYOUT) {
+        cli_writeln('  note: certificate layout left as edited in the template editor; to rebuild it from code ('
+            . HIKMAH_CERT_LAYOUT . ') run with HIKMAH_CERT_REBUILD=1');
+    }
+} else {
     // A4 landscape, 297 x 210 mm. refpoint 0 = top left, 1 = centre of the element.
     $pages = $template->get_pages();
     if ($pages) {
@@ -150,7 +163,7 @@ if (!class_exists('\certificateelement_hikmah\element')) {
         ], $data));
     }
     set_config('hikmah_cert_layout', HIKMAH_CERT_LAYOUT);
-    hk_changed('certificate layout ' . HIKMAH_CERT_LAYOUT . ' applied');
+    hk_changed('certificate layout ' . HIKMAH_CERT_LAYOUT . ($rebuild ? ' rebuilt (HIKMAH_CERT_REBUILD)' : ' applied'));
 }
 
 // Public verification: the capability goes to guests and signed-in users (plugin default);

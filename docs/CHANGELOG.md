@@ -1,5 +1,82 @@
 # Changelog
 
+## 2026-12-01 — Guided course setup checklist
+
+- New plugin local_hikmahsetup: /local/hikmahsetup/index.php?id=<course> shows what a course still needs, worked
+  out live, with a button to the Moodle page for each: teacher added, price and enrolment (fee with cost and payment
+  account, or self/approval for a free course), live classes (visible BigBlueButton with times), short description
+  and catalog details (shortdesc, mode, language), certificate rules (optional), course image, and visible (a
+  Publish button: sesskey + moodle/course:visibility, course_change_visibility, clears a hikmahaccess schedule).
+  Progress "n of 7 done". For people with moodle/course:update; "Setup checklist" in the course's More menu.
+- After a course is made on the course form ("Save and display" or "Save and return"), its creator's first visit to
+  the course opens the checklist (core_course after_form_submission sets a one-shot user preference;
+  before_course_viewed, priority 500 so it runs before theme_hikmah's section landing, uses it up). Courses made by
+  scripts, web services, restores and generators never set it. Privacy API: user_preference_provider.
+- Wired into the Dockerfile, compose.dev.yml and the CI matrix. New PHPUnit tests checklist_test and landing_test.
+
+## 2026-12-01 — Theme settings page (home page and footer)
+
+- New admin page Site administration > Appearance > Themes > Hikmah (theme_hikmah settings.php, Boost-style tabs):
+  - Home page: "Featured course" (any visible course, or Automatic = the open course starting soonest, as before;
+    a chosen course shows only while it is open for enrolment) and "Class time zones" (one Label|Timezone per line,
+    default Pakistan, Saudi Arabia, UAE, USA Eastern). Abbreviation and GMT offset now come from the zone itself
+    (EST/EDT follow summer time; half hours show as GMT+5:30). Zones with only a numeric abbreviation show the
+    offset alone, so Saudi Arabia and UAE now read "GMT+3" and "GMT+4" instead of "AST · GMT+3" and "GST · GMT+4".
+  - Footer: "Footer links" (a line without | starts a column heading, then Label|URL lines; default = the current
+    Learn / About / Help columns), "WhatsApp number", "Instagram page", "Facebook page" (empty hides the link
+    everywhere: footer icons, home page FAQ link and the Contact us cards).
+  - Bad zone names and bad link lines are refused on save; a bad value stored by hand is skipped on the page.
+- The featured course card's topic chip shows the course's category name (was always "Sharia & Ethics").
+- 120-theme.php writes the defaults only when a setting was never set (new helper hk_default()), so deploys keep
+  staff changes; a second run prints 0 changes. Nothing caches the featured card or footer, so no cache purge is
+  needed after saving. embedclassroom stays env-driven (HIKMAH_EMBED_CLASSROOM) and is not on the page.
+- Footer labels are now plain text from the setting (multi-language tags work) instead of language strings; unused
+  strings removed. New PHPUnit test settings_test. theme_hikmah 2026120203.
+
+## 2026-12-01 — Home page teachers managed in Moodle
+
+- The home and About page teacher arc now comes from the cohort "Featured teachers" (idnumber
+  hikmah-featured-teachers, new config/settings/045-teachers.php): profile picture (else initials), full name, and
+  two new locked, optional "Hikmah profile" fields from 040-profile.php: "Credentials" (hkcredentials, public, up to
+  200 characters, split into two lines at the first " · " or a line break) and "Home page order" (hkteacherorder,
+  staff-only; empty sorts last, then by name). Card size, lift and place on wider screens follow the position
+  (home2::arc(): first teachers in the middle, big; outwards and lower), passed as --hk2-order instead of the fixed
+  nth-child rules.
+- While the cohort is empty the built-in list (home2::TEACHERS, lang strings, moodledata photos) is shown exactly as
+  before. 045 fills empty Credentials / Home page order for khizer.khalid only, and adds people to the cohort only
+  if every built-in teacher has a known account (today it does not), so the page does not change on deploy. Staff:
+  docs/runbooks/site-content.md.
+- The featured course card's credentials line prefers the teacher's Credentials profile field, falling back to the
+  course's "credentials" field. New PHPUnit test teachers_test.
+
+## 2026-12-01 — Course page: locked items and editable days
+
+- Course detail page syllabus: activities with access restrictions (e.g. the certificate) show a lock and
+  "Unlocks when you meet the course requirements". Enrolled learners see the lock only while the item is still
+  closed to them, with the same reason core shows them; course editors see Moodle's full restriction text.
+  Items stay listed for visitors.
+- Course editors get per-day "Edit day" (moodle/course:update; core editsection.php, returns to the course page),
+  "Add activity" (moodle/course:manageactivities; turns editing on via core editmode.php and opens the day) and
+  one "Open course in edit mode" link. With moodle/course:sectionvisibility they can also hide or
+  show a day; hidden days stay listed for editors with a "Hidden from students" badge and are not shown to anyone
+  else. "Add a day" (moodle/course:update) appends a section named "Day N" and opens its edit form. The actions
+  post to theme/hikmah/section_action.php (sesskey, capability checks) and use core's course format actions.
+- Course index: editors also see the lock on classes that contain restricted items.
+- Code check: no theme SCSS, JS or template hides core's edit-mode controls on the course page (rename, add
+  activity, move, hide/show, add section); the navbar override keeps the edit switch, and the hk-learner body
+  class (which hides some clutter) is only added for people without moodle/grade:viewall. New PHPUnit test
+  syllabus_test. New strings, class, SCSS partial and page: relies on the theme_hikmah version bump to
+  2026120200 in the companion PR (or a cache purge).
+
+## 2026-12-01 — Certificate template keeps staff edits
+
+- 100-certificates.php lays out the standard certificate's elements only while the template has none (new
+  template, or all elements removed). A template with elements is left as edited in Site administration >
+  Certificates > Manage certificate templates, even when HIKMAH_CERT_LAYOUT changes; the script prints a note.
+- To rebuild from code on purpose: `HIKMAH_CERT_REBUILD=1 scripts/configure.sh` (configure.sh passes the variable
+  into the container). Documented in docs/runbooks/upgrade.md. Fonts, template creation/rename, verify capability
+  and certificate rules sync are unchanged.
+
 ## 2026-12-01 — Course form: step bar, step links and card preview fixes
 
 - The step bar sticks just under the top of the scrolling page (it counted the navbar twice and covered fields

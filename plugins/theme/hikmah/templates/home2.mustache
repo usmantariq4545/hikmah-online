@@ -35,13 +35,13 @@
         "privacyurl": "#",
         "termsurl": "#",
         "refundurl": "#",
-        "featured": {"title": "Sample Course Title Here", "titlestart": "Sample Course", "titlemark": "Title Here", "announce": "Sample Course Title Here · Starts 1 Dec", "summary": "A short summary.", "startdate": "Starts 1 Dec", "mode": "Live", "islive": true, "length": "3 sessions", "dates": "1–3 Dec 2026", "hassessions": true, "sessions": [{"title": "Sources of Law", "when": "Tue 1 Dec"}], "hastimes": true, "times": [{"title": "Pakistan", "zone": "PKT · GMT+5", "text": "8:00–9:30 PM"}], "scheduletext": "", "teacher": {"name": "A. Teacher", "picture": "", "initials": "AT", "credentials": "LUMS graduate"}, "isfree": false, "pricelabel": "PKR 1,500", "pricecurrency": "PKR", "priceamount": "1,500", "enrolurl": "#", "detailurl": "#"},
+        "featured": {"title": "Sample Course Title Here", "topic": "Sharia & Ethics", "titlestart": "Sample Course", "titlemark": "Title Here", "announce": "Sample Course Title Here · Starts 1 Dec", "summary": "A short summary.", "startdate": "Starts 1 Dec", "mode": "Live", "islive": true, "length": "3 sessions", "dates": "1–3 Dec 2026", "hassessions": true, "sessions": [{"title": "Sources of Law", "when": "Tue 1 Dec"}], "hastimes": true, "times": [{"title": "Pakistan", "zone": "PKT · GMT+5", "text": "8:00–9:30 PM"}], "scheduletext": "", "teacher": {"name": "A. Teacher", "picture": "", "initials": "AT", "credentials": "LUMS graduate"}, "isfree": false, "pricelabel": "PKR 1,500", "pricecurrency": "PKR", "priceamount": "1,500", "enrolurl": "#", "detailurl": "#"},
         "year": "2026",
         "promises": [{"title": "Grounded in tradition", "text": "Taught by trained scholars."}],
         "courses": [],
         "topics": [{"name": "Seerah", "text": "Walk with the Prophet.", "tag1": "Makkan period", "tag2": "Character", "alt": "A mosque", "image": "seerah.jpg", "url": "#"}],
         "steps": [{"title": "Create your account", "text": "Sign up with your email."}],
-        "teachers": [{"name": "Khizer Khalid", "photo": "khizer.webp", "big": true, "lift": 0, "creds": [{"text": "LUMS Graduate"}]}],
+        "teachers": [{"name": "Khizer Khalid", "photo": "khizer.webp", "initials": "KK", "big": true, "lift": 0, "order": 1, "creds": [{"text": "LUMS Graduate"}]}],
         "ways": [{"title": "Live", "text": "Evening classes."}],
         "points": [{"title": "A few minutes", "text": ""}],
         "faqs": [{"title": "How do I enroll?", "text": "Open the course.", "open": true}]
@@ -123,7 +123,7 @@
             <aside class="hk2-enroll" data-hk-reveal="right" aria-label="{{#str}}detail_enrol, theme_hikmah{{/str}}">
                 <div class="hk2-enroll__media">
                     {{> theme_hikmah/home2_rosette }}
-                    <span>{{#str}}home2_topic_sharia, theme_hikmah{{/str}}</span>
+                    {{#topic}}<span>{{topic}}</span>{{/topic}}
                 </div>
                 <div class="hk2-enroll__body">
                     <div class="hk2-enroll__price-box">
@@ -223,10 +223,10 @@
             </header>
             <div class="hk2-team" data-hk-reveal data-hk2-track="teachers" data-hk2-every="2500">
                 {{#teachers}}
-                    <article class="hk2-person{{#big}} hk2-person--big{{/big}}" style="--hk2-lift: {{lift}}px">
+                    <article class="hk2-person{{#big}} hk2-person--big{{/big}}" style="--hk2-lift: {{lift}}px; --hk2-order: {{order}}">
                         <div class="hk2-person__photo">
                             {{#photo}}<img src="{{photo}}" alt="{{name}}" loading="lazy">{{/photo}}
-                            {{^photo}}<svg class="hk2-person__outline" viewBox="0 0 200 240" aria-hidden="true"><circle cx="100" cy="86" r="40"/><path d="M24 240c0-48 34-84 76-84s76 36 76 84"/></svg>{{/photo}}
+                            {{^photo}}{{#initials}}<span class="hk2-person__initials" aria-hidden="true">{{initials}}</span>{{/initials}}{{^initials}}<svg class="hk2-person__outline" viewBox="0 0 200 240" aria-hidden="true"><circle cx="100" cy="86" r="40"/><path d="M24 240c0-48 34-84 76-84s76 36 76 84"/></svg>{{/initials}}{{/photo}}
                         </div>
                         <div class="hk2-person__label">
                             <div class="hk2-person__name">{{name}}</div>
@@ -286,7 +286,7 @@
                     <details{{#open}} open{{/open}}><summary>{{title}}<span class="hk2-faq__icon" aria-hidden="true"></span></summary><p>{{text}}</p></details>
                 {{/faqs}}
             </div>
-            <p class="hk2-center"><a class="hk2-link" href="{{whatsappurl}}" target="_blank" rel="noopener">{{#str}}home2_faq_contact, theme_hikmah{{/str}}{{> theme_hikmah/home2_arrow }}</a></p>
+            {{#whatsappurl}}<p class="hk2-center"><a class="hk2-link" href="{{whatsappurl}}" target="_blank" rel="noopener">{{#str}}home2_faq_contact, theme_hikmah{{/str}}{{> theme_hikmah/home2_arrow }}</a></p>{{/whatsappurl}}
         </div>
     </section>
 

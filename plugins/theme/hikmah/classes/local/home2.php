@@ -30,19 +30,26 @@ class home2 {
     /** @var string[] Topic keys: strings home2_topic_<key>[_text|_tag1|_tag2|_alt] and pix/home2/topics/<key>.jpg. */
     private const TOPICS = ['seerah', 'faith', 'sharia', 'self', 'politics', 'psychology', 'history', 'science', 'family'];
 
+    /** @var string idnumber of the cohort "Featured teachers": its members are the home page teachers. */
+    public const COHORT = 'hikmah-featured-teachers';
+
     /**
-     * @var array Teachers in reading order (phones show them in this order): key => [photo file or '' for the outline,
-     * credential lines, big card, lift px]. On wider screens the SCSS reorders the arc so the two co-founders sit in
-     * the middle: Faheem, Faaiz, Khizer, Shahzaib, Jawwad, Maaz.
+     * @var array Fallback teachers, shown only while the "Featured teachers" cohort has no members, in reading order
+     * (phones show them in this order): key => [photo file or '' for the outline, credential lines, big card, lift px,
+     * place on wider screens]. Wider screens put the two co-founders in the middle of the arc: Faheem, Faaiz, Khizer,
+     * Shahzaib, Jawwad, Maaz.
      */
-    private const TEACHERS = [
-        'khizer' => ['khizer-khalid.webp', 2, true, 0],
-        'faaiz' => ['faaiz-hassan.jpg', 1, false, 12],
-        'shahzaib' => ['shahzaib-aijaz.webp', 2, true, 0],
-        'jawwad' => ['jawwad-mehmood.webp', 2, false, 12],
-        'faheem' => ['faheem-vohra.webp', 1, false, 36],
-        'maaz' => ['', 1, false, 36],
+    public const TEACHERS = [
+        'khizer' => ['khizer-khalid.webp', 2, true, 0, 3],
+        'faaiz' => ['faaiz-hassan.jpg', 1, false, 12, 2],
+        'shahzaib' => ['shahzaib-aijaz.webp', 2, true, 0, 4],
+        'jawwad' => ['jawwad-mehmood.webp', 2, false, 12, 5],
+        'faheem' => ['faheem-vohra.webp', 1, false, 36, 1],
+        'maaz' => ['', 1, false, 36, 6],
     ];
+
+    /** @var int[] Lift in px of each ring of the arc, from the middle outwards; outer rings keep the last value. */
+    private const LIFTS = [0, 12, 36];
 
     /** @var array Line icons as SVG path data on a 24px grid. */
     private const ICONS = [
@@ -78,7 +85,7 @@ class home2 {
         $data['featured'] = featured::export();
         // Until the guide video is ready, its card leads back to the home page.
         $data['homeurl'] = (new moodle_url('/', ['redirect' => 0]))->out(false);
-        $data['whatsappurl'] = footer::WHATSAPP;
+        $data['whatsappurl'] = footer::whatsapp_url();
 
         $data['promises'] = self::with_icons(self::numbered('promise', 4), ['book', 'bulb', 'globe', 'award']);
         $data['steps'] = self::numbered('step', 4);
@@ -105,30 +112,158 @@ class home2 {
     }
 
     /**
-     * Teachers in reading order, with their photo (or none, for the outline) and credential lines. A credential
-     * still in square brackets is a placeholder waiting for real text, so it is left out.
+     * Teachers in reading order for the home and about pages: the members of the "Featured teachers" cohort, or the
+     * fallback list (TEACHERS) while the cohort has no members.
      *
-     * @return array list of {name, photo, big, lift, creds}
+     * @return array list of {name, photo, initials, big, lift, order, creds}
      */
     public static function teachers(): array {
-        $teachers = [];
-        foreach (self::TEACHERS as $key => [, $creds, $big, $lift]) {
-            $teacher = [
-                'name' => get_string("home2_teacher_{$key}", 'theme_hikmah'),
-                'photo' => self::photo_url($key),
-                'big' => $big,
-                'lift' => $lift,
-                'creds' => [],
+        return self::cohort_teachers() ?: self::fallback_teachers();
+    }
+
+    /**
+     * Members of the "Featured teachers" cohort (not deleted or suspended), ordered by their "Home page order"
+     * profile field (empty last) and then by name. Photo = profile picture, else initials; credentials = the
+     * "Credentials" profile field. Card size and lift follow the place in the arc.
+     *
+     * @return array list of {name, photo, initials, big, lift, order, creds}; empty when the cohort has no members
+     */
+    private static function cohort_teachers(): array {
+        global $DB, $PAGE;
+
+        $cohortid = $DB->get_field('cohort', 'id', ['idnumber' => self::COHORT]);
+        if (!$cohortid) {
+            return [];
+        }
+        $users = $DB->get_records_sql('SELECT u.*
+                                         FROM {user} u
+                                         JOIN {cohort_members} cm ON cm.userid = u.id
+                                        WHERE cm.cohortid = ? AND u.deleted = 0 AND u.suspended = 0', [$cohortid]);
+        if (!$users) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal(array_keys($users));
+        $sql = "SELECT d.id, d.userid, f.shortname, d.data
+                  FROM {user_info_data} d
+                  JOIN {user_info_field} f ON f.id = d.fieldid
+                 WHERE f.shortname IN ('hkteacherorder', 'hkcredentials') AND d.userid $insql";
+        $rows = $DB->get_recordset_sql($sql, $params);
+        $profile = [];
+        foreach ($rows as $row) {
+            $profile[$row->userid][$row->shortname] = trim((string) $row->data);
+        }
+        $rows->close();
+
+        $list = [];
+        foreach ($users as $user) {
+            $order = $profile[$user->id]['hkteacherorder'] ?? '';
+            $list[] = [
+                'user' => $user,
+                'sort' => is_numeric($order) ? (float) $order : PHP_FLOAT_MAX,
+                'name' => fullname($user),
+                'creds' => self::credential_lines($profile[$user->id]['hkcredentials'] ?? ''),
             ];
-            for ($i = 1; $i <= $creds; $i++) {
-                $text = get_string("home2_teacher_{$key}_cred{$i}", 'theme_hikmah');
-                if (!str_starts_with($text, '[')) {
-                    $teacher['creds'][] = ['text' => $text];
-                }
+        }
+        $key = fn($item) => [$item['sort'], \core_text::strtolower($item['name'])];
+        usort($list, fn($a, $b) => $key($a) <=> $key($b));
+
+        $teachers = [];
+        $count = count($list);
+        foreach ($list as $i => $item) {
+            $user = $item['user'];
+            $photo = '';
+            if ($user->picture) {
+                $picture = new \user_picture($user);
+                $picture->size = 512;
+                $photo = $picture->get_url($PAGE)->out(false);
             }
-            $teachers[] = $teacher;
+            $teachers[] = [
+                'name' => $item['name'],
+                'photo' => $photo,
+                'initials' => \core_text::strtoupper(
+                    \core_text::substr($user->firstname, 0, 1) . \core_text::substr($user->lastname, 0, 1)
+                ),
+                'creds' => array_map(fn($text) => ['text' => $text], $item['creds']),
+            ] + self::arc($i, $count);
         }
         return $teachers;
+    }
+
+    /**
+     * Where the teacher at a reading position sits in the arc: the first ones in the middle, then outwards, left
+     * and right in turn. The middle card (two for an even count) is big; each ring outwards sits lower.
+     *
+     * @param int $index reading position, from 0
+     * @param int $count number of teachers
+     * @return array {big, lift, order}; order = place on wider screens, from 1
+     */
+    public static function arc(int $index, int $count): array {
+        $centre = intdiv($count - 1, 2);
+        $step = intdiv($index + 1, 2);
+        $slot = $index % 2 ? $centre + $step : $centre - $step;
+        $ring = (int) floor(abs($slot - ($count - 1) / 2));
+        return [
+            'big' => $ring === 0,
+            'lift' => self::LIFTS[min($ring, count(self::LIFTS) - 1)],
+            'order' => $slot + 1,
+        ];
+    }
+
+    /**
+     * Up to two credential lines from the "Credentials" profile field: one per line when it has line breaks,
+     * otherwise split at the first " · " only (so "A · B · C" reads "A", then "B · C").
+     *
+     * @param string $text
+     * @return string[]
+     */
+    public static function credential_lines(string $text): array {
+        $text = trim(strip_tags($text));
+        if ($text === '') {
+            return [];
+        }
+        $lines = preg_match('/\R/u', $text) ? preg_split('/\R/u', $text) : explode(' · ', $text, 2);
+        $lines = array_values(array_filter(array_map('trim', $lines), fn($line) => $line !== ''));
+        return array_slice($lines, 0, 2);
+    }
+
+    /**
+     * The fallback teachers (TEACHERS) with their photo (or none, for the outline) and credential lines from the
+     * language strings.
+     *
+     * @return array list of {name, photo, initials, big, lift, order, creds}
+     */
+    public static function fallback_teachers(): array {
+        $teachers = [];
+        foreach (self::TEACHERS as $key => [, , $big, $lift, $order]) {
+            $teachers[] = [
+                'name' => get_string("home2_teacher_{$key}", 'theme_hikmah'),
+                'photo' => self::photo_url($key),
+                'initials' => '',
+                'big' => $big,
+                'lift' => $lift,
+                'order' => $order,
+                'creds' => array_map(fn($text) => ['text' => $text], self::fallback_credentials($key)),
+            ];
+        }
+        return $teachers;
+    }
+
+    /**
+     * Credential lines of a fallback teacher from the language strings. A credential still in square brackets is a
+     * placeholder waiting for real text, so it is left out.
+     *
+     * @param string $key key in TEACHERS
+     * @return string[]
+     */
+    public static function fallback_credentials(string $key): array {
+        $lines = [];
+        for ($i = 1; $i <= (self::TEACHERS[$key][1] ?? 0); $i++) {
+            $text = get_string("home2_teacher_{$key}_cred{$i}", 'theme_hikmah');
+            if (!str_starts_with($text, '[')) {
+                $lines[] = $text;
+            }
+        }
+        return $lines;
     }
 
     /**
