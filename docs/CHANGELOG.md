@@ -11,6 +11,14 @@
 - Checked on dev: 45 quick requests each; `/login/index.php/x` 404, `/login/token.php` and `/login/token` 403,
   plain `POST /login/index.php` still 429 after the burst.
 
+## 2026-12-01 — Course form preview reads the summary safely
+
+- theme_hikmah courseform.js: the catalog-card preview on the course form turned the stored summary into text by
+  setting innerHTML on an element of the page, which runs image event handlers in the summary for whoever opens
+  the form. It now parses the summary in a separate DOMParser document, which runs nothing; the preview text is
+  unchanged. amd/build rebuilt with scripts/dev/build-amd.sh.
+- Checked in a browser on dev: an `<img onerror>` summary fires with the old code and not with the new one.
+
 ## 2026-12-01 — Editable FAQ and home page topic links
 
 - Theme settings, new tab "FAQ": "Questions" (one block per question: "Q: question" then answer lines, blocks separated
