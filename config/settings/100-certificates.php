@@ -27,7 +27,7 @@ foreach (['coursecertificate'] as $module) {
 const HIKMAH_CERT_TEMPLATE = 'Hikmah Online — Standard certificate';
 // Bump when the layout below changes: the elements are then rebuilt once. Edits made in the template
 // editor survive re-runs while this stays the same.
-const HIKMAH_CERT_LAYOUT = '2026-11-30.4';
+const HIKMAH_CERT_LAYOUT = '2026-12-01.1';
 
 // PDF fonts. Moodle only reads a custom font folder ($CFG->dataroot/fonts) when it also holds the standard
 // TCPDF fonts, so those are copied in first. Jost 500 and Inter 400/600 (SIL OFL, static instances in
@@ -135,6 +135,12 @@ if (!class_exists('\certificateelement_hikmah\element')) {
             'colour' => '#0a6a9c', 'posx' => 245, 'posy' => 194.5, 'width' => 50, 'refpoint' => 1]],
     ];
     foreach ($elements as [$type, $elementname, $data]) {
+        // tool_certificate stores sizes and positions as whole mm / pt (PARAM_INT); decimals are rejected.
+        foreach (['fontsize', 'posx', 'posy', 'width'] as $key) {
+            if (isset($data[$key])) {
+                $data[$key] = (int) round($data[$key]);
+            }
+        }
         $element = \tool_certificate\element::instance(0, (object) ['pageid' => $pageid, 'element' => $type]);
         $element->save((object) array_merge([
             'pageid' => $pageid,
