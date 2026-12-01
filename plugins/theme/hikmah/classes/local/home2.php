@@ -75,14 +75,12 @@ class home2 {
 
         $data['pix'] = $pix;
         $data['primaryurl'] = $data['cansignup'] ? $data['signupurl'] : $catalog;
-        $data['khizerphoto'] = self::photo_url('khizer');
+        $data['featured'] = featured::export();
         // Until the guide video is ready, its card leads back to the home page.
         $data['homeurl'] = (new moodle_url('/', ['redirect' => 0]))->out(false);
         $data['whatsappurl'] = footer::WHATSAPP;
 
         $data['promises'] = self::with_icons(self::numbered('promise', 4), ['book', 'bulb', 'globe', 'award']);
-        $data['sessions'] = self::numbered('session', 3);
-        $data['times'] = self::numbered('time', 4);
         $data['steps'] = self::numbered('step', 4);
         $data['ways'] = self::with_icons(self::numbered('way', 3), ['video', 'clock', 'layers']);
         $data['points'] = self::numbered('point', 3);

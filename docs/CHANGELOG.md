@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-30 — Home page featured course is now automatic
+
+- The announcement bar and spotlight on the home page were hard-coded to one course and linked to /courses. They now
+  show a real course (theme_hikmah\local\featured): the soonest upcoming course open for enrolment, else the most
+  recently created open one. Title, summary, start date, price/Free and teachers come from the course; "Enroll now"
+  goes to the enrol action and "See full course details" to the course page. No open course: both blocks are hidden.
+  Optional pin: set theme_hikmah config featuredcourseid (CLI cfg.php). PHPUnit: tests/featured_test.php.
+
 ## 2026-11-30 — Google sign-up no longer asks for the policies twice
 
 - Diagnosis (live DB): email sign-ups already get tool_policy acceptances (3 rows); Google (oauth2) sign-ups got none, so
