@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 — Certificate layout: whole-number positions
+
+- The 2026-12-01 deploy stopped at 100-certificates.php: tool_certificate stores font size and positions as whole
+  numbers (PARAM_INT) and rejected the decimal values from the new layout. The script now rounds fontsize, posx, posy
+  and width (at most 0.5 mm / 0.5 pt off the design); layout version 2026-12-01.1. Already applied on the live site
+  by hand; the deploy after this merge records it.
+
 ## 2026-11-30 — Standard certificate template
 
 - 100-certificates.php builds one template, "Hikmah Online — Standard certificate" (constant HIKMAH_CERT_TEMPLATE; the old "Hikmah certificate of completion" is renamed in place), from the approved seal design (config/assets/certificate-seal.html). Static art is rendered to config/assets/certificate-bg.png by scripts/dev/make_certificate_bg.py; the site host under the QR is text from $CFG->wwwroot (hikmahonline.com), never part of the image.
