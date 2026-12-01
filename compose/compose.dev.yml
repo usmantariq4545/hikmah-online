@@ -5,6 +5,7 @@ x-dev-code: &dev-code
   - ../plugins/payment/gateway/hikmahtransfer:/var/www/moodle/public/payment/gateway/hikmahtransfer
   - ../plugins/local/hikmahattendance:/var/www/moodle/public/local/hikmahattendance
   - ../plugins/local/hikmahaccess:/var/www/moodle/public/local/hikmahaccess
+  - ../plugins/local/hikmahsetup:/var/www/moodle/public/local/hikmahsetup
   - ../plugins/local/hikmahurls:/var/www/moodle/public/local/hikmahurls
   - ../plugins/theme/hikmah:/var/www/moodle/public/theme/hikmah
   - ../plugins/mod/bigbluebuttonbn/extension/hikmah:/var/www/moodle/public/mod/bigbluebuttonbn/extension/hikmah
@@ -25,6 +26,7 @@ services:
       - ../plugins/payment/gateway/hikmahtransfer:/var/www/moodle/public/payment/gateway/hikmahtransfer
       - ../plugins/local/hikmahattendance:/var/www/moodle/public/local/hikmahattendance
       - ../plugins/local/hikmahaccess:/var/www/moodle/public/local/hikmahaccess
+      - ../plugins/local/hikmahsetup:/var/www/moodle/public/local/hikmahsetup
       - ../plugins/theme/hikmah:/var/www/moodle/public/theme/hikmah
       - ../plugins/mod/bigbluebuttonbn/extension/hikmah:/var/www/moodle/public/mod/bigbluebuttonbn/extension/hikmah
       - ../config/config.php:/var/www/moodle/config.php:ro
@@ -47,6 +49,7 @@ services:
       - ../plugins/payment/gateway/hikmahtransfer:/var/www/moodle/public/payment/gateway/hikmahtransfer
       - ../plugins/local/hikmahattendance:/var/www/moodle/public/local/hikmahattendance
       - ../plugins/local/hikmahaccess:/var/www/moodle/public/local/hikmahaccess
+      - ../plugins/local/hikmahsetup:/var/www/moodle/public/local/hikmahsetup
       - ../plugins/theme/hikmah:/var/www/moodle/public/theme/hikmah
       - ../plugins/mod/bigbluebuttonbn/extension/hikmah:/var/www/moodle/public/mod/bigbluebuttonbn/extension/hikmah
       - ../config/config.php:/var/www/moodle/config.php:ro
@@ -59,6 +62,7 @@ services:
       - ../plugins/payment/gateway/hikmahtransfer:/var/www/moodle/public/payment/gateway/hikmahtransfer:ro
       - ../plugins/local/hikmahattendance:/var/www/moodle/public/local/hikmahattendance:ro
       - ../plugins/local/hikmahaccess:/var/www/moodle/public/local/hikmahaccess:ro
+      - ../plugins/local/hikmahsetup:/var/www/moodle/public/local/hikmahsetup:ro
       - ../plugins/theme/hikmah:/var/www/moodle/public/theme/hikmah:ro
       - ../plugins/mod/bigbluebuttonbn/extension/hikmah:/var/www/moodle/public/mod/bigbluebuttonbn/extension/hikmah:ro
 
