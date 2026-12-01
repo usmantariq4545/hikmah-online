@@ -143,11 +143,11 @@ class home2 {
             return [];
         }
         [$insql, $params] = $DB->get_in_or_equal(array_keys($users));
-        $rows = $DB->get_recordset_sql("SELECT d.id, d.userid, f.shortname, d.data
-                                          FROM {user_info_data} d
-                                          JOIN {user_info_field} f ON f.id = d.fieldid
-                                         WHERE f.shortname IN ('hkteacherorder', 'hkcredentials') AND d.userid $insql",
-            $params);
+        $sql = "SELECT d.id, d.userid, f.shortname, d.data
+                  FROM {user_info_data} d
+                  JOIN {user_info_field} f ON f.id = d.fieldid
+                 WHERE f.shortname IN ('hkteacherorder', 'hkcredentials') AND d.userid $insql";
+        $rows = $DB->get_recordset_sql($sql, $params);
         $profile = [];
         foreach ($rows as $row) {
             $profile[$row->userid][$row->shortname] = trim((string) $row->data);
