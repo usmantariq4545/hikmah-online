@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-01 — Course field: short description (hero and cards)
+
+- New course custom field "shortdesc" (060-courses.php, text, 250 chars): shown in the course page hero, on catalog
+  cards and on the home page featured card, cut to at most 30 words (catalog::SHORTDESC_WORDS) with an ellipsis.
+  Empty = the course summary shortened to 170 characters, as before. The course form's live card preview still
+  uses the summary. New PHPUnit test shortdesc_test. The Islamic Ruling course script sets it.
+
 ## 2026-12-01 — Course page: schedule as tables
 
 - The course detail page shows the live classes as a table (session, date, time in Pakistan) and a second table

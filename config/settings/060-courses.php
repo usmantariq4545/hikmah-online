@@ -43,6 +43,9 @@ $fields = [
     'accesspolicy' => ['Access policy', 'text', $text(200)],
     'eligibility' => ['Eligibility', 'text', $text(500)],
     'prerequisites' => ['Prerequisites', 'text', $text(500)],
+    // Shown in the course page hero and on course cards instead of the cut-off course summary; the theme shows
+    // at most 30 words (theme_hikmah\local\catalog::SHORTDESC_WORDS). Empty = the summary, shortened.
+    'shortdesc' => ['Short description (course page hero and cards; up to 30 words)', 'text', $text(250)],
     // One line under the teacher's name on the home page's featured course card.
     'credentials' => ['Teacher credentials (one line, e.g. "Co-Founder, Hikmah Institute · LUMS graduate")', 'text',
         $text(200)],
