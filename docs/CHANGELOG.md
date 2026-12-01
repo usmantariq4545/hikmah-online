@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-01 — Course script keeps the early room opening
+
+- Re-running scripts/courses/islamic-ruling.php reset each live class's opening time to the class start, undoing
+  bbbext_hikmah's "rooms open 5 minutes early" (it stores openingtime = start - earlyopen), so the class read as
+  starting at 8:05 and the attendance sessions moved. The script now compares and stores start - earlyopen.
+  Live course 17 was put back by hand (rooms open 7:55, attendance 8:00-9:30 PM); a dry run of the fixed script
+  changes nothing.
+
 ## 2026-12-01 — Course field: teacher credentials
 
 - New course custom field "credentials" (060-courses.php, text, 200 chars): one line shown under the teacher's name on

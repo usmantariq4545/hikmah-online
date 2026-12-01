@@ -224,9 +224,12 @@ try {
             // Set after creation: the test-data generator ignores 'participants'.
             $DB->set_field('bigbluebuttonbn', 'participants', $moderators, ['id' => $room->instance]);
         } else {
+            // bbbext_hikmah stores the opening time a few minutes before the class starts (rooms open early);
+            // the class start is openingtime + early, so compare and store in that form.
+            $early = class_exists('\bbbext_hikmah\local\schedule') ? \bbbext_hikmah\local\schedule::early() : 0;
             $row = $DB->get_record('bigbluebuttonbn', ['id' => $room->instance], 'id, openingtime, closingtime', MUST_EXIST);
-            if ((int) $row->openingtime !== $opens || (int) $row->closingtime !== $closes) {
-                $DB->update_record('bigbluebuttonbn', (object) ['id' => $row->id, 'openingtime' => $opens,
+            if ((int) $row->openingtime !== $opens - $early || (int) $row->closingtime !== $closes) {
+                $DB->update_record('bigbluebuttonbn', (object) ['id' => $row->id, 'openingtime' => $opens - $early,
                     'closingtime' => $closes, 'timemodified' => time()]);
                 $say("live class $n times updated");
             }
