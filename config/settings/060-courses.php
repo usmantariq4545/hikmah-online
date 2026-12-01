@@ -43,6 +43,9 @@ $fields = [
     'accesspolicy' => ['Access policy', 'text', $text(200)],
     'eligibility' => ['Eligibility', 'text', $text(500)],
     'prerequisites' => ['Prerequisites', 'text', $text(500)],
+    // One line under the teacher's name on the home page's featured course card.
+    'credentials' => ['Teacher credentials (one line, e.g. "Co-Founder, Hikmah Institute · LUMS graduate")', 'text',
+        $text(200)],
     'outcomes' => ['Learning outcomes (one per line)', 'textarea', $base + ['defaultvalue' => '',
         'defaultvalueformat' => FORMAT_PLAIN]],
     // Certificate rules, read by local_hikmahcompletion (empty = site default). Teachers set them on the

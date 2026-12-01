@@ -59,6 +59,7 @@ $fields = [
     'currency' => 'PKR',
     'accesspolicy' => 'Enrol and pay by bank transfer before the start of day 3; access opens when your payment is approved.',
     'eligibility' => 'Open to everyone.',
+    'credentials' => 'Co-Founder, Hikmah Institute · LUMS · Aalimiyyah Graduate',
     'outcomes' => implode("\n", array_map(static fn(array $d): string => $d['title'] . ': ' . lcfirst($d['about']), $days)),
 ];
 
