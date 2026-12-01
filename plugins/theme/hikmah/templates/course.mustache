@@ -38,6 +38,11 @@
         "hasteacherlist": true,
         "teacherlist": [{"name": "Ustadh Ahmad", "role": "Teacher", "initials": "UA"}],
         "facts": [{"label": "Mode", "value": "Live"}],
+        "hasschedule": true,
+        "hassessions": true,
+        "sessions": [{"title": "Day 1", "date": "Mon 7 Dec 2026", "time": "8:00–9:30 PM"}],
+        "hastimes": true,
+        "times": [{"title": "Pakistan", "zone": "PKT · GMT+5", "text": "8:00–9:30 PM"}],
         "isfree": false,
         "pricecurrency": "PKR",
         "priceamount": "4,500",
@@ -130,13 +135,58 @@
                 </section>
             {{/hasteacherlist}}
 
-            {{#schedule}}
+            {{#hasschedule}}
                 <section data-hk-reveal>
                     <h2>{{#str}}detail_schedule, theme_hikmah{{/str}}</h2>
-                    <p class="hk-prose mb-2">{{schedule}}</p>
-                    <p class="small text-muted mb-0">{{#str}}detail_timezone, theme_hikmah, {{timezone}}{{/str}}</p>
+                    {{#hassessions}}
+                    <div class="table-responsive">
+                        <table class="table hk-schedule">
+                            <caption class="visually-hidden">{{#str}}detail_schedule, theme_hikmah{{/str}}</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{#str}}detail_session, theme_hikmah{{/str}}</th>
+                                    <th scope="col">{{#str}}detail_session_date, theme_hikmah{{/str}}</th>
+                                    <th scope="col">{{#str}}detail_session_time, theme_hikmah{{/str}}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#sessions}}
+                                <tr>
+                                    <th scope="row">{{title}}</th>
+                                    <td>{{date}}</td>
+                                    <td class="text-nowrap">{{time}}</td>
+                                </tr>
+                                {{/sessions}}
+                            </tbody>
+                        </table>
+                    </div>
+                    {{/hassessions}}
+                    {{#hastimes}}
+                    <h3 class="h5 mt-4">{{#str}}detail_classtimes, theme_hikmah{{/str}}</h3>
+                    <div class="table-responsive">
+                        <table class="table hk-schedule">
+                            <caption class="visually-hidden">{{#str}}detail_classtimes, theme_hikmah{{/str}}</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{#str}}detail_country, theme_hikmah{{/str}}</th>
+                                    <th scope="col">{{#str}}detail_time, theme_hikmah{{/str}}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {{#times}}
+                                <tr>
+                                    <th scope="row">{{title}} <small class="text-muted">{{zone}}</small></th>
+                                    <td class="text-nowrap">{{text}}</td>
+                                </tr>
+                                {{/times}}
+                            </tbody>
+                        </table>
+                    </div>
+                    {{/hastimes}}
+                    {{^hassessions}}<p class="hk-prose mb-2">{{schedule}}</p>
+                    <p class="small text-muted mb-0">{{#str}}detail_timezone, theme_hikmah, {{timezone}}{{/str}}</p>{{/hassessions}}
                 </section>
-            {{/schedule}}
+            {{/hasschedule}}
 
             {{#eligibility}}
                 <section data-hk-reveal>

@@ -87,7 +87,24 @@ class course_detail {
         $addfact('fact_length', $card['length']);
         $addfact('fact_access', (string) ($fields['accesspolicy'] ?? ''));
 
+        // Timetable from the live classes: one row per session, plus the first class's time in each zone.
+        $rooms = featured::rooms($course);
+        $sessions = [];
+        foreach ($rooms as $room) {
+            $sessions[] = [
+                'title' => $room['title'],
+                'date' => featured::zone_time($room['start'], 'Asia/Karachi', 'D j M Y'),
+                'time' => featured::time_range($room['start'], $room['end'], 'Asia/Karachi'),
+            ];
+        }
+        $times = $rooms ? featured::class_times($rooms[0]['start'], $rooms[0]['end']) : [];
+
         return $card + [
+            'sessions' => $sessions,
+            'hassessions' => !empty($sessions),
+            'times' => $times,
+            'hastimes' => !empty($times),
+            'hasschedule' => !empty($sessions) || (string) ($fields['schedule'] ?? '') !== '',
             'description' => $description,
             'hasdescription' => $description !== '',
             'outcomes' => $outcomes,

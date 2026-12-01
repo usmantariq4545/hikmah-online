@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-01 — Course page: schedule as tables
+
+- The course detail page shows the live classes as a table (session, date, time in Pakistan) and a second table
+  with the class time in Pakistan, Saudi Arabia, UAE and USA Eastern, built from the course's BigBlueButton
+  activities. Courses without scheduled live classes keep the "Schedule" text field.
+- Timetables (home page card and course page) now show the class start, not the room opening 5 minutes earlier
+  (bbbext_hikmah stores openingtime = start - earlyopen). New PHPUnit test rooms_test. theme_hikmah 2026120100
+  (new strings).
+
 ## 2026-12-01 — Course script keeps the early room opening
 
 - Re-running scripts/courses/islamic-ruling.php reset each live class's opening time to the class start, undoing
