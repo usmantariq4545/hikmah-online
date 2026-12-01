@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-30 — Profile: Organization and Institute added, all fields required
+
+- Owner decision: all Hikmah profile fields stay required; new required text fields Organization (hkorganization, after
+  Profession) and Institute (hkinstitute, after Highest qualification), not on the sign-up form. configure.sh re-run
+  creates them and reorders existing fields; existing users are asked for the two fields at next login. The all-users
+  list can show both as columns.
+
 ## 2026-11-30 — Live class load test on GitHub Actions (free)
 
 - New manual workflow "BBB load test" (.github/workflows/bbb-loadtest.yml, code in tests/loadtest/bbb/): headless
