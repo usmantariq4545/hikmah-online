@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-01 — Course form: step bar, step links and card preview fixes
+
+- The step bar sticks just under the top of the scrolling page (it counted the navbar twice and covered fields
+  mid-screen), on the paper colour at 96%. Step links land below the bar (scroll padding on #page, scroll margin
+  on the steps). On phones the bar no longer sticks. The desktop card preview sticks below the bar.
+- The "Preview card" overlay (below 1200px) has a close button, and closes with Escape or a click outside;
+  focus returns to the button that opened it.
+- The live card preview uses the short description (30 words, as on the real cards) and falls back to the
+  summary shortened to 170 characters.
+- The Advanced settings step lists the sections it holds. theme_hikmah 2026120200 (new strings).
+
 ## 2026-12-01 — Timetable shown to visitors
 
 - The course page Schedule tables (and the home page card's sessions and times) were empty for visitors and

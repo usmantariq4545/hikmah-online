@@ -24,8 +24,12 @@
  */
 
 import Templates from 'core/templates';
+import {getString} from 'core/str';
 
 const BASICS = ['id_general', 'id_descriptionhdr'];
+
+/** Words kept from the short description, as theme_hikmah\local\catalog::SHORTDESC_WORDS. */
+const SHORTDESC_WORDS = 30;
 
 /**
  * The fieldset holding this element.
@@ -64,11 +68,31 @@ const value = (id) => {
 };
 
 /**
- * Plain text of the course summary (TinyMCE when it is running, else the textarea).
+ * Plain text cut to at most max words, with an ellipsis when cut (as theme_hikmah\local\catalog::limit_words()).
+ *
+ * @param {string} text
+ * @param {number} max
+ * @returns {string}
+ */
+const limitWords = (text, max) => {
+    const words = text.trim().split(/\s+/).filter(Boolean);
+    if (words.length <= max) {
+        return words.join(' ');
+    }
+    return words.slice(0, max).join(' ').replace(/[.,;:!?–—-]+$/, '') + '…';
+};
+
+/**
+ * The card's text: the short description when there is one, else the plain course summary (TinyMCE when it
+ * is running, else the textarea), as on the real catalog cards.
  *
  * @returns {string}
  */
 const summaryText = () => {
+    const short = limitWords(value('id_customfield_shortdesc').replace(/<[^>]*>/g, ''), SHORTDESC_WORDS);
+    if (short) {
+        return short;
+    }
     const editor = window.tinymce && window.tinymce.get('id_summary_editor');
     let text = '';
     if (editor) {
@@ -79,7 +103,7 @@ const summaryText = () => {
         text = div.textContent;
     }
     text = text.replace(/\s+/g, ' ').trim();
-    return text.length > 140 ? text.slice(0, 137).trimEnd() + '…' : text;
+    return text.length > 170 ? text.slice(0, 169).trimEnd() + '…' : text;
 };
 
 /**
@@ -192,6 +216,75 @@ const setupScrollSpy = (sections, nav) => {
 };
 
 /**
+ * The preview overlay (below 1200px): opens from the toggle, closes with its button, Escape or a click outside.
+ *
+ * @param {HTMLElement} aside
+ * @param {HTMLElement} toggle
+ */
+const setupPreviewOverlay = (aside, toggle) => {
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'btn-close hk-cf__preview-close';
+    aside.querySelector('.hk-cf__preview-inner').prepend(close);
+    getString('cf_previewclose', 'theme_hikmah')
+        .then((label) => {
+            close.setAttribute('aria-label', label);
+            close.title = label;
+            return null;
+        })
+        .catch(() => null);
+
+    const setOpen = (open) => {
+        aside.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+            close.focus();
+        } else {
+            toggle.focus();
+        }
+    };
+    toggle.addEventListener('click', () => setOpen(!aside.classList.contains('is-open')));
+    close.addEventListener('click', () => setOpen(false));
+    aside.addEventListener('click', (e) => {
+        if (e.target === aside && aside.classList.contains('is-open')) {
+            setOpen(false);
+        }
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && aside.classList.contains('is-open')) {
+            setOpen(false);
+        }
+    });
+};
+
+/**
+ * Name the sections the Advanced step holds, under its lead.
+ *
+ * @param {HTMLElement} section the Advanced step
+ * @param {HTMLElement[]} fieldsets its fieldsets
+ */
+const listAdvancedSections = (section, fieldsets) => {
+    const names = fieldsets
+        .map((fieldset) => {
+            const heading = fieldset.querySelector('legend') || fieldset.querySelector('h3');
+            return heading ? heading.textContent.replace(/\s+/g, ' ').trim() : '';
+        })
+        .filter(Boolean);
+    if (!names.length) {
+        return;
+    }
+    getString('cf_advanced_sections', 'theme_hikmah', names.join(', '))
+        .then((text) => {
+            const p = document.createElement('p');
+            p.className = 'hk-cf__lead hk-cf__contains';
+            p.textContent = text;
+            section.querySelector('.hk-cf__lead').after(p);
+            return null;
+        })
+        .catch(() => null);
+};
+
+/**
  * Arrange the course form into steps.
  *
  * @param {Object} str strings and step titles from the server
@@ -254,6 +347,9 @@ export const init = (str) => {
             }
             section.append(fieldset);
         });
+        if (key === 'advanced') {
+            listAdvancedSections(section, fieldsets);
+        }
         main.append(section);
         sections.push(section);
         const item = document.createElement('li');
@@ -277,11 +373,10 @@ export const init = (str) => {
     toggle.className = 'btn btn-outline-secondary hk-cf__preview-toggle';
     toggle.textContent = str.previewbutton;
     toggle.setAttribute('aria-expanded', 'false');
-    toggle.addEventListener('click', () => {
-        const open = aside.classList.toggle('is-open');
-        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
+    toggle.setAttribute('aria-controls', 'hk-cf-preview');
+    aside.id = 'hk-cf-preview';
     nav.append(toggle);
+    setupPreviewOverlay(aside, toggle);
 
     layout.append(nav, main, aside);
     form.classList.add('hk-cf-form');
