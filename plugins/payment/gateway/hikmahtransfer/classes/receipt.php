@@ -34,6 +34,9 @@ class receipt {
     /** @var string[] Accepted content types, detected from the file content. */
     public const MIMETYPES = ['image/jpeg', 'image/png', 'application/pdf'];
 
+    /** @var string[] File extension stored for each accepted content type. */
+    public const EXTENSION_FOR = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'application/pdf' => 'pdf'];
+
     /** @var int Default maximum receipt size: 5 MB. */
     public const DEFAULT_MAXBYTES = 5242880;
 
@@ -87,12 +90,17 @@ class receipt {
      * against the real content, not just the name), within the size limit, and clean according
      * to the antivirus manager.
      *
+     * The result pins the exact file that was checked (id and content hash), so that
+     * {@see store_validated()} stores that file and not whatever the draft area holds later: the
+     * learner can still rename or replace draft files while the scan runs.
+     *
      * @param int $draftitemid
      * @param int $userid
-     * @return string scan status: "clean" when a scanner checked the file, else "notscanned"
+     * @return \stdClass fileid, contenthash, mimetype (detected from content), filename (with the
+     *     extension of the detected type), scanstatus ("clean" when a scanner checked the file, else "notscanned")
      * @throws \moodle_exception when the file is missing, invalid or infected
      */
-    public static function validate_draft(int $draftitemid, int $userid): string {
+    public static function validate_draft(int $draftitemid, int $userid): \stdClass {
         global $CFG;
 
         $files = self::draft_files($draftitemid, $userid);
@@ -131,26 +139,62 @@ class receipt {
             }
         }
 
-        return !empty($CFG->antiviruses) ? 'clean' : 'notscanned';
+        $basename = clean_param(pathinfo($file->get_filename(), PATHINFO_FILENAME), PARAM_FILE);
+        return (object) [
+            'fileid' => (int) $file->get_id(),
+            'contenthash' => $file->get_contenthash(),
+            'mimetype' => $detected,
+            'filename' => ($basename !== '' ? $basename : 'receipt') . '.' . self::EXTENSION_FOR[$detected],
+            'scanstatus' => !empty($CFG->antiviruses) ? 'clean' : 'notscanned',
+        ];
     }
 
     /**
-     * Move the receipt from the draft area into the private receipt area of a request,
-     * replacing any earlier receipt.
+     * Store the file checked by {@see validate_draft()} as the private receipt of a request,
+     * replacing any earlier receipt. The name and content type come from the validation, never
+     * from the draft area, and the content must still be the bytes that were scanned.
      *
-     * @param int $draftitemid
+     * @param \stdClass $validated result of validate_draft()
      * @param int $requestid
+     * @throws \moodle_exception when the draft file was changed or removed after validation
      */
-    public static function store_from_draft(int $draftitemid, int $requestid): void {
+    public static function store_validated(\stdClass $validated, int $requestid): void {
+        $fs = get_file_storage();
         $context = \context_system::instance();
-        file_save_draft_area_files(
-            $draftitemid,
-            $context->id,
-            'paygw_hikmahtransfer',
-            request::FILEAREA,
-            $requestid,
-            ['subdirs' => 0, 'maxfiles' => 1, 'maxbytes' => self::maxbytes()]
-        );
+        self::delete($requestid);
+        try {
+            $stored = $fs->create_file_from_storedfile([
+                'contextid' => $context->id,
+                'component' => 'paygw_hikmahtransfer',
+                'filearea' => request::FILEAREA,
+                'itemid' => $requestid,
+                'filepath' => '/',
+                'filename' => $validated->filename,
+                'mimetype' => $validated->mimetype,
+            ], $validated->fileid);
+        } catch (\file_exception $e) {
+            throw new \moodle_exception('error:receiptchanged', 'paygw_hikmahtransfer');
+        }
+        if ($stored->get_contenthash() !== $validated->contenthash || !self::is_servable($stored)) {
+            $stored->delete();
+            throw new \moodle_exception('error:receiptchanged', 'paygw_hikmahtransfer');
+        }
+    }
+
+    /**
+     * Whether a stored receipt may be sent to a browser: only the accepted image and PDF types,
+     * with a matching extension. Anything else (for example HTML) is never served.
+     *
+     * @param stored_file $file
+     * @return bool
+     */
+    public static function is_servable(stored_file $file): bool {
+        $mimetype = $file->get_mimetype();
+        if (!isset(self::EXTENSION_FOR[$mimetype])) {
+            return false;
+        }
+        $extension = strtolower(pathinfo($file->get_filename(), PATHINFO_EXTENSION));
+        return $extension === self::EXTENSION_FOR[$mimetype] || ($mimetype === 'image/jpeg' && $extension === 'jpeg');
     }
 
     /**
