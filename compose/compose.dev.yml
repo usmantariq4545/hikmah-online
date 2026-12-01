@@ -29,6 +29,8 @@ services:
       - ../plugins/mod/bigbluebuttonbn/extension/hikmah:/var/www/moodle/public/mod/bigbluebuttonbn/extension/hikmah
       - ../config/config.php:/var/www/moodle/config.php:ro
       - ../config/settings:/opt/hikmah/settings:ro
+      - ../config/assets:/opt/hikmah/assets:ro
+      - ../plugins/admin/tool/certificate/element/hikmah:/var/www/moodle/public/admin/tool/certificate/element/hikmah
       - ../config/roles:/opt/hikmah/roles
       - ../scripts/dev:/opt/hikmah/dev:ro
 
