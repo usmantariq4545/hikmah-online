@@ -45,8 +45,8 @@ final class rooms_test extends \advanced_testcase {
                 'name' => 'Live class', 'openingtime' => $start, 'closingtime' => $start + 5400]);
         }
         if (class_exists('\bbbext_hikmah\local\schedule')) {
-            $this->assertSame($day1 - 300, (int) $DB->get_field_select('bigbluebuttonbn', 'MIN(openingtime)',
-                'course = ?', [$course->id]));
+            $opening = (int) $DB->get_field_select('bigbluebuttonbn', 'MIN(openingtime)', 'course = ?', [$course->id]);
+            $this->assertSame($day1 - 300, $opening);
         }
 
         $rooms = featured::rooms($course);
