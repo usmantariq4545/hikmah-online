@@ -54,6 +54,21 @@ function hk_set(string $name, $value, ?string $plugin = null, bool $secret = fal
 }
 
 /**
+ * Set a config value only when it has never been set, so a value staff change in the admin UI is kept.
+ *
+ * @param string $name
+ * @param mixed $value
+ * @param string|null $plugin component, or null for core
+ */
+function hk_default(string $name, $value, ?string $plugin = null): void {
+    if (get_config($plugin ?? 'core', $name) !== false) {
+        return;
+    }
+    set_config($name, $value, $plugin);
+    hk_changed(($plugin ? $plugin . ' | ' : '') . $name . ' = ' . var_export($value, true) . ' (default)');
+}
+
+/**
  * Print the summary line for a script.
  *
  * @param string $script

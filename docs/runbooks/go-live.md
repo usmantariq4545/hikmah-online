@@ -35,6 +35,13 @@ All through `.env.prod`, then `scripts/configure.sh`:
 - No `STAGING_MAIL_*` variables: production sends real mail.
 - Policies: done 2026-11-27 (Privacy Policy, Terms of Use, Refund Policy from config/settings/policies/).
 
+Home page and footer options are not in `.env`: staff edit them in Site administration > Appearance >
+Themes > Hikmah (tabs "Home page": featured course, class time zones; "Footer": footer links, WhatsApp
+number, Instagram and Facebook pages). `120-theme.php` writes their defaults only when they were never set,
+so a deploy or `configure.sh` run never overwrites a staff change. To copy them to another server, read them
+with `admin/cli/cfg.php --component=theme_hikmah --name=<name>` (featuredcourseid, classzones, footerlinks,
+whatsapp, instagram, facebook) and set them there with `--set`.
+
 ## 4. Point DNS and check
 
 1. Point the production record at the VPS. Caddy issues the certificate on first request.

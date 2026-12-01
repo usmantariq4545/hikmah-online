@@ -72,9 +72,10 @@ class pages {
         }
         return [
             'pix' => (new moodle_url('/theme/hikmah/pix/home2/'))->out(false),
-            'whatsappurl' => footer::WHATSAPP,
-            'instagramurl' => footer::INSTAGRAM,
-            'facebookurl' => footer::FACEBOOK,
+            'whatsappurl' => footer::whatsapp_url(),
+            'whatsappnumber' => footer::whatsapp_number(),
+            'instagramurl' => footer::instagram_url(),
+            'facebookurl' => footer::facebook_url(),
             'email' => self::EMAIL,
             'faqurl' => (new moodle_url('/theme/hikmah/faq.php'))->out(false),
             'policiesurl' => policypage::url('privacy')->out(false),

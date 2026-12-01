@@ -35,6 +35,32 @@ class footer {
     /** @var string Facebook page. */
     public const FACEBOOK = 'https://www.facebook.com/online.hikmah/';
 
+    /** @var string A footer link: a site path ("/..." but not "//"), an anchor, or an http(s) address. */
+    private const URL_PATTERN = '~^(/(?!/)[^\s"\'<>]*|#[^\s"\'<>]*|https?://[^\s"\'<>/]+[^\s"\'<>]*)$~i';
+
+    /** @var string Default of the "WhatsApp number" setting (the number behind WHATSAPP). */
+    public const DEFAULT_WHATSAPP_NUMBER = '+92 331 2755374';
+
+    /**
+     * @var string Default of the "Footer links" setting: a line without "|" starts a column with that heading,
+     * then one "Label|URL" per line. Site links are kept with ".php" so clean-link rewriting still applies.
+     */
+    public const DEFAULT_LINKS = "Learn\n" .
+        "All courses|/theme/hikmah/catalog.php\n" .
+        "Browse by topic|/?redirect=0#hk2-topics\n" .
+        "Free courses|/theme/hikmah/catalog.php?price=free\n" .
+        "Upcoming live classes|/theme/hikmah/catalog.php?mode=live\n" .
+        "About\n" .
+        "About us|/theme/hikmah/about.php\n" .
+        "Our teachers|/?redirect=0#hk2-teachers\n" .
+        "Help\n" .
+        "FAQ|/theme/hikmah/faq.php\n" .
+        "Contact us|/theme/hikmah/contact.php\n" .
+        "Verify a certificate|/theme/hikmah/verify.php\n" .
+        "Privacy Policy|/theme/hikmah/privacy.php\n" .
+        "Terms of Use|/theme/hikmah/terms.php\n" .
+        "Refund Policy|/theme/hikmah/refund.php";
+
     /**
      * Export the footer context.
      *
@@ -42,8 +68,10 @@ class footer {
      */
     public static function export(): array {
         global $OUTPUT, $PAGE, $SITE;
-        $catalog = new moodle_url('/theme/hikmah/catalog.php');
-        $home = new moodle_url('/', ['redirect' => 0]);
+        $groups = self::links();
+        if ($groups) {
+            $groups[count($groups) - 1]['last'] = true;
+        }
         return [
             'logo' => $OUTPUT->image_url('logo-light', 'theme_hikmah')->out(false),
             'sitename' => format_string($SITE->fullname, true, ['context' => \context_system::instance()]),
@@ -51,22 +79,130 @@ class footer {
             'newsurl' => (new moodle_url('/local/hikmahaccess/news_subscribe.php'))->out(false),
             'sesskey' => sesskey(),
             'returnurl' => $PAGE->has_set_url() ? $PAGE->url->out_as_local_url(false) : '/',
-            'catalogurl' => $catalog->out(false),
-            'freeurl' => (new moodle_url($catalog, ['price' => 'free']))->out(false),
-            'liveurl' => (new moodle_url($catalog, ['mode' => 'live']))->out(false),
-            'topicsurl' => $home->out(false) . '#hk2-topics',
-            'teachersurl' => $home->out(false) . '#hk2-teachers',
-            'abouturl' => (new moodle_url('/theme/hikmah/about.php'))->out(false),
-            'contacturl' => (new moodle_url('/theme/hikmah/contact.php'))->out(false),
-            'faqurl' => (new moodle_url('/theme/hikmah/faq.php'))->out(false),
-            'verifyurl' => (new moodle_url('/theme/hikmah/verify.php'))->out(false),
-            'privacyurl' => policypage::url('privacy')->out(false),
-            'termsurl' => policypage::url('terms')->out(false),
-            'refundurl' => policypage::url('refund')->out(false),
+            'groups' => $groups,
             'cookiesettings' => (string) get_config('theme_hikmah', 'posthogkey') !== '',
-            'whatsappurl' => self::WHATSAPP,
-            'instagramurl' => self::INSTAGRAM,
-            'facebookurl' => self::FACEBOOK,
+            'whatsappurl' => self::whatsapp_url(),
+            'instagramurl' => self::instagram_url(),
+            'facebookurl' => self::facebook_url(),
         ];
+    }
+
+    /**
+     * A theme setting, or its default while it has never been saved.
+     *
+     * @param string $name
+     * @param string $default
+     * @return string
+     */
+    private static function setting(string $name, string $default): string {
+        $value = get_config('theme_hikmah', $name);
+        return $value === false ? $default : trim((string) $value);
+    }
+
+    /**
+     * The WhatsApp number as staff typed it ("+92 331 2755374"), '' when hidden.
+     *
+     * @return string
+     */
+    public static function whatsapp_number(): string {
+        return self::setting('whatsapp', self::DEFAULT_WHATSAPP_NUMBER);
+    }
+
+    /**
+     * WhatsApp chat link built from the number's digits, '' when hidden.
+     *
+     * @return string
+     */
+    public static function whatsapp_url(): string {
+        $digits = preg_replace('/\D/', '', self::whatsapp_number());
+        return $digits === '' ? '' : 'https://wa.me/' . $digits;
+    }
+
+    /**
+     * Instagram page, '' when hidden.
+     *
+     * @return string
+     */
+    public static function instagram_url(): string {
+        return self::setting('instagram', self::INSTAGRAM);
+    }
+
+    /**
+     * Facebook page, '' when hidden.
+     *
+     * @return string
+     */
+    public static function facebook_url(): string {
+        return self::setting('facebook', self::FACEBOOK);
+    }
+
+    /**
+     * Footer link columns from the "Footer links" setting, with site links resolved to full URLs.
+     *
+     * @return array list of {heading, label, links: list of {label, url}}
+     */
+    public static function links(): array {
+        $groups = [];
+        foreach (self::parse_links(self::setting('footerlinks', self::DEFAULT_LINKS))['groups'] as $group) {
+            if (!$group['links']) {
+                continue;
+            }
+            $links = [];
+            foreach ($group['links'] as [$label, $url]) {
+                $links[] = [
+                    'label' => self::text($label),
+                    'url' => str_starts_with($url, '/') ? (new moodle_url($url))->out(false) : $url,
+                ];
+            }
+            $heading = self::text($group['heading']);
+            $groups[] = [
+                'heading' => $heading,
+                'label' => $heading !== '' ? $heading : get_string('footer_links', 'theme_hikmah'),
+                'links' => $links,
+            ];
+        }
+        return $groups;
+    }
+
+    /**
+     * Parse the "Footer links" setting. A line without "|" starts a new column with that heading; every other
+     * line is "Label|URL", where the URL is a site path ("/..."), an anchor ("#...") or an http(s) address.
+     *
+     * @param string $text
+     * @return array ['groups' => list of {heading, links: list of [label, url]}, 'errors' => list of bad line numbers]
+     */
+    public static function parse_links(string $text): array {
+        $groups = [];
+        $errors = [];
+        foreach (preg_split('/\R/', $text) as $i => $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+            if (!str_contains($line, '|')) {
+                $groups[] = ['heading' => $line, 'links' => []];
+                continue;
+            }
+            $parts = array_map('trim', explode('|', $line));
+            if (count($parts) !== 2 || $parts[0] === '' || !preg_match(self::URL_PATTERN, $parts[1])) {
+                $errors[] = $i + 1;
+                continue;
+            }
+            if (!$groups) {
+                $groups[] = ['heading' => '', 'links' => []];
+            }
+            $groups[count($groups) - 1]['links'][] = $parts;
+        }
+        return ['groups' => $groups, 'errors' => $errors];
+    }
+
+    /**
+     * Staff-entered text as plain text (multi-language tags work); templates escape it.
+     *
+     * @param string $text
+     * @return string
+     */
+    private static function text(string $text): string {
+        return format_string($text, true, ['context' => \context_system::instance(), 'escape' => false]);
     }
 }

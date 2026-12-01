@@ -24,6 +24,15 @@ hk_set('customusermenuitems', implode("\n", [
 // separate window. Set HIKMAH_EMBED_CLASSROOM=0 if the BigBlueButton host refuses to be framed.
 hk_set('embedclassroom', hk_env('HIKMAH_EMBED_CLASSROOM', '1') === '0' ? 0 : 1, 'theme_hikmah');
 
+// Home page and footer options staff edit in Site administration > Appearance > Themes > Hikmah
+// (theme settings.php). Written only when missing, so a deploy never undoes a staff change.
+hk_default('featuredcourseid', 0, 'theme_hikmah');
+hk_default('classzones', \theme_hikmah\local\featured::DEFAULT_ZONES, 'theme_hikmah');
+hk_default('footerlinks', \theme_hikmah\local\footer::DEFAULT_LINKS, 'theme_hikmah');
+hk_default('whatsapp', \theme_hikmah\local\footer::DEFAULT_WHATSAPP_NUMBER, 'theme_hikmah');
+hk_default('instagram', \theme_hikmah\local\footer::INSTAGRAM, 'theme_hikmah');
+hk_default('facebook', \theme_hikmah\local\footer::FACEBOOK, 'theme_hikmah');
+
 // Dashboard: the Hikmah summary already has "Continue learning" and "Coming up", so drop core
 // blocks that repeat them (default page and every user's copy): Course overview (stays on My
 // courses), Timeline, Recently accessed items and the month calendar.
