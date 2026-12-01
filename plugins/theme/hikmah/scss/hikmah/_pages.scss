@@ -1847,8 +1847,12 @@
 
 // Course form (course/edit.php): steps, open cards, live catalog card preview, sticky save bar.
 // The layout is built by theme_hikmah/courseform; without JS the form stays Moodle's standard one.
+// On Boost #page (already below the navbar) is the element that scrolls, so sticky offsets and step-link
+// landings count from its top; scroll-margin on the steps also works if the window scrolls instead.
 #page-course-edit {
-    scroll-padding-top: $navbar-height + 90px;
+    #page {
+        scroll-padding-top: 5rem;
+    }
     // The steps are the cards here, so the page's own white panel goes.
     #region-main {
         background: transparent;
@@ -1873,13 +1877,13 @@
     .hk-cf__steps {
         grid-column: 1 / -1;
         position: sticky;
-        top: $navbar-height + 8px;
+        top: .5rem;
         z-index: 30;
         display: flex;
         align-items: center;
         gap: .75rem;
         padding: .5rem;
-        background: rgba(255, 255, 255, .92);
+        background: rgba($hk-paper, .96);
         backdrop-filter: saturate(160%) blur(14px);
         border: 1px solid $hk-line;
         border-radius: $hk-radius-lg;
@@ -1942,8 +1946,10 @@
     }
     // Phones: steps show their number only (the current one highlighted; its name heads the card below and
     // screen readers still hear every name), and the preview button shrinks, so all four steps fit.
+    // The bar does not stick on phones, where it would take too much of the screen.
     @media (max-width: 575.98px) {
         .hk-cf__steps {
+            position: static;
             gap: .4rem;
             a {
                 padding: .3rem;
@@ -1975,6 +1981,10 @@
         // stylelint-disable-next-line csstree/validator
         padding: clamp(1.1rem, 3vw, 2rem);
         min-width: 0;
+        scroll-margin-top: 5rem;
+        @media (max-width: 575.98px) {
+            scroll-margin-top: 1rem;
+        }
     }
     .hk-cf__head {
         display: flex;
@@ -2096,7 +2106,7 @@
         grid-column: 2;
         grid-row: 2;
         position: sticky;
-        top: $navbar-height + 90px;
+        top: 5rem;
         @media (max-width: 1199.98px) {
             display: none;
             &.is-open {
@@ -2119,6 +2129,21 @@
         border-radius: $hk-radius-lg;
         padding: 1.25rem;
         box-shadow: $hk-shadow-3;
+    }
+    // Close button: only in the overlay.
+    .hk-cf__preview-close {
+        display: none;
+        float: right;
+        margin: -.25rem -.25rem .5rem .5rem;
+    }
+    .hk-cf__preview.is-open .hk-cf__preview-close {
+        @media (max-width: 1199.98px) {
+            display: block;
+        }
+    }
+    .hk-cf__contains {
+        margin-top: .35rem;
+        font-size: .875rem;
     }
     .hk-cf__preview-title {
         font-family: $hk-font-display;
