@@ -35,4 +35,34 @@ final class signup_test extends \advanced_testcase {
         $this->assertSame('sana@example.com-3', hook_callbacks::signup_username('sana@example.com'));
         $this->assertSame('', hook_callbacks::signup_username(''));
     }
+
+    /**
+     * Google sign-up after ticking the agreement box records the acceptances; without the cookie it does not.
+     *
+     * @covers \local_hikmahaccess\observer::user_created
+     */
+    public function test_google_signup_records_policy_acceptance(): void {
+        global $CFG, $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $CFG->sitepolicyhandler = 'tool_policy';
+        $policy = \tool_policy\api::form_policydoc_add((object) [
+            'name' => 'Terms', 'type' => \tool_policy\policy_version::TYPE_SITE,
+            'audience' => \tool_policy\policy_version::AUDIENCE_ALL, 'archived' => 0, 'revision' => '1',
+            'summary_editor' => ['text' => 's', 'format' => FORMAT_HTML],
+            'content_editor' => ['text' => 'c', 'format' => FORMAT_HTML],
+            'agreementstyle' => \tool_policy\policy_version::AGREEMENTSTYLE_CONSENTPAGE,
+            'optional' => \tool_policy\policy_version::AGREEMENT_COMPULSORY,
+        ]);
+        \tool_policy\api::make_current($policy->get('id'));
+        $this->setUser();
+
+        $without = $this->getDataGenerator()->create_user(['auth' => 'oauth2']);
+        $this->assertSame(0, $DB->count_records('tool_policy_acceptances', ['userid' => $without->id]));
+
+        $_COOKIE['hk_agreed'] = '1';
+        $with = $this->getDataGenerator()->create_user(['auth' => 'oauth2']);
+        $this->assertSame(1, $DB->count_records('tool_policy_acceptances', ['userid' => $with->id, 'status' => 1]));
+        unset($_COOKIE['hk_agreed']);
+    }
 }

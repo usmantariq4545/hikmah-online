@@ -37,6 +37,7 @@ $observers = [
         'eventname' => '\core\event\user_enrolment_created',
         'callback' => '\local_hikmahaccess\observer::user_enrolment_created',
     ],
+    ['eventname' => '\core\event\user_created', 'callback' => '\local_hikmahaccess\observer::user_created'],
     // PostHog key events (local_hikmahaccess\analytics): queued for the person, sent from their browser after consent.
     ['eventname' => '\core\event\user_created', 'callback' => '\local_hikmahaccess\analytics::observe'],
     ['eventname' => '\core\event\user_updated', 'callback' => '\local_hikmahaccess\analytics::observe'],

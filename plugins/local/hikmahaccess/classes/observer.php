@@ -35,6 +35,52 @@ class observer {
     }
 
     /**
+     * A person who ticked the agreement box on the sign-up form and then chose Continue with Google (signup.js sets the
+     * hk_agreed cookie) has agreed once: record the policy tool's acceptances now, so it does not ask a second time.
+     * Anyone else, and anyone with a newly published policy version later, still gets the policy tool's own pages.
+     *
+     * @param \core\event\user_created $event
+     */
+    public static function user_created(\core\event\user_created $event): void {
+        global $CFG, $DB;
+        if (empty($_COOKIE['hk_agreed']) || ($CFG->sitepolicyhandler ?? '') !== 'tool_policy') {
+            return;
+        }
+        if ($DB->record_exists('user', ['id' => $event->objectid, 'auth' => 'oauth2'])) {
+            self::accept_compulsory_policies((int) $event->objectid);
+            // One account per tick: a second account made in this browser must agree for itself.
+            unset($_COOKIE['hk_agreed']);
+            if (!PHPUNIT_TEST && !headers_sent()) {
+                setcookie('hk_agreed', '', time() - 3600, '/');
+            }
+        }
+    }
+
+    /**
+     * Records acceptance of the current version of every compulsory policy for a user.
+     *
+     * @param int $userid
+     */
+    public static function accept_compulsory_policies(int $userid): void {
+        global $DB;
+        // Written directly: the policy tool's accept_policies() refuses when nobody is logged in yet, as here.
+        $now = time();
+        foreach (\tool_policy\api::list_current_versions() as $version) {
+            if (
+                (int) $version->optional !== \tool_policy\policy_version::AGREEMENT_COMPULSORY
+                    || $DB->record_exists('tool_policy_acceptances', ['userid' => $userid, 'policyversionid' => $version->id])
+            ) {
+                continue;
+            }
+            $record = ['policyversionid' => $version->id, 'userid' => $userid, 'status' => 1, 'lang' => current_language(),
+                'usermodified' => $userid, 'note' => null, 'timecreated' => $now, 'timemodified' => $now];
+            $record['id'] = $DB->insert_record('tool_policy_acceptances', $record);
+            \tool_policy\event\acceptance_created::create_from_record((object) $record)->trigger();
+        }
+        \tool_policy\api::update_policyagreed($userid);
+    }
+
+    /**
      * One enrollment per learner per course: when staff enrol by hand someone who already has active
      * access another way (paid, self, approval), the new, redundant manual enrollment is removed.
      * Only manual: cohort sync would re-add its own, and paid ones are refused before payment.
