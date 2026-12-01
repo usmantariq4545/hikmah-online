@@ -4,17 +4,20 @@
 
 - Course detail page syllabus: activities with access restrictions (e.g. the certificate) show a lock and
   "Unlocks when you meet the course requirements". Enrolled learners see the lock only while the item is still
-  closed to them; course editors see Moodle's full restriction text instead. Items stay listed for visitors.
-- Course editors (moodle/course:update or moodle/course:manageactivities) get per-day "Edit day" (core
-  editsection.php, returns to the course page), "Add activity" (turns editing on via core editmode.php and opens
-  the day) and one "Open course in edit mode" link. With moodle/course:sectionvisibility they can also hide or
+  closed to them, with the same reason core shows them; course editors see Moodle's full restriction text.
+  Items stay listed for visitors.
+- Course editors get per-day "Edit day" (moodle/course:update; core editsection.php, returns to the course page),
+  "Add activity" (moodle/course:manageactivities; turns editing on via core editmode.php and opens the day) and
+  one "Open course in edit mode" link. With moodle/course:sectionvisibility they can also hide or
   show a day; hidden days stay listed for editors with a "Hidden from students" badge and are not shown to anyone
   else. "Add a day" (moodle/course:update) appends a section named "Day N" and opens its edit form. The actions
   post to theme/hikmah/section_action.php (sesskey, capability checks) and use core's course format actions.
 - Course index: editors also see the lock on classes that contain restricted items.
-- Checked: the theme does not hide core's edit-mode controls on the course page (rename, add activity, move,
-  hide/show, add section). New PHPUnit test syllabus_test. New strings; relies on the theme_hikmah version bump
-  to 2026120200 in the companion PR.
+- Code check: no theme SCSS, JS or template hides core's edit-mode controls on the course page (rename, add
+  activity, move, hide/show, add section); the navbar override keeps the edit switch, and the hk-learner body
+  class (which hides some clutter) is only added for people without moodle/grade:viewall. New PHPUnit test
+  syllabus_test. New strings, class, SCSS partial and page: relies on the theme_hikmah version bump to
+  2026120200 in the companion PR (or a cache purge).
 
 ## 2026-12-01 — Course form: step bar, step links and card preview fixes
 

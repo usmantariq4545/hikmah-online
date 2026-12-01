@@ -30,15 +30,12 @@ $courseid = required_param('courseid', PARAM_INT);
 $action = required_param('action', PARAM_ALPHA);
 
 $course = get_course($courseid);
+$PAGE->set_url(new moodle_url('/theme/hikmah/section_action.php', ['courseid' => $course->id]));
 require_login($course, false);
 if (!data_submitted()) {
     throw new moodle_exception('invalidrequest', 'error');
 }
 require_sesskey();
-
-$context = context_course::instance($course->id);
-$PAGE->set_context($context);
-$PAGE->set_url(new moodle_url('/theme/hikmah/section_action.php', ['courseid' => $course->id]));
 $returnurl = new moodle_url('/theme/hikmah/course.php', ['id' => $course->id]);
 
 switch ($action) {

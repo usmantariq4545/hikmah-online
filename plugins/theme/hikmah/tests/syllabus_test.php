@@ -32,6 +32,9 @@ final class syllabus_test extends \advanced_testcase {
     /** @var \stdClass */
     private \stdClass $course;
 
+    /**
+     * A course with an open page, a page restricted to a future date and one restricted to a past date.
+     */
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
@@ -89,6 +92,31 @@ final class syllabus_test extends \advanced_testcase {
         $items = $this->items();
         $this->assertTrue($items['Future page']['locked']);
         $this->assertFalse($items['Past page']['locked']);
+        // The learner gets core's own text for the condition, not the generic line.
+        $this->assertNotSame(s(get_string('syllabus_lockedreason', 'theme_hikmah')), $items['Future page']['reason']);
+        $this->assertNotSame('', $items['Future page']['reason']);
+    }
+
+    public function test_activity_manager_without_course_update_gets_no_edit_day_link(): void {
+        global $DB;
+        $user = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        $context = \context_course::instance($this->course->id);
+        assign_capability('moodle/course:update', CAP_PROHIBIT, $roleid, $context->id);
+        $this->setUser($user);
+        $first = course_detail::syllabus($this->course)[0];
+        $this->assertTrue($first['canedit']);
+        $this->assertArrayHasKey('addurl', $first);
+        $this->assertArrayNotHasKey('editurl', $first);
+        $this->assertFalse(day_actions::can_add($context));
+    }
+
+    public function test_teacher_cannot_hide_a_day_of_another_course(): void {
+        $other = $this->getDataGenerator()->create_course(['format' => 'topics', 'numsections' => 1]);
+        $section = get_fast_modinfo($other)->get_section_info(1);
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher'));
+        $this->expectException(\moodle_exception::class);
+        day_actions::set_visible($this->course, $section->id, false);
     }
 
     public function test_teacher_gets_edit_links_and_full_reason(): void {

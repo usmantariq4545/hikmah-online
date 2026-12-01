@@ -157,6 +157,8 @@ class course_detail {
         // Editors also see hidden days (marked), so they can show them again.
         $showhidden = $canedit && has_capability('moodle/course:viewhiddensections', $context);
         $cantoggle = $canedit && day_actions::can_toggle($context);
+        $canupdate = $canedit && has_capability('moodle/course:update', $context);
+        $canadd = $canedit && has_capability('moodle/course:manageactivities', $context);
         $returnurl = (new moodle_url('/theme/hikmah/course.php', ['id' => $course->id]))->out_as_local_url(false);
         $sections = [];
         $number = 0;
@@ -173,20 +175,24 @@ class course_detail {
                     continue;
                 }
                 $locked = self::is_restricted($cm);
-                if ($locked && $usermodinfo) {
-                    $locked = !$usermodinfo->get_cm($cmid)->available;
+                $usercm = ($locked && $usermodinfo) ? $usermodinfo->get_cm($cmid) : null;
+                if ($usercm) {
+                    $locked = !$usercm->available;
                 }
                 $reason = '';
                 if ($locked) {
                     $reason = $genericreason;
-                    if ($canedit) {
-                        // Staff may see every condition, so the full description is shown to them only.
-                        try {
+                    try {
+                        if ($canedit) {
+                            // Staff may see every condition, so the full description is shown to them only.
                             $info = new \core_availability\info_module($cm);
                             $reason = \core_availability\info::format_info($info->get_full_information(), $course);
-                        } catch (\Throwable $e) {
-                            debugging('Hikmah syllabus lock reason: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                        } else if ($usercm && $usercm->availableinfo) {
+                            // A learner gets the same text core shows them on the course page.
+                            $reason = \core_availability\info::format_info($usercm->availableinfo, $course);
                         }
+                    } catch (\Throwable $e) {
+                        debugging('Hikmah syllabus lock reason: ' . $e->getMessage(), DEBUG_DEVELOPER);
                     }
                 }
                 $items[] = [
@@ -210,11 +216,14 @@ class course_detail {
                 'canedit' => $canedit,
                 'cantoggle' => $cantoggle,
             ];
-            if ($canedit) {
-                $plainname = strip_tags($name);
+            $plainname = strip_tags($name);
+            if ($canupdate) {
+                // Core editsection.php needs moodle/course:update.
                 $editurl = new moodle_url('/course/editsection.php', ['id' => $section->id, 'returnurl' => $returnurl]);
                 $row['editurl'] = $editurl->out(false);
                 $row['editlabel'] = get_string('syllabus_editday_aria', 'theme_hikmah', $plainname);
+            }
+            if ($canadd) {
                 $row['addurl'] = self::editmode_url($context, new moodle_url('/course/section.php', ['id' => $section->id]));
                 $row['addlabel'] = get_string('syllabus_addactivity_aria', 'theme_hikmah', $plainname);
             }

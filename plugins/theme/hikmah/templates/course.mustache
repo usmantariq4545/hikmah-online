@@ -127,8 +127,8 @@
                                         </ul>
                                         {{#canedit}}
                                             <div class="hk-syllabus__actions">
-                                                <a href="{{editurl}}" aria-label="{{editlabel}}">{{#str}}syllabus_editday, theme_hikmah{{/str}}</a>
-                                                <a href="{{addurl}}" aria-label="{{addlabel}}">{{#str}}syllabus_addactivity, theme_hikmah{{/str}}</a>
+                                                {{#editurl}}<a href="{{editurl}}" aria-label="{{editlabel}}">{{#str}}syllabus_editday, theme_hikmah{{/str}}</a>{{/editurl}}
+                                                {{#addurl}}<a href="{{addurl}}" aria-label="{{addlabel}}">{{#str}}syllabus_addactivity, theme_hikmah{{/str}}</a>{{/addurl}}
                                                 {{#cantoggle}}
                                                     <form method="post" action="{{dayactionurl}}">
                                                         <input type="hidden" name="sesskey" value="{{daysesskey}}">
