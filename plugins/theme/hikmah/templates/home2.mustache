@@ -41,7 +41,7 @@
         "courses": [],
         "topics": [{"name": "Seerah", "text": "Walk with the Prophet.", "tag1": "Makkan period", "tag2": "Character", "alt": "A mosque", "image": "seerah.jpg", "url": "#"}],
         "steps": [{"title": "Create your account", "text": "Sign up with your email."}],
-        "teachers": [{"name": "Khizer Khalid", "photo": "khizer.webp", "big": true, "lift": 0, "creds": [{"text": "LUMS Graduate"}]}],
+        "teachers": [{"name": "Khizer Khalid", "photo": "khizer.webp", "initials": "KK", "big": true, "lift": 0, "order": 1, "creds": [{"text": "LUMS Graduate"}]}],
         "ways": [{"title": "Live", "text": "Evening classes."}],
         "points": [{"title": "A few minutes", "text": ""}],
         "faqs": [{"title": "How do I enroll?", "text": "Open the course.", "open": true}]
@@ -223,10 +223,10 @@
             </header>
             <div class="hk2-team" data-hk-reveal data-hk2-track="teachers" data-hk2-every="2500">
                 {{#teachers}}
-                    <article class="hk2-person{{#big}} hk2-person--big{{/big}}" style="--hk2-lift: {{lift}}px">
+                    <article class="hk2-person{{#big}} hk2-person--big{{/big}}" style="--hk2-lift: {{lift}}px; --hk2-order: {{order}}">
                         <div class="hk2-person__photo">
                             {{#photo}}<img src="{{photo}}" alt="{{name}}" loading="lazy">{{/photo}}
-                            {{^photo}}<svg class="hk2-person__outline" viewBox="0 0 200 240" aria-hidden="true"><circle cx="100" cy="86" r="40"/><path d="M24 240c0-48 34-84 76-84s76 36 76 84"/></svg>{{/photo}}
+                            {{^photo}}{{#initials}}<span class="hk2-person__initials" aria-hidden="true">{{initials}}</span>{{/initials}}{{^initials}}<svg class="hk2-person__outline" viewBox="0 0 200 240" aria-hidden="true"><circle cx="100" cy="86" r="40"/><path d="M24 240c0-48 34-84 76-84s76 36 76 84"/></svg>{{/initials}}{{/photo}}
                         </div>
                         <div class="hk2-person__label">
                             <div class="hk2-person__name">{{name}}</div>
