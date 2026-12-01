@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-01 — Payment receipts: store exactly the checked file, serve only images and PDFs
+
+- paygw_hikmahtransfer: `receipt::validate_draft()` now returns the checked file (id, content hash, type found
+  from the content, name with that type's extension) and the new `receipt::store_validated()` stores that file
+  under that name and type, refusing it ("error:receiptchanged") if the content is no longer what was scanned.
+  Before, the draft area was read a second time when saving, after the type check and virus scan.
+- Receipts are served only when they are JPG, PNG or PDF with a matching extension (`receipt::is_servable()` in
+  `paygw_hikmahtransfer_pluginfile`); the review page embeds a receipt as a PDF only when it is one.
+- New PHPUnit tests: a draft renamed or replaced after the check, and which stored files may be served.
+
 ## 2026-12-01 — Course form preview reads the summary safely
 
 - theme_hikmah courseform.js: the catalog-card preview on the course form turned the stored summary into text by

@@ -269,6 +269,77 @@ final class request_test extends \advanced_testcase {
     }
 
     /**
+     * Renaming the draft file after it was checked (for example to .html while the scan runs)
+     * does not change what is stored: the stored receipt keeps the checked name and type.
+     */
+    public function test_receipt_renamed_after_validation_is_stored_as_checked(): void {
+        $request = request::get_or_create_draft('enrol_fee', 'fee', $this->instanceid, (int) $this->learner->id);
+        $draftitemid = $this->draft('proof.png');
+        $validated = receipt::validate_draft($draftitemid, (int) $this->learner->id);
+
+        $draftfile = receipt::draft_files($draftitemid, (int) $this->learner->id)[0];
+        $draftfile->rename('/', 'proof.html');
+        $this->assertEquals('text/html', $draftfile->get_mimetype());
+
+        receipt::store_validated($validated, (int) $request->id);
+        $stored = receipt::get_file((int) $request->id);
+        $this->assertEquals('proof.png', $stored->get_filename());
+        $this->assertEquals('image/png', $stored->get_mimetype());
+        $this->assertTrue(receipt::is_servable($stored));
+    }
+
+    /**
+     * A draft file replaced or removed after it was checked is refused and nothing is stored.
+     */
+    public function test_receipt_replaced_after_validation_refused(): void {
+        $request = request::get_or_create_draft('enrol_fee', 'fee', $this->instanceid, (int) $this->learner->id);
+        $draftitemid = $this->draft('proof.png');
+        $validated = receipt::validate_draft($draftitemid, (int) $this->learner->id);
+
+        $draftfile = receipt::draft_files($draftitemid, (int) $this->learner->id)[0];
+        $draftfile->delete();
+        get_file_storage()->create_file_from_string([
+            'contextid' => \context_user::instance($this->learner->id)->id,
+            'component' => 'user',
+            'filearea' => 'draft',
+            'itemid' => $draftitemid,
+            'filepath' => '/',
+            'filename' => 'proof.html',
+        ], '<script>alert(1)</script>');
+
+        try {
+            receipt::store_validated($validated, (int) $request->id);
+            $this->fail('A file changed after validation must be refused.');
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('error:receiptchanged', $e->errorcode);
+        }
+        $this->assertNull(receipt::get_file((int) $request->id));
+    }
+
+    /**
+     * Only accepted image and PDF receipts may be served; HTML and mismatched names never are.
+     */
+    public function test_only_safe_receipts_are_servable(): void {
+        $fs = get_file_storage();
+        $record = [
+            'contextid' => \context_system::instance()->id,
+            'component' => 'paygw_hikmahtransfer',
+            'filearea' => request::FILEAREA,
+            'itemid' => 999,
+            'filepath' => '/',
+        ];
+        $png = $fs->create_file_from_string($record + ['filename' => 'a.png'], base64_decode(self::PNG));
+        $html = $fs->create_file_from_string($record + ['filename' => 'b.html'], '<script>alert(1)</script>');
+        $disguised = $fs->create_file_from_string(
+            $record + ['filename' => 'c.png', 'mimetype' => 'text/html'],
+            '<script>alert(1)</script>'
+        );
+        $this->assertTrue(receipt::is_servable($png));
+        $this->assertFalse(receipt::is_servable($html));
+        $this->assertFalse(receipt::is_servable($disguised));
+    }
+
+    /**
      * Review capability is not given to ordinary users or teachers.
      */
     public function test_review_capability(): void {

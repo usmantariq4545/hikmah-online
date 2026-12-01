@@ -297,7 +297,7 @@ class request {
         if (self::already_enrolled($request->component, $request->paymentarea, (int) $request->itemid, $userid)) {
             throw new \moodle_exception('error:alreadyenrolled', 'paygw_hikmahtransfer');
         }
-        $scanstatus = receipt::validate_draft($draftitemid, $userid);
+        $validated = receipt::validate_draft($draftitemid, $userid);
 
         $changed = self::change_status(
             $id,
@@ -305,15 +305,16 @@ class request {
             self::STATUS_PENDING,
             $userid,
             '',
-            static function (stdClass $request) use ($data, $draftitemid, $scanstatus): void {
+            static function (stdClass $request) use ($data, $validated): void {
                 $request->method = $data->method;
                 $request->txnid = trim((string) $data->txnid);
                 $request->paidamount = (float) $data->paidamount;
                 $request->paiddate = (int) $data->paiddate;
-                $request->scanstatus = $scanstatus;
+                $request->scanstatus = $validated->scanstatus;
                 $request->receiptdeleted = 0;
                 $request->timesubmitted = time();
-                receipt::store_from_draft($draftitemid, (int) $request->id);
+                // Store the exact file that was checked, not the draft area as it is now.
+                receipt::store_validated($validated, (int) $request->id);
             }
         );
 

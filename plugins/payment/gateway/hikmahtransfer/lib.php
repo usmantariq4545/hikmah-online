@@ -62,6 +62,10 @@ function paygw_hikmahtransfer_pluginfile($course, $cm, $context, $filearea, $arg
     if (!$file || $file->is_directory()) {
         return false;
     }
+    // Only accepted image and PDF types are ever sent; never HTML or anything a browser would run.
+    if (!\paygw_hikmahtransfer\receipt::is_servable($file)) {
+        return false;
+    }
 
     \paygw_hikmahtransfer\event\receipt_viewed::create_from_request($request)->trigger();
 
