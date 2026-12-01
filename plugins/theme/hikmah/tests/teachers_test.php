@@ -107,8 +107,8 @@ final class teachers_test extends \advanced_testcase {
 
     public function test_credentials_split_into_two_lines(): void {
         $cohortid = $this->setup_site();
-        $this->teacher($cohortid, 'Khizer', 'Khalid',
-            ['hkcredentials' => 'Co-Founder, Hikmah Institute · LUMS · Aalimiyyah Graduate']);
+        $creds = ['hkcredentials' => 'Co-Founder, Hikmah Institute · LUMS · Aalimiyyah Graduate'];
+        $this->teacher($cohortid, 'Khizer', 'Khalid', $creds);
         $this->assertSame(
             [['text' => 'Co-Founder, Hikmah Institute'], ['text' => 'LUMS · Aalimiyyah Graduate']],
             home2::teachers()[0]['creds']
@@ -127,8 +127,8 @@ final class teachers_test extends \advanced_testcase {
         $this->teacher($cohortid, 'Maaz', 'Ansari', ['hkteacherorder' => '2']);
 
         [$first, $second] = home2::teachers();
-        $this->assertStringContainsString('/user/icon/', $first['photo']);
-        $this->assertStringContainsString('f3', $first['photo']);
+        // The large picture (f3); without an uploaded icon file the test site serves the default image at that size.
+        $this->assertStringEndsWith('/f3', explode('?', $first['photo'])[0]);
         $this->assertSame('', $second['photo']);
         $this->assertSame('MA', $second['initials']);
     }

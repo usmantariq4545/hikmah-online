@@ -164,8 +164,8 @@ class home2 {
                 'creds' => self::credential_lines($profile[$user->id]['hkcredentials'] ?? ''),
             ];
         }
-        usort($list, fn($a, $b) => [$a['sort'], \core_text::strtolower($a['name'])]
-            <=> [$b['sort'], \core_text::strtolower($b['name'])]);
+        $key = fn($item) => [$item['sort'], \core_text::strtolower($item['name'])];
+        usort($list, fn($a, $b) => $key($a) <=> $key($b));
 
         $teachers = [];
         $count = count($list);
