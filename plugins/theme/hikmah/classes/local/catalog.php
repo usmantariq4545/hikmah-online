@@ -36,8 +36,11 @@ class catalog {
     /** @var string[] Course custom field shortnames created by config/settings/060-courses.php. */
     public const FIELDS = [
         'mode', 'language', 'price', 'currency', 'accesspolicy', 'eligibility',
-        'outcomes', 'schedule', 'length', 'prerequisites', 'credentials',
+        'outcomes', 'schedule', 'length', 'prerequisites', 'credentials', 'shortdesc',
     ];
+
+    /** @var int Most words of a course's short description shown in the page hero and on cards. */
+    public const SHORTDESC_WORDS = 30;
 
     /**
      * Cards for every course the current user may see in the catalog.
@@ -247,6 +250,21 @@ class catalog {
     }
 
     /**
+     * Plain text cut to at most $max words, with an ellipsis when cut.
+     *
+     * @param string $text
+     * @param int $max
+     * @return string
+     */
+    public static function limit_words(string $text, int $max): string {
+        $words = preg_split('/\s+/u', trim(strip_tags($text)), -1, PREG_SPLIT_NO_EMPTY);
+        if (count($words) <= $max) {
+            return implode(' ', $words);
+        }
+        return rtrim(implode(' ', array_slice($words, 0, $max)), ".,;:!?-\u{2013}\u{2014}") . "\u{2026}";
+    }
+
+    /**
      * Build one course card.
      *
      * @param core_course_list_element $course
@@ -258,8 +276,8 @@ class catalog {
         $context = \context_course::instance($course->id);
         $category = core_course_category::get($course->category, IGNORE_MISSING, true);
 
-        $summary = '';
-        if ($course->has_summary()) {
+        $summary = self::limit_words((string) ($fields['shortdesc'] ?? ''), self::SHORTDESC_WORDS);
+        if ($summary === '' && $course->has_summary()) {
             $summary = html_to_text(format_text($course->summary, $course->summaryformat, ['context' => $context]), 0, false);
             $summary = trim(preg_replace('/\s+/', ' ', $summary));
             $summary = shorten_text($summary, 170, true, '…');

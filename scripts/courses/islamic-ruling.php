@@ -59,7 +59,9 @@ $fields = [
     'currency' => 'PKR',
     'accesspolicy' => 'Enrol and pay by bank transfer before the start of day 3; access opens when your payment is approved.',
     'eligibility' => 'Open to everyone.',
-    'credentials' => 'Co-Founder, Hikmah Institute · LUMS · Aalimiyyah Graduate',
+    'shortdesc' => 'A three-part online course on how Islamic law is derived, how it evolved, and how its principles are '
+        . 'understood and applied today.',
+    'credentials' =>'Co-Founder, Hikmah Institute · LUMS · Aalimiyyah Graduate',
     'outcomes' => implode("\n", array_map(static fn(array $d): string => $d['title'] . ': ' . lcfirst($d['about']), $days)),
 ];
 
