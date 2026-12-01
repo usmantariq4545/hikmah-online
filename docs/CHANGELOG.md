@@ -1,5 +1,24 @@
 # Changelog
 
+## 2026-12-01 — Theme settings page (home page and footer)
+
+- New admin page Site administration > Appearance > Themes > Hikmah (theme_hikmah settings.php, Boost-style tabs):
+  - Home page: "Featured course" (any visible course, or Automatic = the open course starting soonest, as before;
+    a chosen course shows only while it is open for enrolment) and "Class time zones" (one Label|Timezone per line,
+    default Pakistan, Saudi Arabia, UAE, USA Eastern). Abbreviation and GMT offset now come from the zone itself
+    (EST/EDT follow summer time; half hours show as GMT+5:30). Zones with only a numeric abbreviation show the
+    offset alone, so Saudi Arabia and UAE now read "GMT+3" and "GMT+4" instead of "AST · GMT+3" and "GST · GMT+4".
+  - Footer: "Footer links" (a line without | starts a column heading, then Label|URL lines; default = the current
+    Learn / About / Help columns), "WhatsApp number", "Instagram page", "Facebook page" (empty hides the link
+    everywhere: footer icons, home page FAQ link and the Contact us cards).
+  - Bad zone names and bad link lines are refused on save; a bad value stored by hand is skipped on the page.
+- The featured course card's topic chip shows the course's category name (was always "Sharia & Ethics").
+- 120-theme.php writes the defaults only when a setting was never set (new helper hk_default()), so deploys keep
+  staff changes; a second run prints 0 changes. Nothing caches the featured card or footer, so no cache purge is
+  needed after saving. embedclassroom stays env-driven (HIKMAH_EMBED_CLASSROOM) and is not on the page.
+- Footer labels are now plain text from the setting (multi-language tags work) instead of language strings; unused
+  strings removed. New PHPUnit test settings_test. theme_hikmah 2026120203.
+
 ## 2026-12-01 — Home page teachers managed in Moodle
 
 - The home and About page teacher arc now comes from the cohort "Featured teachers" (idnumber

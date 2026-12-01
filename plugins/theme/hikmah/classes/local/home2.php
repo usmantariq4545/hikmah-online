@@ -85,7 +85,7 @@ class home2 {
         $data['featured'] = featured::export();
         // Until the guide video is ready, its card leads back to the home page.
         $data['homeurl'] = (new moodle_url('/', ['redirect' => 0]))->out(false);
-        $data['whatsappurl'] = footer::WHATSAPP;
+        $data['whatsappurl'] = footer::whatsapp_url();
 
         $data['promises'] = self::with_icons(self::numbered('promise', 4), ['book', 'bulb', 'globe', 'award']);
         $data['steps'] = self::numbered('step', 4);
