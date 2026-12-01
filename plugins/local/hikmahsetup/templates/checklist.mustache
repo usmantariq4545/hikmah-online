@@ -1,0 +1,104 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_hikmahsetup/checklist
+
+    A course's setup checklist.
+
+    Context variables required for this template:
+    * items - array of items: key, done, optional, title, help, haslinks, links (url, label), publish (url, sesskey)
+    * progress - "4 of 7 done"
+    * done, total, percent - numbers for the progress bar
+    * allset - true when every item is done
+    * courseurl - link back to the course
+
+    Example context (json):
+    {
+        "items": [
+            {"key": "teacher", "done": true, "optional": false, "title": "Teacher added",
+             "help": "Enrol at least one teacher.", "links": []},
+            {"key": "certificate", "done": false, "optional": true, "title": "Certificate rules",
+             "help": "Add a course certificate.", "haslinks": true,
+             "links": [{"url": "#", "label": "Certificate rules"}]},
+            {"key": "visible", "done": false, "optional": false, "title": "Visible to learners",
+             "help": "Publish the course.", "links": [], "publish": {"url": "#", "sesskey": "abc"} }
+        ],
+        "progress": "1 of 3 done",
+        "done": 1,
+        "total": 3,
+        "percent": 33,
+        "allset": false,
+        "courseurl": "#"
+    }
+}}
+<div class="hk-setup">
+    <p class="hk-eyebrow">{{#str}} eyebrow, local_hikmahsetup {{/str}}</p>
+    <h2 class="hk-setup__title">{{#str}} checklist, local_hikmahsetup {{/str}}</h2>
+    <p class="hk-setup__lead">{{#str}} lead, local_hikmahsetup {{/str}}</p>
+
+    <div class="hk-setup__progress">
+        <span class="hk-setup__count">{{progress}}</span>
+        <div class="hk-setup__bar" role="progressbar" aria-valuemin="0" aria-valuemax="{{total}}"
+             aria-valuenow="{{done}}" aria-valuetext="{{progress}}">
+            <span style="width: {{percent}}%"></span>
+        </div>
+    </div>
+    {{#allset}}
+        <p class="hk-setup__allset">{{#str}} allset, local_hikmahsetup {{/str}}</p>
+    {{/allset}}
+
+    <ol class="hk-setup__list">
+        {{#items}}
+            <li class="hk-card hk-setup__item{{#done}} is-done{{/done}}" data-item="{{key}}">
+                <span class="hk-setup__mark" aria-hidden="true">{{#done}}{{#pix}} i/checked, core {{/pix}}{{/done}}</span>
+                <div class="hk-setup__body">
+                    <h3 class="hk-setup__name">
+                        {{title}}
+                        {{#done}}
+                            <span class="hk-chip hk-chip--success">{{#str}} done, local_hikmahsetup {{/str}}</span>
+                        {{/done}}
+                        {{^done}}
+                            {{#optional}}<span class="hk-chip">{{#str}} optional, local_hikmahsetup {{/str}}</span>{{/optional}}
+                            {{^optional}}
+                                <span class="hk-chip hk-chip--warning">{{#str}} notdone, local_hikmahsetup {{/str}}</span>
+                            {{/optional}}
+                        {{/done}}
+                    </h3>
+                    {{^done}}<p class="hk-setup__help">{{help}}</p>{{/done}}
+                    {{#haslinks}}
+                        <div class="hk-setup__actions">
+                            {{#links}}
+                                <a class="hk-btn hk-btn--sm hk-btn--ghost" href="{{url}}">{{label}}</a>
+                            {{/links}}
+                        </div>
+                    {{/haslinks}}
+                    {{#publish}}
+                        <form class="hk-setup__actions" method="post" action="{{url}}">
+                            <input type="hidden" name="action" value="publish">
+                            <input type="hidden" name="sesskey" value="{{sesskey}}">
+                            <button type="submit" class="hk-btn hk-btn--sm hk-btn--sun">
+                                {{#str}} publish, local_hikmahsetup {{/str}}
+                            </button>
+                        </form>
+                    {{/publish}}
+                </div>
+            </li>
+        {{/items}}
+    </ol>
+
+    <p><a class="hk-btn hk-btn--sm" href="{{courseurl}}">{{#str}} viewcourse, local_hikmahsetup {{/str}}</a></p>
+</div>

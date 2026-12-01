@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-01 — Guided course setup checklist
+
+- New plugin local_hikmahsetup: /local/hikmahsetup/index.php?id=<course> shows what a course still needs, worked
+  out live, with a button to the Moodle page for each: teacher added, price and enrolment (fee with cost and payment
+  account, or self/approval for a free course), live classes (visible BigBlueButton with times), short description
+  and catalog details (shortdesc, mode, language), certificate rules (optional), course image, and visible (a
+  Publish button: sesskey + moodle/course:visibility, course_change_visibility, clears a hikmahaccess schedule).
+  Progress "n of 7 done". For people with moodle/course:update; "Setup checklist" in the course's More menu.
+- After a course is made on the course form ("Save and display" or "Save and return"), its creator's first visit to
+  the course opens the checklist (core_course after_form_submission sets a one-shot user preference;
+  before_course_viewed, priority 500 so it runs before theme_hikmah's section landing, uses it up). Courses made by
+  scripts, web services, restores and generators never set it. Privacy API: user_preference_provider.
+- Wired into the Dockerfile, compose.dev.yml and the CI matrix. New PHPUnit tests checklist_test and landing_test.
+
 ## 2026-12-01 — Theme settings page (home page and footer)
 
 - New admin page Site administration > Appearance > Themes > Hikmah (theme_hikmah settings.php, Boost-style tabs):
