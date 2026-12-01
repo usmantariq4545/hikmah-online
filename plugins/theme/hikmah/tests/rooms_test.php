@@ -54,6 +54,12 @@ final class rooms_test extends \advanced_testcase {
         $this->assertSame($day1, $rooms[0]['start']);
         $this->assertSame($day2, $rooms[1]['start']);
 
+        // Visitors (not enrolled, cannot open the rooms) still see the timetable.
+        $this->setGuestUser();
+        $this->assertCount(2, featured::rooms(get_course($course->id)));
+        $this->setUser();
+        $this->assertCount(2, featured::rooms(get_course($course->id)));
+
         $page = course_detail::export(get_course($course->id));
         $this->assertTrue($page['hasschedule']);
         $this->assertSame('Mon 7 Dec 2026', $page['sessions'][0]['date']);

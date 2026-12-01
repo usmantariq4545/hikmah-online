@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-01 — Timetable shown to visitors
+
+- The course page Schedule tables (and the home page card's sessions and times) were empty for visitors and
+  students not yet enrolled: featured::rooms() kept only live classes the viewer could open (uservisible). It now
+  keeps every visible class. rooms_test checks it as guest and as nobody.
+
 ## 2026-12-01 — Course field: short description (hero and cards)
 
 - New course custom field "shortdesc" (060-courses.php, text, 250 chars): shown in the course page hero, on catalog
