@@ -44,7 +44,7 @@
             {{#faqs}}
                 <details class="hk-faq__item" data-hk-acc>
                     <summary>{{question}}<span class="hk-faq__icon" aria-hidden="true"></span></summary>
-                    <div class="hk-faq__answer" data-hk-acc-body><div><p>{{answer}}</p></div></div>
+                    <div class="hk-faq__answer" data-hk-acc-body><div><p>{{#lines}}{{line}}{{#br}}<br>{{/br}}{{/lines}}</p></div></div>
                 </details>
             {{/faqs}}
         </div>

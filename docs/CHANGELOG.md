@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-01 — Editable FAQ and home page topic links
+
+- Theme settings, new tab "FAQ": "Questions" (one block per question: "Q: question" then answer lines, blocks separated
+  by a blank line) and "Show on home page" (0 to 8, default 5). The FAQ page reads the list; the home page shows its
+  first N questions instead of the home2_faq strings. Defaults are today's eight questions, written by 120-theme.php
+  only when the setting was never saved. Empty or invalid input falls back to the faq_q/faq_a strings.
+- Theme settings, Home page tab: "Topic links" (Topic name|Category id or Topic name|URL, one per line). A topic
+  listed there links to the catalog filtered to that category or to the URL; other topics keep the full catalog.
+- Bad lines are refused on save with their line numbers. New PHPUnit tests faq_test and topic_links_test.
+- theme_hikmah version 2026120204. Runbook docs/runbooks/site-content.md explains where staff edit both.
+
 ## 2026-12-01 — Guided course setup checklist
 
 - New plugin local_hikmahsetup: /local/hikmahsetup/index.php?id=<course> shows what a course still needs, worked

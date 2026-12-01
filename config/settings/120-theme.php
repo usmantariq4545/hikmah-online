@@ -32,6 +32,9 @@ hk_default('footerlinks', \theme_hikmah\local\footer::DEFAULT_LINKS, 'theme_hikm
 hk_default('whatsapp', \theme_hikmah\local\footer::DEFAULT_WHATSAPP_NUMBER, 'theme_hikmah');
 hk_default('instagram', \theme_hikmah\local\footer::INSTAGRAM, 'theme_hikmah');
 hk_default('facebook', \theme_hikmah\local\footer::FACEBOOK, 'theme_hikmah');
+hk_default('topiclinks', '', 'theme_hikmah');
+hk_default('faqquestions', \theme_hikmah\local\faq::default_text(), 'theme_hikmah');
+hk_default('faqhomecount', \theme_hikmah\local\faq::HOME_COUNT, 'theme_hikmah');
 
 // Dashboard: the Hikmah summary already has "Continue learning" and "Coming up", so drop core
 // blocks that repeat them (default page and every user's copy): Course overview (stays on My

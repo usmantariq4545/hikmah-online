@@ -15,10 +15,10 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Theme settings: Site administration > Appearance > Themes > Hikmah, tabs "Home page" and "Footer".
+ * Theme settings: Site administration > Appearance > Themes > Hikmah, tabs "Home page", "FAQ" and "Footer".
  *
  * The same defaults are written by config/settings/120-theme.php on a fresh server. Nothing caches the
- * featured course or the footer, so a saved change shows on the next page load without purging caches.
+ * featured course, the FAQ or the footer, so a saved change shows on the next page load without purging caches.
  *
  * @package    theme_hikmah
  * @copyright  2026 Hikmah Institute
@@ -28,8 +28,10 @@
 defined('MOODLE_INTERNAL') || die();
 
 use theme_hikmah\admin\setting_lines;
+use theme_hikmah\local\faq;
 use theme_hikmah\local\featured;
 use theme_hikmah\local\footer;
+use theme_hikmah\local\home2;
 
 if ($ADMIN->fulltree) {
     $settings = new theme_boost_admin_settingspage_tabs('themesettinghikmah', get_string('configtitle', 'theme_hikmah'));
@@ -49,6 +51,32 @@ if ($ADMIN->fulltree) {
         featured::DEFAULT_ZONES,
         [featured::class, 'parse_zones'],
         'settings_classzones_error'
+    ));
+    $page->add(new setting_lines(
+        'theme_hikmah/topiclinks',
+        get_string('settings_topiclinks', 'theme_hikmah'),
+        get_string('settings_topiclinks_desc', 'theme_hikmah'),
+        '',
+        [home2::class, 'parse_topic_links'],
+        'settings_topiclinks_error'
+    ));
+    $settings->add($page);
+
+    $page = new admin_settingpage('theme_hikmah_faq', get_string('settings_faq', 'theme_hikmah'));
+    $page->add(new setting_lines(
+        'theme_hikmah/faqquestions',
+        get_string('settings_faqquestions', 'theme_hikmah'),
+        get_string('settings_faqquestions_desc', 'theme_hikmah'),
+        faq::default_text(),
+        [faq::class, 'parse'],
+        'settings_faqquestions_error'
+    ));
+    $page->add(new admin_setting_configselect(
+        'theme_hikmah/faqhomecount',
+        get_string('settings_faqhomecount', 'theme_hikmah'),
+        get_string('settings_faqhomecount_desc', 'theme_hikmah'),
+        (string) faq::HOME_COUNT,
+        array_combine(array_map('strval', range(0, 8)), array_map('strval', range(0, 8)))
     ));
     $settings->add($page);
 
