@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-02 — Theme: keyboard access to the phone menu drawer
+
+- theme_hikmah: opening the phone menu (side-panel button) by keyboard left focus on the button, so Tab went to the
+  page behind and core closed the drawer. On the first open the drawer is still invisible when core calls
+  `focus()` on its close button (300 ms), so the call is lost. `motion.js` now retries the move into the drawer,
+  keeps Tab/Shift+Tab inside an open drawer below 768 px, closes it on Escape (core returns focus to the button)
+  and keeps the button's `aria-expanded` in step. Verified the cause on the live site; the fix is not yet tested
+  in a browser.
+
 ## 2026-12-02 — Theme: phone fixes for preference pages and the menu button
 
 - theme_hikmah: the notification and message preference tables scroll inside their panel (`#region-main`) so the
