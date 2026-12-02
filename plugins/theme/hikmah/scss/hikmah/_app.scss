@@ -2065,6 +2065,16 @@ body:not(.notloggedin) :is(.primary-navigation, .drawer-primary) a[href$="/theme
         display: none !important; // Bootstrap's d-flex on it is !important too.
     }
 }
+// Core adds its own "Preferences" heading in the main region, right under the banner's title.
+#page-user-preferences #region-main [role="main"] > h2:not(.hk-dash__title) {
+    display: none;
+}
+// Message and notification preference tables are wider than a phone: scroll inside the panel, not the page.
+#page-message-notificationpreferences #region-main,
+#page-message-edit #region-main {
+    max-width: 100%;
+    overflow-x: auto;
+}
 // Content under the banner: the same white rounded panels as the dashboard.
 #page-user-profile .card,
 #page-user-profile .profile_tree section,
