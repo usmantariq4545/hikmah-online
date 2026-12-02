@@ -9,6 +9,11 @@
 - The phone menu button now has `aria-controls` and an initial `aria-expanded="false"`. Focus moving into the
   drawer, Tab cycling and Escape are core Boost `theme_boost/drawer` behaviour, which the theme does not change.
 
+## 2026-12-02 — Payments: stale resubmit request no longer errors
+
+- paygw_hikmahtransfer: when the enrol instance of an old rejected/resubmit/draft request was deleted, the status
+  page and list show "This course payment is no longer available" with no Resubmit button, and `pay.php` redirects
+  to My payments with a notice instead of a missing-record error (`request::item_exists()`).
 ## 2026-12-02 — Sign-up focus, forced profile setup and Message preferences
 
 - Sign-up (`local_hikmahaccess` signup.js): after a failed submit focus goes to the first invalid field on the page

@@ -184,6 +184,7 @@ $string['setting_reviewerdigest_desc'] = 'Send reviewers one summary a day inste
 $string['state_approved_text'] = 'Your payment has been verified and your place is confirmed.';
 $string['state_approved_title'] = 'Payment approved';
 $string['state_draft_title'] = 'Receipt not submitted yet';
+$string['state_gone_title'] = 'This course payment is no longer available';
 $string['state_pending_text'] = 'Our finance team is checking your transfer. You will get an email as soon as it is verified, and the course will open for you.';
 $string['state_pending_title'] = 'Receipt received';
 $string['state_rejected_title'] = 'Payment not approved';

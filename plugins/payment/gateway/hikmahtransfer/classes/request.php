@@ -242,6 +242,22 @@ class request {
     }
 
     /**
+     * Whether the thing this request pays for still exists (an enrol instance can be deleted later).
+     *
+     * @param string $component
+     * @param string $paymentarea
+     * @param int $itemid
+     * @return bool
+     */
+    public static function item_exists(string $component, string $paymentarea, int $itemid): bool {
+        global $DB;
+        if (strpos($component, 'enrol_') === 0) {
+            return $DB->record_exists('enrol', ['id' => $itemid]);
+        }
+        return true;
+    }
+
+    /**
      * Whether the learner already has active access to the course this item enrols into, by any
      * enrollment method. Paying again would give them a second enrollment in the same course.
      *

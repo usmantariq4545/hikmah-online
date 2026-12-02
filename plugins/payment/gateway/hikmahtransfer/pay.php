@@ -50,6 +50,16 @@ $PAGE->set_title(get_string('paytitle', 'paygw_hikmahtransfer'));
 $PAGE->set_heading(get_string('paytitle', 'paygw_hikmahtransfer'));
 $PAGE->add_body_class('hk-paypage');
 
+// The course payment item may have been deleted since an earlier request: fail with a notice, not an error.
+if (!request::item_exists($component, $paymentarea, $itemid)) {
+    redirect(
+        new moodle_url('/payment/gateway/hikmahtransfer/status.php'),
+        get_string('state_gone_title', 'paygw_hikmahtransfer'),
+        null,
+        \core\output\notification::NOTIFY_ERROR
+    );
+}
+
 // Throws when the gateway is not enabled for the payment account of this item.
 $config = payment_helper::get_gateway_configuration($component, $paymentarea, $itemid, request::GATEWAY);
 $methods = gateway::enabled_methods($config);
