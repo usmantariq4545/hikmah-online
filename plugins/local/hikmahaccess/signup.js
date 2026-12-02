@@ -22,6 +22,13 @@
                 }
             }, 50);
         });
+        // Errors rendered by the server (page reloaded): same rule, after Moodle's own focus code has run.
+        setTimeout(function() {
+            var first = form.querySelector('[aria-invalid="true"], .is-invalid');
+            if (first && first !== document.activeElement) {
+                first.focus();
+            }
+        }, 50);
     }
     if (!box || !pw) {
         return;
