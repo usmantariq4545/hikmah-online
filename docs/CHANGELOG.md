@@ -5,6 +5,15 @@
 - paygw_hikmahtransfer: when the enrol instance of an old rejected/resubmit/draft request was deleted, the status
   page and list show "This course payment is no longer available" with no Resubmit button, and `pay.php` redirects
   to My payments with a notice instead of a missing-record error (`request::item_exists()`).
+## 2026-12-02 — Sign-up focus, forced profile setup and Message preferences
+
+- Sign-up (`local_hikmahaccess` signup.js): after a failed submit focus goes to the first invalid field on the page
+  (First name), not Password.
+- "Complete your details" (theme_hikmah, version bump): the banner now says setup is required before using the
+  site, and Cancel is hidden while required profile questions are open (it only reloaded the form).
+- Preferences: "Message preferences" is removed while site messaging is off (`messaging` = 0 in 010-site.php), in
+  `local_hikmahaccess\preferences::trim()`; before it opened an empty page.
+- Not run: PHPUnit/browser (no PHP locally).
 
 ## 2026-12-01 — Payment receipts: store exactly the checked file, serve only images and PDFs
 
