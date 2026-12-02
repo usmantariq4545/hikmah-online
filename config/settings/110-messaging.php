@@ -37,6 +37,29 @@ foreach ($defaults as $name => $value) {
     hk_set($name, $value, 'message');
 }
 
+// Learners' notification preferences list every provider on the site. Providers that only admins or technical
+// staff ever receive are set to "disallowed" for every output, which removes them from the preferences page.
+// Components are matched whole; some "moodle" ones are listed by name. Anything not installed is skipped. Learner
+// and Hikmah providers (enrolment, grading, certificates, attendance, BBB, forums, quizzes, payments, security
+// notices, data request results) are not in this list.
+$hiddencomponents = ['tool_messageinbound', 'tool_monitor', 'tool_analytics', 'core_reportbuilder', 'core_analytics'];
+$hiddenproviders = [
+    'moodle' => ['asyncbackupnotification', 'backup', 'errors', 'availableupdate', 'installation', 'notices',
+        'siteblock', 'registration', 'infected', 'courserequested', 'insights', 'badgecreatornotice'],
+    'tool_dataprivacy' => ['contactdataprotectionofficer', 'datarequestcreated'],
+];
+$processors = $DB->get_fieldset_select('message_processors', 'name', '1 = 1');
+foreach ($DB->get_records('message_providers') as $provider) {
+    $hide = in_array($provider->component, $hiddencomponents, true)
+        || in_array($provider->name, $hiddenproviders[$provider->component] ?? [], true);
+    if (!$hide) {
+        continue;
+    }
+    foreach ($processors as $processor) {
+        hk_set("{$processor}_provider_{$provider->component}_{$provider->name}_permitted", 'disallowed', 'message');
+    }
+}
+
 if (empty($CFG->smtphosts) && empty($CFG->noemailever)) {
     cli_writeln('  note: SMTP_HOST is not set; Moodle will try the local PHP mailer, which does not exist in this image');
 }
