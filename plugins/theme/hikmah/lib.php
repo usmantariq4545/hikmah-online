@@ -77,6 +77,10 @@ function theme_hikmah_page_init(moodle_page $page): void {
     if (isset(\theme_hikmah\local\pagehero::PAGES[$page->pagetype]) && $page->pagetype !== 'course-edit') {
         $page->set_primary_active_tab('myhome');
     }
+    // Required profile questions still open: Cancel only reloads the form, so the theme hides it.
+    if ($page->pagetype === 'user-edit' && isloggedin() && !isguestuser() && user_not_fully_set_up($GLOBALS['USER'], true)) {
+        $page->add_body_class('hk-forcedprofile');
+    }
     // Date of birth starts empty until the person gives it (Moodle would show today's date).
     if (in_array($page->pagetype, ['user-edit', 'user-editadvanced'], true) && isloggedin()) {
         global $DB, $USER;

@@ -2201,6 +2201,10 @@ body:not(.notloggedin) :is(.primary-navigation, .drawer-primary) a[href$="/theme
     #sticky-footer {
         order: 4;
     }
+    // Setup is compulsory here (body class from theme_hikmah_page_init): Cancel would just reload the form.
+    &.hk-forcedprofile #id_cancel {
+        display: none;
+    }
     .fitem {
         flex-direction: column;
         margin: 0 0 1.15rem;
