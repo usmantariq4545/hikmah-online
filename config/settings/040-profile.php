@@ -95,4 +95,22 @@ foreach ($fields as $shortname => [$name, $datatype, $required, $signup, $extra]
 hk_set('defaultcity', '');
 hk_set('showuseridentity', 'email');
 
+// Email display: the privacy policy says other learners cannot see your profile, so new accounts start with the
+// email hidden (0 = hidden from everyone but staff who may view user identity).
+hk_set('defaultpreference_maildisplay', 0);
+// One-off for accounts made before this: hide the email of learners still on Moodle's old default (2 = course
+// participants). Staff (site admins and anyone with a teacher, manager or course creator role) and people who chose
+// "allow everyone" themselves are left alone. Runs once, so a learner who later picks 2 on purpose keeps it.
+if (!get_config('core', 'hk_maildisplay_migrated')) {
+    $staffids = "SELECT ra.userid FROM {role_assignments} ra JOIN {role} r ON r.id = ra.roleid
+                  WHERE r.archetype IN ('editingteacher', 'teacher', 'manager', 'coursecreator')";
+    $adminids = array_filter(array_map('intval', explode(',', (string) $CFG->siteadmins)));
+    [$notadmin, $adminparams] = $DB->get_in_or_equal($adminids ?: [0], SQL_PARAMS_NAMED, 'adm', false);
+    $where = "deleted = 0 AND maildisplay = 2 AND id $notadmin AND id NOT IN ($staffids)";
+    $count = $DB->count_records_select('user', $where, $adminparams);
+    $DB->execute("UPDATE {user} SET maildisplay = 0 WHERE $where", $adminparams);
+    set_config('hk_maildisplay_migrated', 1);
+    hk_changed("email hidden for $count existing learner(s)");
+}
+
 hk_done(__FILE__);
