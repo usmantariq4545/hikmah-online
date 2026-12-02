@@ -414,4 +414,14 @@ final class request_test extends \advanced_testcase {
         $this->assertEquals(request::STATUS_PENDING, request::get($request->id)->status);
         $this->assertFalse($DB->record_exists('user_enrolments', ['enrolid' => $this->instanceid, 'userid' => $this->learner->id]));
     }
+
+    /**
+     * A request whose enrol instance was deleted is detected, so Resubmit is not offered.
+     */
+    public function test_item_exists_false_after_instance_deleted(): void {
+        global $DB;
+        $this->assertTrue(request::item_exists('enrol_fee', 'fee', (int) $this->instanceid));
+        $DB->delete_records('enrol', ['id' => $this->instanceid]);
+        $this->assertFalse(request::item_exists('enrol_fee', 'fee', (int) $this->instanceid));
+    }
 }
