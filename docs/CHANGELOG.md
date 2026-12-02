@@ -9,6 +9,15 @@
 - The phone menu button now has `aria-controls` and an initial `aria-expanded="false"`. Focus moving into the
   drawer, Tab cycling and Escape are core Boost `theme_boost/drawer` behaviour, which the theme does not change.
 
+## 2026-12-02 — Shorter notification list and hidden emails for learners
+
+- 110-messaging.php: technical providers nobody here needs (inbound message, event monitoring, analytics and
+  insights, badge creator, registration, site block) are set to "disallowed" for every output, so learners'
+  notification preferences show a shorter list. Providers admins, data protection staff and teachers need (errors,
+  updates, backup, privacy requests, scheduled reports and similar) stay on; if an earlier run disabled them,
+  the script resets them to Moodle's default.
+- 040-profile.php: new accounts start with the email hidden (`defaultpreference_maildisplay` = 0), and a one-off
+  hides it for existing learners on the old default (2). Staff and "allow everyone" choices are left alone.
 ## 2026-12-02 — Payments: stale resubmit request no longer errors
 
 - paygw_hikmahtransfer: when the enrol instance of an old rejected/resubmit/draft request was deleted, the status

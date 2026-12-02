@@ -37,6 +37,37 @@ foreach ($defaults as $name => $value) {
     hk_set($name, $value, 'message');
 }
 
+// Learners' notification preferences list every provider on the site. Providers that only admins or technical
+// staff ever receive are set to "disallowed" for every output, which removes them from the preferences page.
+// Components are matched whole; some "moodle" ones are listed by name. Anything not installed is skipped. Learner
+// and Hikmah providers (enrolment, grading, certificates, attendance, BBB, forums, quizzes, payments, security
+// notices, data request results) are not in this list.
+// The setting is site-wide, so providers that admins, data protection staff or teachers need are not listed.
+$hiddencomponents = ['tool_messageinbound', 'tool_monitor', 'tool_analytics', 'core_analytics'];
+$hiddenproviders = ['moodle' => ['insights', 'badgecreatornotice', 'registration', 'siteblock']];
+// Disabled by an earlier version of this script: put back to Moodle's default.
+$released = [
+    'moodle' => ['asyncbackupnotification', 'backup', 'errors', 'availableupdate', 'installation', 'notices',
+        'infected', 'courserequested'],
+    'tool_dataprivacy' => ['contactdataprotectionofficer', 'datarequestcreated'],
+    'core_reportbuilder' => ['schedules'],
+];
+$processors = $DB->get_fieldset_select('message_processors', 'name', '1 = 1');
+foreach ($DB->get_records('message_providers') as $provider) {
+    $hide = in_array($provider->component, $hiddencomponents, true)
+        || in_array($provider->name, $hiddenproviders[$provider->component] ?? [], true);
+    $release = in_array($provider->name, $released[$provider->component] ?? [], true);
+    foreach ($processors as $processor) {
+        $name = "{$processor}_provider_{$provider->component}_{$provider->name}_permitted";
+        if ($hide) {
+            hk_set($name, 'disallowed', 'message');
+        } else if ($release && get_config('message', $name) === 'disallowed') {
+            unset_config($name, 'message');
+            hk_changed("message | $name reset to default");
+        }
+    }
+}
+
 if (empty($CFG->smtphosts) && empty($CFG->noemailever)) {
     cli_writeln('  note: SMTP_HOST is not set; Moodle will try the local PHP mailer, which does not exist in this image');
 }
