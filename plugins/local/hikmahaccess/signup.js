@@ -10,6 +10,26 @@
     if (idp && buttons) {
         buttons.parentNode.insertBefore(idp, buttons.nextSibling);
     }
+    // The form's checks run in the order the fields were first declared (password before the names); after
+    // they have run, put focus on the first invalid field as it appears on the page.
+    var form = pw ? pw.form : null;
+    if (form) {
+        form.addEventListener('submit', function() {
+            setTimeout(function() {
+                var first = form.querySelector('[aria-invalid="true"], .is-invalid');
+                if (first && first !== document.activeElement) {
+                    first.focus();
+                }
+            }, 50);
+        });
+        // Errors rendered by the server (page reloaded): same rule, after Moodle's own focus code has run.
+        setTimeout(function() {
+            var first = form.querySelector('[aria-invalid="true"], .is-invalid');
+            if (first && first !== document.activeElement) {
+                first.focus();
+            }
+        }, 50);
+    }
     if (!box || !pw) {
         return;
     }
