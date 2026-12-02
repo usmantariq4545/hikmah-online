@@ -28,19 +28,26 @@ use navigation_node;
 class preferences {
     /**
      * Remove "Preferred language" (English-only site), "Editor preferences" (one editor) and, for
-     * people who cannot use the content bank anywhere, "Content bank preferences".
+     * people who cannot use the content bank anywhere, "Content bank preferences". "Message preferences" goes
+     * too while messaging is switched off.
      *
      * @param navigation_node $account the "useraccount" node
      * @param int $userid the viewing user
      */
     public static function trim(navigation_node $account, int $userid): void {
+        global $CFG;
         $hide = ['preferredlanguage'];
         if (!get_user_capability_course('moodle/contentbank:access', $userid, true, '', '', 1)) {
             $hide[] = 'contentbankpreferences';
         }
+        // Messaging between users is off site-wide (010-site.php): "Message preferences" would be an empty page.
+        $nomessaging = empty($CFG->messaging);
         foreach ($account->children as $child) {
             $url = $child->action instanceof \core\url ? $child->action->get_path() : '';
-            if (in_array($child->key, $hide, true) || str_ends_with($url, '/user/editor.php')) {
+            if (
+                in_array($child->key, $hide, true) || str_ends_with($url, '/user/editor.php')
+                    || ($nomessaging && str_ends_with($url, '/message/edit.php'))
+            ) {
                 $child->remove();
             }
         }

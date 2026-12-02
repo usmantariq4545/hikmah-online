@@ -9,6 +9,15 @@
   the script resets them to Moodle's default.
 - 040-profile.php: new accounts start with the email hidden (`defaultpreference_maildisplay` = 0), and a one-off
   hides it for existing learners on the old default (2). Staff and "allow everyone" choices are left alone.
+## 2026-12-02 — Sign-up focus, forced profile setup and Message preferences
+
+- Sign-up (`local_hikmahaccess` signup.js): after a failed submit focus goes to the first invalid field on the page
+  (First name), not Password.
+- "Complete your details" (theme_hikmah, version bump): the banner now says setup is required before using the
+  site, and Cancel is hidden while required profile questions are open (it only reloaded the form).
+- Preferences: "Message preferences" is removed while site messaging is off (`messaging` = 0 in 010-site.php), in
+  `local_hikmahaccess\preferences::trim()`; before it opened an empty page.
+- Not run: PHPUnit/browser (no PHP locally).
 
 ## 2026-12-01 — Payment receipts: store exactly the checked file, serve only images and PDFs
 
