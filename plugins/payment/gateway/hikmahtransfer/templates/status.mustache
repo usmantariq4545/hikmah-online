@@ -60,6 +60,9 @@
             {{#remarks}}<p class="hk-statuscard__remarks">{{remarks}}</p>{{/remarks}}
             <a class="hk-btn hk-btn--sun" href="{{payurl}}">{{#str}}resubmitnow, paygw_hikmahtransfer{{/str}} <span class="hk-btn__arrow" aria-hidden="true">→</span></a>
         {{/isresubmit}}
+        {{#isgone}}
+            <h2>{{#str}}state_gone_title, paygw_hikmahtransfer{{/str}}</h2>
+        {{/isgone}}
         {{#isdraft}}
             <h2>{{#str}}state_draft_title, paygw_hikmahtransfer{{/str}}</h2>
             <a class="hk-btn hk-btn--sun" href="{{payurl}}">{{#str}}submitreceipt, paygw_hikmahtransfer{{/str}}</a>

@@ -9,6 +9,11 @@
   the script resets them to Moodle's default.
 - 040-profile.php: new accounts start with the email hidden (`defaultpreference_maildisplay` = 0), and a one-off
   hides it for existing learners on the old default (2). Staff and "allow everyone" choices are left alone.
+## 2026-12-02 — Payments: stale resubmit request no longer errors
+
+- paygw_hikmahtransfer: when the enrol instance of an old rejected/resubmit/draft request was deleted, the status
+  page and list show "This course payment is no longer available" with no Resubmit button, and `pay.php` redirects
+  to My payments with a notice instead of a missing-record error (`request::item_exists()`).
 ## 2026-12-02 — Sign-up focus, forced profile setup and Message preferences
 
 - Sign-up (`local_hikmahaccess` signup.js): after a failed submit focus goes to the first invalid field on the page

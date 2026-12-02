@@ -53,12 +53,14 @@ if (!$id) {
         'id DESC'
     );
     foreach ($records as $record) {
+        $gone = in_array($record->status, [request::STATUS_RESUBMIT, request::STATUS_REJECTED], true)
+            && !request::item_exists($record->component, $record->paymentarea, (int) $record->itemid);
         $rows[] = [
             'item' => request::describe($record),
             'reference' => $record->reference,
             'amount' => payment_helper::get_cost_as_string((float) $record->amount, $record->currency),
             'submitted' => $record->timesubmitted ? userdate($record->timesubmitted, $dateformat) : '',
-            'status' => request::status_display($record->status),
+            'status' => $gone ? get_string('state_gone_title', 'paygw_hikmahtransfer') : request::status_display($record->status),
             'url' => (new moodle_url('/payment/gateway/hikmahtransfer/status.php', ['id' => $record->id]))->out(false),
         ];
     }
@@ -104,6 +106,8 @@ try {
 }
 
 $status = $request->status;
+$gone = in_array($status, [request::STATUS_RESUBMIT, request::STATUS_REJECTED, request::STATUS_DRAFT], true)
+    && !request::item_exists($request->component, $request->paymentarea, (int) $request->itemid);
 $context = [
     'item' => request::describe($request),
     'reference' => $request->reference,
@@ -112,11 +116,12 @@ $context = [
     'txnid' => (string) $request->txnid,
     'submitted' => $request->timesubmitted ? userdate($request->timesubmitted, $dateformat) : '',
     'status' => request::status_display($status),
+    'isgone' => $gone,
     'ispending' => $status === request::STATUS_PENDING,
     'isapproved' => $status === request::STATUS_APPROVED,
-    'isrejected' => $status === request::STATUS_REJECTED,
-    'isresubmit' => $status === request::STATUS_RESUBMIT,
-    'isdraft' => $status === request::STATUS_DRAFT,
+    'isrejected' => !$gone && $status === request::STATUS_REJECTED,
+    'isresubmit' => !$gone && $status === request::STATUS_RESUBMIT,
+    'isdraft' => !$gone && $status === request::STATUS_DRAFT,
     'remarks' => in_array($status, [request::STATUS_REJECTED, request::STATUS_RESUBMIT], true)
         ? request::latest_remarks((int) $request->id) : '',
     'history' => $history,
