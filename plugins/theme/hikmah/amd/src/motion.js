@@ -329,6 +329,78 @@ const setupCopy = () => {
 };
 
 /**
+ * Keyboard access for the phone menu drawer (and the other side drawers). Core Boost moves focus to the close
+ * button 300 ms after opening, but on the first open the drawer is still invisible then, so focus() does nothing
+ * and keyboard users stay on the opener; core also dismisses a small-screen drawer as soon as focus leaves it.
+ * This retries the focus move, keeps Tab inside the open drawer, closes it on Escape and keeps the openers'
+ * aria-expanded in step.
+ */
+const setupDrawers = () => {
+    const small = () => window.innerWidth < 768;
+    const openers = (drawer) => document.querySelectorAll(
+        `[data-toggler="drawers"][data-action="toggle"][data-target="${drawer.id}"]`);
+    const closer = (drawer) => drawer.querySelector('[data-toggler="drawers"][data-action="closedrawer"]');
+    const focusable = (drawer) => Array.from(drawer.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    )).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
+    const sync = (drawer, open) => openers(drawer).forEach(
+        (el) => el.setAttribute('aria-expanded', open ? 'true' : 'false'));
+
+    document.addEventListener('theme_boost/drawers:shown', (e) => {
+        const drawer = e.target;
+        sync(drawer, true);
+        let tries = 0;
+        const move = () => {
+            if (!drawer.classList.contains('show') || drawer.contains(document.activeElement) || ++tries > 20) {
+                return;
+            }
+            const first = closer(drawer);
+            if (first) {
+                first.focus();
+            }
+            setTimeout(move, 50);
+        };
+        move();
+    });
+    document.addEventListener('theme_boost/drawers:hidden', (e) => sync(e.target, false));
+
+    document.addEventListener('keydown', (e) => {
+        if (!small() || e.defaultPrevented || (e.key !== 'Tab' && e.key !== 'Escape')) {
+            return;
+        }
+        const drawer = Array.from(document.querySelectorAll('[data-region="fixed-drawer"].show')).find(
+            (d) => d.contains(document.activeElement) || Array.from(openers(d)).includes(document.activeElement));
+        if (!drawer) {
+            return;
+        }
+        if (e.key === 'Escape') {
+            const close = closer(drawer);
+            if (close) {
+                e.preventDefault();
+                close.click();
+            }
+            return;
+        }
+        const items = focusable(drawer);
+        if (!items.length) {
+            return;
+        }
+        const active = document.activeElement;
+        const inside = drawer.contains(active);
+        if (!inside && !e.shiftKey) {
+            e.preventDefault();
+            items[0].focus();
+        } else if (inside && !e.shiftKey && active === items[items.length - 1]) {
+            e.preventDefault();
+            items[0].focus();
+        } else if (inside && e.shiftKey && active === items[0]) {
+            e.preventDefault();
+            items[items.length - 1].focus();
+        }
+    });
+};
+
+/**
  * Start everything once.
  */
 export const init = () => {
@@ -341,6 +413,7 @@ export const init = () => {
     setupCounters();
     setupAccordions();
     setupNavbar();
+    setupDrawers();
     setupHero();
     setupCatalog();
     setupCopy();
