@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-02 — Theme: phone fixes for preference pages and the menu button
+
+- theme_hikmah: the notification and message preference tables scroll inside their panel (`#region-main`) so the
+  page itself no longer scrolls sideways at 390 px.
+- The top "Preferences" heading Moodle adds under the banner on `/user/preferences.php` is hidden (the banner
+  already carries the title). Selector is unverified against a running page.
+- The phone menu button now has `aria-controls` and an initial `aria-expanded="false"`. Focus moving into the
+  drawer, Tab cycling and Escape are core Boost `theme_boost/drawer` behaviour, which the theme does not change.
+
 ## 2026-12-02 — Shorter notification list and hidden emails for learners
 
 - 110-messaging.php: technical providers nobody here needs (inbound message, event monitoring, analytics and
