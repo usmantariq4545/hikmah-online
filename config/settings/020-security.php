@@ -45,10 +45,11 @@ hk_set('clamfailureonupload', 'actlikevirus', 'antivirus_clamav');
 hk_set('tries', 2, 'antivirus_clamav');
 
 // Two-step sign-in (owner, 2026-11-21 security review) for site administrators and the site-wide staff
-// roles: a code from an authenticator app. Everyone else passes through the "role" factor (it gives full
+// roles: a code sent by email (the default, owner 2026-12-02), or a code from an authenticator app ("Try another
+// way to verify" on the code page). Everyone else passes through the "role" factor (it gives full
 // points to users without those roles). Staff get 7 days' grace and are asked to set it up at sign-in.
 // Lost phone: an administrator resets that person's factor (admin/tool/mfa/reset_factor.php). The administrator
-// locked out: on the server, php admin/cli/cfg.php --component=tool_mfa --name=enabled --set=0, then sign in.
+// locked out: sign in with the emailed code. Last resort, on the server: php admin/cli/cfg.php --component=tool_mfa --name=enabled --set=0, then sign in.
 global $DB;
 $staffroles = ['admin'];
 foreach (['manager', 'financereviewer', 'support'] as $shortname) {
@@ -65,8 +66,9 @@ hk_set('enabled', 1, 'factor_grace');
 hk_set('weight', 100, 'factor_grace');
 hk_set('graceperiod', 7 * DAYSECS, 'factor_grace');
 hk_set('forcesetup', 1, 'factor_grace');
-hk_set('enabled', 0, 'factor_email'); // Needs outgoing email, which is not set up yet.
-hk_set('factor_order', 'totp,grace,role', 'tool_mfa');
+hk_set('enabled', 1, 'factor_email');
+hk_set('weight', 100, 'factor_email');
+hk_set('factor_order', 'email,totp,grace,role', 'tool_mfa');
 hk_set('enabled', 1, 'tool_mfa');
 
 // Alerts: the main administrator is told about repeated failed sign-ins (10 from one address or account),

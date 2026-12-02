@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-02 — Two-step sign-in: emailed code by default, authenticator app as the alternative
+
+- 020-security.php: `factor_email` on (weight 100) and `factor_order` = `email,totp,grace,role`. Staff now get a
+  sign-in code by email first; "Try another way to verify" offers the authenticator app. Learners are unchanged
+  (role factor). A lost authenticator no longer locks an administrator out. Trade-off: mailbox + password is
+  enough to sign in, so staff mailboxes need their own 2FA.
+
 ## 2026-12-02 — Theme: keyboard access to the phone menu drawer
 
 - theme_hikmah: opening the phone menu (side-panel button) by keyboard left focus on the button, so Tab went to the
