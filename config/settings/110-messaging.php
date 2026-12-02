@@ -42,21 +42,29 @@ foreach ($defaults as $name => $value) {
 // Components are matched whole; some "moodle" ones are listed by name. Anything not installed is skipped. Learner
 // and Hikmah providers (enrolment, grading, certificates, attendance, BBB, forums, quizzes, payments, security
 // notices, data request results) are not in this list.
-$hiddencomponents = ['tool_messageinbound', 'tool_monitor', 'tool_analytics', 'core_reportbuilder', 'core_analytics'];
-$hiddenproviders = [
+// The setting is site-wide, so providers that admins, data protection staff or teachers need are not listed.
+$hiddencomponents = ['tool_messageinbound', 'tool_monitor', 'tool_analytics', 'core_analytics'];
+$hiddenproviders = ['moodle' => ['insights', 'badgecreatornotice', 'registration', 'siteblock']];
+// Disabled by an earlier version of this script: put back to Moodle's default.
+$released = [
     'moodle' => ['asyncbackupnotification', 'backup', 'errors', 'availableupdate', 'installation', 'notices',
-        'siteblock', 'registration', 'infected', 'courserequested', 'insights', 'badgecreatornotice'],
+        'infected', 'courserequested'],
     'tool_dataprivacy' => ['contactdataprotectionofficer', 'datarequestcreated'],
+    'core_reportbuilder' => ['schedules'],
 ];
 $processors = $DB->get_fieldset_select('message_processors', 'name', '1 = 1');
 foreach ($DB->get_records('message_providers') as $provider) {
     $hide = in_array($provider->component, $hiddencomponents, true)
         || in_array($provider->name, $hiddenproviders[$provider->component] ?? [], true);
-    if (!$hide) {
-        continue;
-    }
+    $release = in_array($provider->name, $released[$provider->component] ?? [], true);
     foreach ($processors as $processor) {
-        hk_set("{$processor}_provider_{$provider->component}_{$provider->name}_permitted", 'disallowed', 'message');
+        $name = "{$processor}_provider_{$provider->component}_{$provider->name}_permitted";
+        if ($hide) {
+            hk_set($name, 'disallowed', 'message');
+        } else if ($release && get_config('message', $name) === 'disallowed') {
+            unset_config($name, 'message');
+            hk_changed("message | $name reset to default");
+        }
     }
 }
 
