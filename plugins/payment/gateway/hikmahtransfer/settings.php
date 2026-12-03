@@ -53,7 +53,7 @@ if ($ADMIN->fulltree) {
         'paygw_hikmahtransfer/reviewerdigest',
         get_string('setting_reviewerdigest', 'paygw_hikmahtransfer'),
         get_string('setting_reviewerdigest_desc', 'paygw_hikmahtransfer'),
-        0
+        1
     ));
 
     \core_payment\helper::add_common_gateway_settings($settings, 'paygw_hikmahtransfer');

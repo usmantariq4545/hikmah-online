@@ -41,6 +41,8 @@ class request {
     public const GATEWAY = 'hikmahtransfer';
     /** @var string File area for receipts (system context, itemid = request id). */
     public const FILEAREA = 'receipt';
+    /** @var int At most this many receipts per learner in 24 hours, so one account cannot flood the review queue. */
+    public const DAILY_SUBMISSIONS = 5;
 
     /** @var string Created, nothing submitted yet. */
     public const STATUS_DRAFT = 'draft';
@@ -173,11 +175,10 @@ class request {
         global $DB;
 
         if ($existing = self::open_for_user($component, $paymentarea, $itemid, $userid)) {
-            return $existing;
+            return self::reprice($existing);
         }
 
-        $payable = payment_helper::get_payable($component, $paymentarea, $itemid);
-        $surcharge = payment_helper::get_gateway_surcharge(self::GATEWAY);
+        $price = self::current_price($component, $paymentarea, $itemid);
         $courseid = self::resolve_courseid($component, $paymentarea, $itemid);
         $now = time();
 
@@ -187,9 +188,9 @@ class request {
         $record->itemid = $itemid;
         $record->userid = $userid;
         $record->courseid = $courseid;
-        $record->accountid = $payable->get_account_id();
-        $record->amount = payment_helper::get_rounded_cost($payable->get_amount(), $payable->get_currency(), $surcharge);
-        $record->currency = $payable->get_currency();
+        $record->accountid = $price->accountid;
+        $record->amount = $price->amount;
+        $record->currency = $price->currency;
         $record->reference = self::make_reference($courseid ?: $itemid, $userid);
         $record->status = self::STATUS_DRAFT;
         $record->openkey = self::open_key($component, $paymentarea, $itemid, $userid);
@@ -207,6 +208,85 @@ class request {
         }
         self::add_history($record->id, null, self::STATUS_DRAFT, $userid, '');
         return self::get($record->id);
+    }
+
+    /**
+     * What the learner is asked to pay for an item right now: the fee plus the gateway surcharge, rounded.
+     *
+     * @param string $component
+     * @param string $paymentarea
+     * @param int $itemid
+     * @return stdClass amount, currency, accountid
+     */
+    public static function current_price(string $component, string $paymentarea, int $itemid): stdClass {
+        $payable = payment_helper::get_payable($component, $paymentarea, $itemid);
+        $surcharge = payment_helper::get_gateway_surcharge(self::GATEWAY);
+        return (object) [
+            'amount' => payment_helper::get_rounded_cost($payable->get_amount(), $payable->get_currency(), $surcharge),
+            'currency' => $payable->get_currency(),
+            'accountid' => (int) $payable->get_account_id(),
+        ];
+    }
+
+    /**
+     * Whether a request's recorded price differs from the item's current price.
+     *
+     * @param stdClass $request
+     * @param stdClass $price from current_price()
+     * @return bool
+     */
+    public static function price_differs(stdClass $request, stdClass $price): bool {
+        return $request->currency !== $price->currency || abs((float) $request->amount - $price->amount) > 0.004;
+    }
+
+    /**
+     * Bring a request the learner has not sent yet (draft, or sent back for resubmission) up to the current
+     * price, so an old draft cannot keep an earlier, lower fee.
+     *
+     * @param stdClass $request
+     * @return stdClass the request, updated if needed
+     */
+    private static function reprice(stdClass $request): stdClass {
+        global $DB;
+        if (!in_array($request->status, [self::STATUS_DRAFT, self::STATUS_RESUBMIT], true)) {
+            return $request;
+        }
+        $price = self::current_price($request->component, $request->paymentarea, (int) $request->itemid);
+        if (self::price_differs($request, $price) || (int) $request->accountid !== $price->accountid) {
+            $request->amount = $price->amount;
+            $request->currency = $price->currency;
+            $request->accountid = $price->accountid;
+            $request->timemodified = time();
+            $DB->update_record(self::TABLE, $request);
+        }
+        return $request;
+    }
+
+    /**
+     * Whether learners can pay for an item now: for a course enrolment, the method is enabled, inside its
+     * enrolment dates, and the course is visible.
+     *
+     * @param string $component
+     * @param string $paymentarea
+     * @param int $itemid
+     * @return bool
+     */
+    public static function item_available(string $component, string $paymentarea, int $itemid): bool {
+        global $DB;
+        if (strpos($component, 'enrol_') !== 0) {
+            return true;
+        }
+        $instance = $DB->get_record('enrol', ['id' => $itemid]);
+        if (!$instance || (int) $instance->status !== ENROL_INSTANCE_ENABLED) {
+            return false;
+        }
+        $now = time();
+        $notstarted = $instance->enrolstartdate && $instance->enrolstartdate > $now;
+        $ended = $instance->enrolenddate && $instance->enrolenddate < $now;
+        if ($notstarted || $ended) {
+            return false;
+        }
+        return (bool) $DB->get_field('course', 'visible', ['id' => $instance->courseid]);
     }
 
     /**
@@ -313,6 +393,12 @@ class request {
         if (self::already_enrolled($request->component, $request->paymentarea, (int) $request->itemid, $userid)) {
             throw new \moodle_exception('error:alreadyenrolled', 'paygw_hikmahtransfer');
         }
+        if (!self::item_available($request->component, $request->paymentarea, (int) $request->itemid)) {
+            throw new \moodle_exception('error:unavailable', 'paygw_hikmahtransfer');
+        }
+        if (self::submissions_today($userid) >= self::DAILY_SUBMISSIONS) {
+            throw new \moodle_exception('error:dailylimit', 'paygw_hikmahtransfer', '', self::DAILY_SUBMISSIONS);
+        }
         $validated = receipt::validate_draft($draftitemid, $userid);
 
         $changed = self::change_status(
@@ -322,6 +408,11 @@ class request {
             $userid,
             '',
             static function (stdClass $request) use ($data, $validated): void {
+                // The amount due is the price at the moment of sending, not when the draft was opened.
+                $price = self::current_price($request->component, $request->paymentarea, (int) $request->itemid);
+                $request->amount = $price->amount;
+                $request->currency = $price->currency;
+                $request->accountid = $price->accountid;
                 $request->method = $data->method;
                 $request->txnid = trim((string) $data->txnid);
                 $request->paidamount = (float) $data->paidamount;
@@ -343,6 +434,44 @@ class request {
     }
 
     /**
+     * How many receipts a learner submitted in the last 24 hours (moves to pending made by that learner).
+     *
+     * @param int $userid
+     * @return int
+     */
+    public static function submissions_today(int $userid): int {
+        global $DB;
+        return $DB->count_records_select(
+            self::TABLE_HISTORY,
+            'userid = :userid AND tostatus = :pending AND timecreated > :since',
+            ['userid' => $userid, 'pending' => self::STATUS_PENDING, 'since' => time() - DAYSECS]
+        );
+    }
+
+    /**
+     * Other requests that give the same transaction ID (ignoring case and spaces), newest first, so the reviewer
+     * notices one bank transfer claimed for several courses or by several people.
+     *
+     * @param stdClass $request
+     * @return stdClass[] id, userid, status, timesubmitted
+     */
+    public static function same_txnid(stdClass $request): array {
+        global $DB;
+        $txnid = \core_text::strtolower(trim((string) $request->txnid));
+        if ($txnid === '') {
+            return [];
+        }
+        $select = 'id <> :id AND ' . $DB->sql_equal('txnid', ':txnid', false, false) . ' AND status <> :draft';
+        return array_values($DB->get_records_select(
+            self::TABLE,
+            $select,
+            ['id' => $request->id, 'txnid' => $txnid, 'draft' => self::STATUS_DRAFT],
+            'timesubmitted DESC, id DESC',
+            'id, userid, status, timesubmitted'
+        ));
+    }
+
+    /**
      * Reviewer approves: pending -> approved, then the paid item is delivered exactly once
      * through the standard Payment API path (save_payment + deliver_order).
      *
@@ -359,10 +488,24 @@ class request {
             $reviewerid,
             $remarks,
             static function (stdClass $request) use ($reviewerid): void {
+                global $DB;
+                self::require_not_own($request, $reviewerid);
                 // Enrolled another way since submitting: approving would enrol them twice.
                 $learner = (int) $request->userid;
                 if (self::already_enrolled($request->component, $request->paymentarea, (int) $request->itemid, $learner)) {
                     throw new \moodle_exception('error:alreadyenrolled_review', 'paygw_hikmahtransfer');
+                }
+                // The enrolment method was switched off since submitting: approving would give a useless enrolment.
+                $instancestatus = strpos($request->component, 'enrol_') === 0
+                    ? $DB->get_field('enrol', 'status', ['id' => $request->itemid]) : ENROL_INSTANCE_ENABLED;
+                if ((int) $instancestatus !== ENROL_INSTANCE_ENABLED) {
+                    throw new \moodle_exception('error:unavailable_review', 'paygw_hikmahtransfer');
+                }
+                // A currency change cannot be compared with what was paid; a price change within the same currency
+                // is shown to the reviewer, and the learner keeps the price that applied when they sent the receipt.
+                $price = self::current_price($request->component, $request->paymentarea, (int) $request->itemid);
+                if ($price->currency !== $request->currency) {
+                    throw new \moodle_exception('error:currencychanged', 'paygw_hikmahtransfer');
                 }
                 $request->reviewerid = $reviewerid;
                 $request->paymentid = payment_helper::save_payment(
@@ -422,6 +565,18 @@ class request {
     }
 
     /**
+     * Separation of duties: nobody decides on their own payment.
+     *
+     * @param stdClass $request
+     * @param int $reviewerid
+     */
+    private static function require_not_own(stdClass $request, int $reviewerid): void {
+        if ((int) $request->userid === $reviewerid) {
+            throw new \moodle_exception('error:ownrequest', 'paygw_hikmahtransfer');
+        }
+    }
+
+    /**
      * Shared code for the two negative decisions.
      *
      * @param int $id
@@ -442,6 +597,7 @@ class request {
             $reviewerid,
             $remarks,
             static function (stdClass $request) use ($reviewerid): void {
+                self::require_not_own($request, $reviewerid);
                 $request->reviewerid = $reviewerid;
             }
         );

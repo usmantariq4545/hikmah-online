@@ -16,6 +16,32 @@
   profile fields Moodle has removed (url, icq, skype, aim, yahoo, msn), a PHP warning on 5.3 that broke
   "Enrol me" in Behat. No other removed fields or APIs found in enrol_apply.
 
+## 2026-12-04 — Transfer payments: current price, no self-approval, closed courses refused
+
+- paygw_hikmahtransfer: a draft, or a request sent back for resubmission, is re-priced to the current fee (plus
+  surcharge) when the learner opens the pay page, and the amount due is fixed again at the moment the receipt is
+  sent, so an early draft cannot lock in an older, lower price (security review L1).
+- Approval is refused when the fee has moved to another currency since the receipt was sent ("error:currencychanged").
+  A price change in the same currency is shown to the reviewer ("The fee is now …") next to the amount due.
+- Nobody can approve, reject or send back their own payment request ("error:ownrequest"); the review page hides the
+  decision buttons on one's own request (L2).
+- A paid enrolment that is switched off, outside its enrolment dates, or in a hidden course takes no new receipts
+  (pay.php and request::submit(), "error:unavailable"); approving is refused while the method is switched off
+  ("error:unavailable_review") (L3).
+- paygw_hikmahtransfer 2026120400. New PHPUnit tests: re-pricing, currency change, own request (3 decisions),
+  unavailable enrolment. 25/25 pass on dev; phpcs clean.
+
+## 2026-12-03 — Payment receipts: daily limit, reviewer digest on, repeated transaction IDs flagged
+
+- paygw_hikmahtransfer: a learner can send at most 5 receipts in 24 hours (request::DAILY_SUBMISSIONS, counted
+  from the history); the next one is refused with "error:dailylimit", so one account cannot flood the review queue.
+- The review page shows "Also used on other requests" with links when the same transaction ID (ignoring case and
+  spaces) appears on another submitted request (request::same_txnid()).
+- Reviewer digest (one summary a day instead of a message per receipt) is on: default 1 in settings.php and set
+  by 070-enrol.php (owner, 2026-12-03). The review queue still shows everything live.
+- paygw_hikmahtransfer 2026120300. New PHPUnit tests: daily limit, repeated transaction ID.
+- Checked on dev: configure turns the digest on; a shared transaction ID is flagged on the review page.
+
 ## 2026-12-03 — Newsletter sign-up: bot trap, hourly cap, cleanup
 
 - Footer newsletter form has a hidden "website" field (off-screen, tabindex -1, aria-hidden). Only bots fill it;
