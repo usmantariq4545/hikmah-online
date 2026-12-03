@@ -12,6 +12,9 @@ Feature: Approval enrolment with enrol_apply
     And the following "role assigns" exist:
       | user     | role    | contextlevel | reference |
       | manager1 | manager | System       |           |
+    And the following "role capability" exists:
+      | role                           | manager |
+      | enrol/apply:manageapplications | allow   |
     And the following "courses" exist:
       | fullname | shortname |
       | Course 1 | C1        |
