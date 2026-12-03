@@ -1,0 +1,15 @@
+--- a/renderer.php
++++ b/renderer.php
+@@ -184,12 +184,6 @@
+             $body .= '<p>'. get_string('lastnamephonetic') .': '.$standarduserfields->lastnamephonetic.'</p>';
+             $body .= '<p>'. get_string('middlename') .': '.$standarduserfields->middlename.'</p>';
+             $body .= '<p>'. get_string('alternatename') .': '.$standarduserfields->alternatename.'</p>';
+-            $body .= '<p>'. get_string('url') .': '.$standarduserfields->url.'</p>';
+-            $body .= '<p>'. get_string('icqnumber') .': '.$standarduserfields->icq.'</p>';
+-            $body .= '<p>'. get_string('skypeid') .': '.$standarduserfields->skype.'</p>';
+-            $body .= '<p>'. get_string('aimid') .': '.$standarduserfields->aim.'</p>';
+-            $body .= '<p>'. get_string('yahooid') .': '.$standarduserfields->yahoo.'</p>';
+-            $body .= '<p>'. get_string('msnid') .': '.$standarduserfields->msn.'</p>';
+             $body .= '<p>'. get_string('idnumber') .': '.$standarduserfields->idnumber.'</p>';
+             $body .= '<p>'. get_string('institution') .': '.$standarduserfields->institution.'</p>';
+             $body .= '<p>'. get_string('department') .': '.$standarduserfields->department.'</p>';

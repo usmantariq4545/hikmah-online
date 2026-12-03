@@ -12,6 +12,9 @@
   the Behat run. Fixed with patches/enrol_apply/0001-settype-customtext2.patch, applied after download by the new
   scripts/apply-patches.sh (called from fetch-moodle.sh and the CI job; idempotent, fails if it does not apply).
   The Dockerfile source stage now installs git and copies patches/.
+- Second enrol_apply patch, 0002-remove-dropped-profile-fields.patch: the manager notification mail body read
+  profile fields Moodle has removed (url, icq, skype, aim, yahoo, msn), a PHP warning on 5.3 that broke
+  "Enrol me" in Behat. No other removed fields or APIs found in enrol_apply.
 
 ## 2026-12-03 — Nginx limits against bots on public forms and pages
 
