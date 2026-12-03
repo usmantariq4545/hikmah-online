@@ -426,6 +426,21 @@ final class request_test extends \advanced_testcase {
     }
 
     /**
+     * Only a course fee is payable: another payment area, another component or another kind of enrol
+     * instance is refused, so a learner cannot open extra requests for the same course.
+     */
+    public function test_item_exists_only_for_course_fees(): void {
+        global $DB;
+        $this->assertTrue(request::item_exists('enrol_fee', 'fee', (int) $this->instanceid));
+        $this->assertFalse(request::item_exists('enrol_fee', 'bogus', (int) $this->instanceid));
+        $this->assertFalse(request::item_exists('enrol_fee', 'Fee', (int) $this->instanceid));
+        $this->assertFalse(request::item_exists('enrol_self', 'fee', (int) $this->instanceid));
+        $this->assertFalse(request::item_exists('core_payment', 'fee', (int) $this->instanceid));
+        $manual = $DB->get_field('enrol', 'id', ['courseid' => $this->course->id, 'enrol' => 'manual'], MUST_EXIST);
+        $this->assertFalse(request::item_exists('enrol_fee', 'fee', (int) $manual));
+    }
+
+    /**
      * After DAILY_SUBMISSIONS receipts in 24 hours the learner must wait; older ones do not count.
      */
     public function test_daily_submission_limit(): void {

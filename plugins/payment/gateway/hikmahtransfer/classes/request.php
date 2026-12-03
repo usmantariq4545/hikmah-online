@@ -322,7 +322,9 @@ class request {
     }
 
     /**
-     * Whether the thing this request pays for still exists (an enrol instance can be deleted later).
+     * Whether the thing this request pays for exists: a course fee (enrol_fee, payment area "fee") whose
+     * enrol instance is still there (it can be deleted later). Anything else is not something this gateway
+     * sells, so a made-up payment area cannot open a second request for the same course.
      *
      * @param string $component
      * @param string $paymentarea
@@ -331,10 +333,10 @@ class request {
      */
     public static function item_exists(string $component, string $paymentarea, int $itemid): bool {
         global $DB;
-        if (strpos($component, 'enrol_') === 0) {
-            return $DB->record_exists('enrol', ['id' => $itemid]);
+        if ($component !== 'enrol_fee' || $paymentarea !== 'fee') {
+            return false;
         }
-        return true;
+        return $DB->record_exists('enrol', ['id' => $itemid, 'enrol' => 'fee']);
     }
 
     /**

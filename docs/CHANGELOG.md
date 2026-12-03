@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-04 — Security: transfer payments only for course fees
+
+### Fixed
+
+- paygw_hikmahtransfer accepted any payment area for a course fee (pay.php?component=enrol_fee&paymentarea=bogus&itemid=2).
+  Each made-up area opened another draft request for the same course, so a learner could hold several open
+  requests for one course and fill the table with drafts. request::item_exists() now accepts only enrol_fee,
+  payment area "fee", on an enrol instance of type fee; pay.php sends anything else to the status page with
+  "no longer available". New PHPUnit test test_item_exists_only_for_course_fees. Found while testing as a learner on dev.
+
 ## 2026-12-03 — Live class contrast
 
 ### Fixed
