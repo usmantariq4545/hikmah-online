@@ -1375,6 +1375,15 @@
     }
 }
 
+// Honeypot field for bots: off-screen, never shown or focused (tabindex -1, aria-hidden).
+.hk2-news .hk2-news__hp {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
 .hk2-news {
     display: flex;
     flex-wrap: wrap;

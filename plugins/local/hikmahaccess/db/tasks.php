@@ -35,6 +35,15 @@ $tasks = [
         'dayofweek' => '*',
     ],
     [
+        'classname' => '\local_hikmahaccess\task\purge_news',
+        'blocking' => 0,
+        'minute' => '41',
+        'hour' => '3',
+        'day' => '*',
+        'month' => '*',
+        'dayofweek' => '*',
+    ],
+    [
         'classname' => '\local_hikmahaccess\task\sync_peers',
         'blocking' => 0,
         'minute' => '17',
