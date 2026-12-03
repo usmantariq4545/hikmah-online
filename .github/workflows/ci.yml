@@ -35,7 +35,7 @@ jobs:
           - { name: theme_hikmah, path: plugins/theme/hikmah, extra: "" }
           - { name: local_hikmahaccess, path: plugins/local/hikmahaccess, extra: "" }
           - { name: local_hikmahcompletion, path: plugins/local/hikmahcompletion, extra: "" }
-          - { name: local_hikmahsetup, path: plugins/local/hikmahsetup, extra: "" }
+          - { name: local_hikmahsetup, path: plugins/local/hikmahsetup, extra: "emeneo/moodle-enrol_apply" }
           - { name: local_hikmahurls, path: plugins/local/hikmahurls, extra: "" }
           - { name: certificateelement_hikmah, path: plugins/admin/tool/certificate/element/hikmah, extra: "moodleworkplace/moodle-tool_certificate" }
           - { name: bbbext_hikmah,path: plugins/mod/bigbluebuttonbn/extension/hikmah, extra: "" }

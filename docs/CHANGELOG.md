@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-03 — Decision: keep enrol_apply for launch, with a Behat journey test
+
+- Owner decision: keep the third-party enrol_apply (emeneo, pinned at 867e248) for launch even though it is
+  unmaintained (moodle.org lists support only to 4.1). Build our own approval enrolment plugin
+  enrol_hikmahapprove after the pilot. enrol_gapply (maintained) only lists Moodle up to 5.1.
+- Recorded in versions.lock and the PRD open-decisions table.
+- New Behat feature plugins/local/hikmahsetup/tests/behat/enrol_apply.feature: learner applies, stays out of the
+  course, a manager confirms, learner gets access. The local_hikmahsetup CI job now installs enrol_apply.
+
 ## 2026-12-03 — Nginx limits against bots on public forms and pages
 
 - Newsletter sign-up and Contact us (POST to local/hikmahaccess/news_subscribe.php, theme/hikmah/contact.php,
