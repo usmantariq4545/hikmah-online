@@ -8,7 +8,7 @@
  * Palette (theme_hikmah scss/pre.scss): ink #1a1a1a, sun #ffe000, sky #0a6a9c, paper #fbfaf6.
  */
 :root {
-    --color-primary: #0a6a9c;
+    --color-primary: #1597d5; /* 5.3:1 on ink, 3.1:1 on paper: icons and outlines on both */
     --color-link: #0a6a9c;
     --color-blue-light: #1597d5;
     --color-blue-lighter: #8fd0ee;
@@ -34,6 +34,6 @@
     --loader-bullet: #ffe000;
 
     --unread-messages-bg: #b3261e;
-    --item-focus-border: #0a6a9c;
+    --item-focus-border: #1597d5; /* 3:1 or better on ink and paper (WCAG 1.4.11) */
     --color-heading: #1a1a1a;
 }

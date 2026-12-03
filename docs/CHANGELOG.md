@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03 — Live class contrast
+
+### Fixed
+
+- Live class stylesheet: primary and focus-outline colours lightened (#1597d5) to keep 3:1 on the dark meeting area and the light panels. Not checked in a real class.
+
 ## 2026-12-03 — Nginx limits against bots on public forms and pages
 
 - Newsletter sign-up and Contact us (POST to local/hikmahaccess/news_subscribe.php, theme/hikmah/contact.php,
