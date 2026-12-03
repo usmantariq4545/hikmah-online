@@ -83,6 +83,10 @@ jobs:
       - name: Install Moodle with the plugin
         run: moodle-plugin-ci install --plugin ./repo/${{ matrix.plugin.path }} --db-host=127.0.0.1
 
+      - name: Patch third-party plugins (same patches as the image build)
+        if: ${{ contains(matrix.plugin.extra, 'enrol_apply') }}
+        run: sh repo/scripts/apply-patches.sh enrol_apply moodle/public/enrol/apply repo/patches
+
       - name: PHP lint
         if: ${{ !cancelled() }}
         run: moodle-plugin-ci phplint

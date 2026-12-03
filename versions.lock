@@ -18,6 +18,9 @@ MOODLE_COMMIT=cfe123f26fc7071981fe949cb16cd5a08a8234f1
 #                       only to 4.1). Replace after the pilot with our own enrol_hikmahapprove. Maintained alternative
 #                       enrol_gapply lists Moodle up to 5.1 only. Apply -> approve journey: Behat feature
 #                       plugins/local/hikmahsetup/tests/behat/enrol_apply.feature.
+#                       PATCHED at fetch time: patches/enrol_apply/0001-settype-customtext2.patch (missing setType() for
+#                       customtext2 in edit_form.php; 5.3 debugging notice). Applied by scripts/apply-patches.sh from
+#                       fetch-moodle.sh and the CI job.
 PLUGINS='
 mod_attendance|danmarsden/moodle-mod_attendance|9145617998f573af632e39f589aa27db0a3384bc|public/mod/attendance
 tool_certificate|moodleworkplace/moodle-tool_certificate|95a1569701b5a9a77da8f6d29f524119f7b67394|public/admin/tool/certificate

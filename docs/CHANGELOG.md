@@ -8,6 +8,10 @@
 - Recorded in versions.lock and the PRD open-decisions table.
 - New Behat feature plugins/local/hikmahsetup/tests/behat/enrol_apply.feature: learner applies, stays out of the
   course, a manager confirms, learner gets access. The local_hikmahsetup CI job now installs enrol_apply.
+- enrol_apply raised a Moodle 5.3 debugging notice (no setType() for customtext2 in its edit form), which failed
+  the Behat run. Fixed with patches/enrol_apply/0001-settype-customtext2.patch, applied after download by the new
+  scripts/apply-patches.sh (called from fetch-moodle.sh and the CI job; idempotent, fails if it does not apply).
+  The Dockerfile source stage now installs git and copies patches/.
 
 ## 2026-12-03 — Nginx limits against bots on public forms and pages
 
