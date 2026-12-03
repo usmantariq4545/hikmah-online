@@ -51,4 +51,52 @@ final class news_test extends \advanced_testcase {
         $this->assertFalse(news::unsubscribe($row->token));
         $this->assertSame([], news::audience());
     }
+
+    /**
+     * Once the site has sent HOURLY_LIMIT confirmation emails in an hour, further sign-ups look accepted but
+     * store and send nothing.
+     */
+    public function test_hourly_limit(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $now = time();
+        for ($i = 0; $i < news::HOURLY_LIMIT; $i++) {
+            $DB->insert_record(news::TABLE, (object) [
+                'email' => "bot{$i}@example.com", 'confirmed' => 0, 'timeconfirmed' => 0,
+                'token' => random_string(32), 'timecreated' => $now,
+            ]);
+        }
+        $this->assertTrue(news::hourly_limit_reached());
+        $sink = $this->redirectEmails();
+        $this->assertTrue(news::subscribe('late@example.com'));
+        $this->assertSame(0, $sink->count());
+        $this->assertFalse($DB->record_exists(news::TABLE, ['email' => 'late@example.com']));
+
+        // An hour later the limit is free again.
+        $DB->set_field(news::TABLE, 'timecreated', $now - HOURSECS - 1);
+        $this->assertFalse(news::hourly_limit_reached());
+        $this->assertTrue(news::subscribe('late@example.com'));
+        $this->assertSame(1, $sink->count());
+    }
+
+    /**
+     * The purge task deletes old unconfirmed sign-ups and keeps confirmed and recent ones.
+     */
+    public function test_purge_unconfirmed(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $old = time() - (news::UNCONFIRMED_DAYS + 1) * DAYSECS;
+        $rows = ['old@example.com' => [0, $old], 'kept@example.com' => [1, $old], 'new@example.com' => [0, time()]];
+        foreach ($rows as $email => [$confirmed, $created]) {
+            $DB->insert_record(news::TABLE, (object) [
+                'email' => $email, 'confirmed' => $confirmed, 'timeconfirmed' => $confirmed ? $created : 0,
+                'token' => random_string(32), 'timecreated' => $created,
+            ]);
+        }
+        $this->expectOutputRegex('/Deleted 1 unconfirmed/');
+        (new task\purge_news())->execute();
+        $this->assertFalse($DB->record_exists(news::TABLE, ['email' => 'old@example.com']));
+        $this->assertTrue($DB->record_exists(news::TABLE, ['email' => 'kept@example.com']));
+        $this->assertTrue($DB->record_exists(news::TABLE, ['email' => 'new@example.com']));
+    }
 }

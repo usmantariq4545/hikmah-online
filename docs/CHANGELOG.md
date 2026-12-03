@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-03 — Newsletter sign-up: bot trap, hourly cap, cleanup
+
+- Footer newsletter form has a hidden "website" field (off-screen, tabindex -1, aria-hidden). Only bots fill it;
+  news_subscribe.php then answers as if it worked and stores and sends nothing.
+- news::subscribe() sends at most 50 confirmation emails an hour for the whole site (news::HOURLY_LIMIT); over the
+  limit it answers the same way and stores nothing, so bots cannot use the form to mail in bulk.
+- New daily task purge_news deletes sign-ups not confirmed within 7 days (news::UNCONFIRMED_DAYS).
+- local_hikmahaccess 2026120300, theme_hikmah 2026120300. New PHPUnit tests: hourly limit, purge.
+- Checked on dev: a post with the hidden field filled stores nothing, a normal sign-up is stored; the footer
+  looks as before.
+
 ## 2026-12-03 — Nginx limits against bots on public forms and pages
 
 - Newsletter sign-up and Contact us (POST to local/hikmahaccess/news_subscribe.php, theme/hikmah/contact.php,
