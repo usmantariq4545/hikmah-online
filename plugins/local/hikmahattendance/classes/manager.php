@@ -247,6 +247,25 @@ class manager {
     }
 
     /**
+     * Whether a user may link a live class to this attendance activity. Adding a new session needs
+     * mod/attendance:manageattendances; using an existing session needs mod/attendance:takeattendances,
+     * because applying the link writes marks into it. Both are checked in the activity's own context.
+     *
+     * @param stdClass $attendance attendance record (id, course)
+     * @param bool $newsession true to add a session, false to use an existing one
+     * @param int|null $userid default the current user
+     * @return bool
+     */
+    public static function can_link(stdClass $attendance, bool $newsession, ?int $userid = null): bool {
+        $cm = get_coursemodule_from_instance('attendance', $attendance->id, $attendance->course, false, IGNORE_MISSING);
+        if (!$cm) {
+            return false;
+        }
+        $capability = $newsession ? 'mod/attendance:manageattendances' : 'mod/attendance:takeattendances';
+        return has_capability($capability, \context_module::instance($cm->id), $userid);
+    }
+
+    /**
      * Add a session to an attendance activity through mod_attendance. No calendar event: the live
      * class already puts the class in the calendar.
      *

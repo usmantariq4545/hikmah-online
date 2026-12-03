@@ -97,6 +97,7 @@ $string['index_lead_auto'] = 'After each class the register is marked automatica
 $string['link_delete'] = 'Remove this link';
 $string['link_deleted'] = 'Link removed. Marks already in the register were left as they are.';
 $string['link_lead'] = 'Tell Hikmah which live class belongs to which register session, and when the class ran.';
+$string['link_notargets'] = 'Every register session you can take attendance in is already linked, and only an editing teacher can add a new session. Ask an editing teacher to add one.';
 $string['link_saved'] = 'Link saved.';
 $string['linknote_unmapped'] = '{$a} participant(s) are not on the course roster.';
 $string['linksession'] = 'Link a live class';

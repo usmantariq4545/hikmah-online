@@ -480,4 +480,26 @@ final class manager_test extends \advanced_testcase {
         $this->assertNull(manager::ensure_for_room((int) $room->id, (int) get_admin()->id));
         $this->assertSame(1, $DB->count_records('attendance', ['course' => $course->id]));
     }
+
+    /**
+     * Linking a live class: a non-editing teacher may use an existing session but not add one; an editing teacher
+     * may do both; a student, or a teacher of another course, may do neither.
+     */
+    public function test_can_link_needs_attendance_rights(): void {
+        $generator = $this->getDataGenerator();
+        $teacher = $generator->create_and_enrol($this->course, 'teacher');
+        $editor = $generator->create_and_enrol($this->course, 'editingteacher');
+        $student = $generator->create_and_enrol($this->course, 'student');
+        $other = $generator->create_and_enrol($generator->create_course(), 'editingteacher');
+        $attendance = (object) ['id' => $this->attendance->id, 'course' => $this->course->id];
+
+        $this->assertTrue(manager::can_link($attendance, false, (int) $teacher->id));
+        $this->assertFalse(manager::can_link($attendance, true, (int) $teacher->id));
+        $this->assertTrue(manager::can_link($attendance, false, (int) $editor->id));
+        $this->assertTrue(manager::can_link($attendance, true, (int) $editor->id));
+        $this->assertFalse(manager::can_link($attendance, false, (int) $student->id));
+        $this->assertFalse(manager::can_link($attendance, true, (int) $student->id));
+        $this->assertFalse(manager::can_link($attendance, false, (int) $other->id));
+        $this->assertFalse(manager::can_link((object) ['id' => -1, 'course' => $this->course->id], false, (int) $editor->id));
+    }
 }
