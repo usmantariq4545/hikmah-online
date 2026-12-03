@@ -59,7 +59,10 @@
                 <dl class="hk-facts">
                     <div><dt>{{#str}}col_learner, paygw_hikmahtransfer{{/str}}</dt><dd>{{learner}}<br><span class="text-muted small">{{learneremail}}</span></dd></div>
                     <div><dt>{{#str}}col_item, paygw_hikmahtransfer{{/str}}</dt><dd>{{{item}}}</dd></div>
-                    <div><dt>{{#str}}amountdue, paygw_hikmahtransfer{{/str}}</dt><dd>{{amount}}</dd></div>
+                    <div>
+                        <dt>{{#str}}amountdue, paygw_hikmahtransfer{{/str}}</dt>
+                        <dd>{{amount}}{{#pricechanged}} <span class="hk-chip hk-chip--warning">{{#str}}pricechanged, paygw_hikmahtransfer, {{livefee}}{{/str}}</span>{{/pricechanged}}</dd>
+                    </div>
                     <div>
                         <dt>{{#str}}col_paidamount, paygw_hikmahtransfer{{/str}}</dt>
                         <dd>{{paidamount}}{{#amountmismatch}} <span class="hk-chip hk-chip--danger">{{#str}}amountmismatch, paygw_hikmahtransfer{{/str}}</span>{{/amountmismatch}}</dd>
@@ -100,6 +103,11 @@
                     </form>
                 </div>
             {{/candecide}}
+            {{#ownrequest}}
+                <div class="hk-panel" data-hk-reveal>
+                    <p class="mb-0">{{#str}}error:ownrequest, paygw_hikmahtransfer{{/str}}</p>
+                </div>
+            {{/ownrequest}}
 
             <div class="hk-panel" data-hk-reveal>
                 <h3 class="h5 mb-3">{{#str}}history, paygw_hikmahtransfer{{/str}}</h3>

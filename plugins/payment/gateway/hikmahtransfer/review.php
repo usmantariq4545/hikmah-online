@@ -134,6 +134,18 @@ if ($id) {
             'status' => request::status_display($other->status),
         ];
     }
+    // The fee today, to compare with the amount due when the receipt was sent.
+    $livefee = '';
+    $pricechanged = false;
+    try {
+        $price = request::current_price($request->component, $request->paymentarea, (int) $request->itemid);
+        $livefee = payment_helper::get_cost_as_string($price->amount, $price->currency);
+        $pricechanged = request::price_differs($request, $price);
+    } catch (\Throwable $e) {
+        // The paid item no longer exists: nothing to compare.
+        $livefee = '';
+    }
+    $ownrequest = (int) $request->userid === (int) $USER->id;
     $context = [
         'id' => $request->id,
         'backurl' => $baseurl->out(false),
@@ -159,7 +171,10 @@ if ($id) {
         'noreceipt' => !$receipt,
         'receiptdeleted' => (bool) $request->receiptdeleted,
         'canviewreceipt' => $canview,
-        'candecide' => $request->status === request::STATUS_PENDING,
+        'livefee' => $livefee,
+        'pricechanged' => $pricechanged && $request->status === request::STATUS_PENDING,
+        'ownrequest' => $ownrequest && $request->status === request::STATUS_PENDING,
+        'candecide' => $request->status === request::STATUS_PENDING && !$ownrequest,
         'history' => $history,
     ];
 

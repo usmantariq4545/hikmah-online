@@ -472,4 +472,114 @@ final class request_test extends \advanced_testcase {
         $this->assertCount(1, $same);
         $this->assertEquals($second->id, $same[0]->id);
     }
+
+    /**
+     * An old draft or a request sent back for resubmission takes the current fee; sending the receipt records the
+     * fee at that moment, so an early draft cannot lock in an earlier, lower price.
+     */
+    public function test_old_draft_repriced(): void {
+        global $DB;
+        $draft = request::get_or_create_draft('enrol_fee', 'fee', $this->instanceid, (int) $this->learner->id);
+        $this->assertEquals(4500, (float) $draft->amount);
+
+        $DB->set_field('enrol', 'cost', 6000, ['id' => $this->instanceid]);
+        $again = request::get_or_create_draft('enrol_fee', 'fee', $this->instanceid, (int) $this->learner->id);
+        $this->assertEquals($draft->id, $again->id);
+        $this->assertEquals(6000, (float) $again->amount);
+
+        $DB->set_field('enrol', 'cost', 7000, ['id' => $this->instanceid]);
+        $this->assertTrue(request::submit((int) $draft->id, $this->data(), $this->draft(), (int) $this->learner->id));
+        $this->assertEquals(7000, (float) request::get($draft->id)->amount);
+
+        // Once sent, the price stays as it was when the receipt went in.
+        $DB->set_field('enrol', 'cost', 8000, ['id' => $this->instanceid]);
+        $sent = request::get_or_create_draft('enrol_fee', 'fee', $this->instanceid, (int) $this->learner->id);
+        $this->assertEquals(7000, (float) $sent->amount);
+    }
+
+    /**
+     * A fee moved to another currency after the receipt was sent cannot be approved.
+     */
+    public function test_approve_refused_on_currency_change(): void {
+        global $DB;
+        $request = $this->pending_request();
+        $DB->set_field('enrol', 'currency', 'USD', ['id' => $this->instanceid]);
+        try {
+            request::approve((int) $request->id, (int) $this->reviewer->id);
+            $this->fail('Approval should be refused');
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('error:currencychanged', $e->errorcode);
+        }
+        $this->assertEquals(request::STATUS_PENDING, request::get($request->id)->status);
+    }
+
+    /**
+     * The three decisions a reviewer can make.
+     *
+     * @return array
+     */
+    public static function decision_provider(): array {
+        return [
+            'approve' => ['approve'],
+            'reject' => ['reject'],
+            'resubmit' => ['request_resubmission'],
+        ];
+    }
+
+    /**
+     * Nobody can approve, reject or send back their own payment request.
+     *
+     * @param string $method request method that makes the decision
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('decision_provider')]
+    public function test_reviewer_cannot_decide_own_request(string $method): void {
+        $request = $this->pending_request();
+        try {
+            request::$method((int) $request->id, (int) $this->learner->id, 'mine');
+            $this->fail("$method on one's own request should be refused");
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('error:ownrequest', $e->errorcode);
+        }
+        $this->assertEquals(request::STATUS_PENDING, request::get($request->id)->status);
+    }
+
+    /**
+     * A switched-off, closed or hidden paid enrolment takes no receipts; switching it off after a receipt
+     * was sent blocks approval.
+     */
+    public function test_unavailable_item_refused(): void {
+        global $DB;
+        $this->assertTrue(request::item_available('enrol_fee', 'fee', (int) $this->instanceid));
+
+        $DB->set_field('enrol', 'enrolenddate', time() - 60, ['id' => $this->instanceid]);
+        $this->assertFalse(request::item_available('enrol_fee', 'fee', (int) $this->instanceid));
+        $DB->set_field('enrol', 'enrolenddate', 0, ['id' => $this->instanceid]);
+        $DB->set_field('enrol', 'enrolstartdate', time() + DAYSECS, ['id' => $this->instanceid]);
+        $this->assertFalse(request::item_available('enrol_fee', 'fee', (int) $this->instanceid));
+        $DB->set_field('enrol', 'enrolstartdate', 0, ['id' => $this->instanceid]);
+        $DB->set_field('course', 'visible', 0, ['id' => $this->course->id]);
+        $this->assertFalse(request::item_available('enrol_fee', 'fee', (int) $this->instanceid));
+        $DB->set_field('course', 'visible', 1, ['id' => $this->course->id]);
+
+        $draft = request::get_or_create_draft('enrol_fee', 'fee', $this->instanceid, (int) $this->learner->id);
+        $DB->set_field('enrol', 'status', ENROL_INSTANCE_DISABLED, ['id' => $this->instanceid]);
+        try {
+            request::submit((int) $draft->id, $this->data(), $this->draft(), (int) $this->learner->id);
+            $this->fail('A receipt for a switched-off enrolment should be refused');
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('error:unavailable', $e->errorcode);
+        }
+        $this->assertEquals(request::STATUS_DRAFT, request::get($draft->id)->status);
+
+        $DB->set_field('enrol', 'status', ENROL_INSTANCE_ENABLED, ['id' => $this->instanceid]);
+        $this->assertTrue(request::submit((int) $draft->id, $this->data(), $this->draft(), (int) $this->learner->id));
+        $DB->set_field('enrol', 'status', ENROL_INSTANCE_DISABLED, ['id' => $this->instanceid]);
+        try {
+            request::approve((int) $draft->id, (int) $this->reviewer->id);
+            $this->fail('Approval for a switched-off enrolment should be refused');
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('error:unavailable_review', $e->errorcode);
+        }
+        $this->assertEquals(request::STATUS_PENDING, request::get($draft->id)->status);
+    }
 }

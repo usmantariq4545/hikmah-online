@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-04 — Transfer payments: current price, no self-approval, closed courses refused
+
+- paygw_hikmahtransfer: a draft, or a request sent back for resubmission, is re-priced to the current fee (plus
+  surcharge) when the learner opens the pay page, and the amount due is fixed again at the moment the receipt is
+  sent, so an early draft cannot lock in an older, lower price (security review L1).
+- Approval is refused when the fee has moved to another currency since the receipt was sent ("error:currencychanged").
+  A price change in the same currency is shown to the reviewer ("The fee is now …") next to the amount due.
+- Nobody can approve, reject or send back their own payment request ("error:ownrequest"); the review page hides the
+  decision buttons on one's own request (L2).
+- A paid enrolment that is switched off, outside its enrolment dates, or in a hidden course takes no new receipts
+  (pay.php and request::submit(), "error:unavailable"); approving is refused while the method is switched off
+  ("error:unavailable_review") (L3).
+- paygw_hikmahtransfer 2026120400. New PHPUnit tests: re-pricing, currency change, own request (3 decisions),
+  unavailable enrolment. 25/25 pass on dev; phpcs clean.
+
 ## 2026-12-03 — Payment receipts: daily limit, reviewer digest on, repeated transaction IDs flagged
 
 - paygw_hikmahtransfer: a learner can send at most 5 receipts in 24 hours (request::DAILY_SUBMISSIONS, counted
