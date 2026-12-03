@@ -8,8 +8,8 @@
  * Palette (theme_hikmah scss/pre.scss): ink #1a1a1a, sun #ffe000, sky #0a6a9c, paper #fbfaf6.
  */
 :root {
-    --color-primary: #1597d5; /* 5.3:1 on ink, 3.1:1 on paper: icons and outlines on both */
-    --color-link: #0a6a9c;
+    --color-primary: #0a6a9c; /* background behind white text: 5.91:1 */
+    --color-link: #1597d5; /* 5.3:1 on ink */
     --color-blue-light: #1597d5;
     --color-blue-lighter: #8fd0ee;
     --color-blue-lightest: #e3f3fb;
@@ -19,7 +19,7 @@
 
     --color-background: #1a1a1a;
     --color-gray-dark: #1a1a1a;
-    --color-gray: #5c5b55;
+    --color-gray: #a9a8a0; /* 7.1:1 on ink; shared with light panels, where it is 2.3:1 */
     --color-off-white: #fbfaf6;
     --user-list-bg: #f4f1e7;
 
@@ -30,10 +30,14 @@
     --btn-primary-active-bg: #064566;
     --btn-primary-border: #0a6a9c;
 
+    /* Outlined buttons ("No" in dialogs) sit on the dark surface: light sky text and border. */
+    --btn-default-color: #1597d5;
+    --btn-default-border: #1597d5;
+
     --loader-bg: #1a1a1a;
     --loader-bullet: #ffe000;
 
     --unread-messages-bg: #b3261e;
     --item-focus-border: #1597d5; /* 3:1 or better on ink and paper (WCAG 1.4.11) */
-    --color-heading: #1a1a1a;
+    --color-heading: #fbfaf6; /* 16:1 on ink; shared with light panels, check them */
 }

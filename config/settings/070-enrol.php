@@ -73,4 +73,8 @@ if (!$gatewayrecord || $gatewayrecord->config !== $encoded || (int) $gatewayreco
     hk_changed('transfer gateway configured on the payment account');
 }
 
+// Reviewers get one summary a day instead of a message per receipt, so a flood of fake receipts cannot flood their
+// inboxes; the review queue always shows everything live (owner, 2026-12-03).
+hk_set('reviewerdigest', 1, 'paygw_hikmahtransfer');
+
 hk_done(__FILE__);
