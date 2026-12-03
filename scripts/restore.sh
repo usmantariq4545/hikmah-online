@@ -40,7 +40,7 @@ if [ -s "$SRC/muc-config.php" ]; then
 fi
 
 say "Starting services"
-dc exec -T redis redis-cli FLUSHALL >/dev/null
+redis_cli FLUSHALL >/dev/null
 dc up -d
 wait_healthy moodle
 

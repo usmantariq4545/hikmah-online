@@ -21,6 +21,11 @@ moodle_cli() {
     moodle_exec php "admin/cli/$script" "$@"
 }
 
+# redis-cli in the redis container, with the password when REDIS_PASSWORD is set: redis_cli FLUSHALL
+redis_cli() {
+    dc exec -T redis sh -c '[ -z "$REDIS_PASSWORD" ] || export REDISCLI_AUTH="$REDIS_PASSWORD"; redis-cli "$@"' redis-cli "$@"
+}
+
 # Value of a variable from the active env file (no shell evaluation of the file).
 env_value() {
     grep -E "^$1=" "$ROOT_DIR/.env.$HIKMAH_ENV" | tail -n 1 | cut -d= -f2-
