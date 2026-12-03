@@ -6,9 +6,10 @@
 # ---------------------------------------------------------------- source
 FROM debian:bookworm-slim AS source
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends -o Acquire::Retries=10 ca-certificates curl \
+    && apt-get install -y --no-install-recommends -o Acquire::Retries=10 ca-certificates curl git \
     && rm -rf /var/lib/apt/lists/*
-COPY versions.lock scripts/fetch-moodle.sh /build/
+COPY versions.lock scripts/fetch-moodle.sh scripts/apply-patches.sh /build/
+COPY patches/ /patches/
 # The cache mount keeps partial downloads between attempts, so a dropped connection resumes.
 RUN --mount=type=cache,target=/dl sh /build/fetch-moodle.sh /build/versions.lock /src /dl
 

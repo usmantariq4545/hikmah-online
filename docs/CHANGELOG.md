@@ -9,6 +9,53 @@
 - PostHog analytics and the blank-dates script now encode their values with JSON_HEX_TAG, _AMP, _APOS and _QUOT,
   so "</script>", quotes or "&" in a value cannot break out of the inline script.
 - New PHPUnit test: a stealth item is hidden from visitors and students and shown to editing teachers.
+## 2026-12-03 — Live class contrast
+
+### Fixed
+
+- Live class stylesheet, contrast (BBB 4.0.1, dark mode via Dark Reader): primary and primary-button background stay #0a6a9c (white text 5.91:1); focus outline is #1597d5 (5.3:1 on ink), link stays #0a6a9c in light mode and `--darkreader-text--color-link: #8fd0ee !important` covers dark mode (name follows Dark Reader pattern, not checked live); `--darkreader-text--color-primary: #8fd0ee !important` fixes the outlined "No" dialog button (2.26:1 to 7.89:1). `--color-gray` and `--color-heading` unchanged (shared with the light user list). Other `--darkreader-*` variables not tested.
+
+## 2026-12-03 — Decision: keep enrol_apply for launch, with a Behat journey test
+
+- Owner decision: keep the third-party enrol_apply (emeneo, pinned at 867e248) for launch even though it is
+  unmaintained (moodle.org lists support only to 4.1). Build our own approval enrolment plugin
+  enrol_hikmahapprove after the pilot. enrol_gapply (maintained) only lists Moodle up to 5.1.
+- Recorded in versions.lock and the PRD open-decisions table.
+- New Behat feature plugins/local/hikmahsetup/tests/behat/enrol_apply.feature: learner applies, stays out of the
+  course, a manager confirms, learner gets access. The local_hikmahsetup CI job now installs enrol_apply.
+- enrol_apply raised a Moodle 5.3 debugging notice (no setType() for customtext2 in its edit form), which failed
+  the Behat run. Fixed with patches/enrol_apply/0001-settype-customtext2.patch, applied after download by the new
+  scripts/apply-patches.sh (called from fetch-moodle.sh and the CI job; idempotent, fails if it does not apply).
+  The Dockerfile source stage now installs git and copies patches/.
+- Second enrol_apply patch, 0002-remove-dropped-profile-fields.patch: the manager notification mail body read
+  profile fields Moodle has removed (url, icq, skype, aim, yahoo, msn), a PHP warning on 5.3 that broke
+  "Enrol me" in Behat. No other removed fields or APIs found in enrol_apply.
+
+## 2026-12-04 — Transfer payments: current price, no self-approval, closed courses refused
+
+- paygw_hikmahtransfer: a draft, or a request sent back for resubmission, is re-priced to the current fee (plus
+  surcharge) when the learner opens the pay page, and the amount due is fixed again at the moment the receipt is
+  sent, so an early draft cannot lock in an older, lower price (security review L1).
+- Approval is refused when the fee has moved to another currency since the receipt was sent ("error:currencychanged").
+  A price change in the same currency is shown to the reviewer ("The fee is now …") next to the amount due.
+- Nobody can approve, reject or send back their own payment request ("error:ownrequest"); the review page hides the
+  decision buttons on one's own request (L2).
+- A paid enrolment that is switched off, outside its enrolment dates, or in a hidden course takes no new receipts
+  (pay.php and request::submit(), "error:unavailable"); approving is refused while the method is switched off
+  ("error:unavailable_review") (L3).
+- paygw_hikmahtransfer 2026120400. New PHPUnit tests: re-pricing, currency change, own request (3 decisions),
+  unavailable enrolment. 25/25 pass on dev; phpcs clean.
+
+## 2026-12-03 — Payment receipts: daily limit, reviewer digest on, repeated transaction IDs flagged
+
+- paygw_hikmahtransfer: a learner can send at most 5 receipts in 24 hours (request::DAILY_SUBMISSIONS, counted
+  from the history); the next one is refused with "error:dailylimit", so one account cannot flood the review queue.
+- The review page shows "Also used on other requests" with links when the same transaction ID (ignoring case and
+  spaces) appears on another submitted request (request::same_txnid()).
+- Reviewer digest (one summary a day instead of a message per receipt) is on: default 1 in settings.php and set
+  by 070-enrol.php (owner, 2026-12-03). The review queue still shows everything live.
+- paygw_hikmahtransfer 2026120300. New PHPUnit tests: daily limit, repeated transaction ID.
+- Checked on dev: configure turns the digest on; a shared transaction ID is flagged on the review page.
 
 ## 2026-12-03 — Newsletter sign-up: bot trap, hourly cap, cleanup
 
