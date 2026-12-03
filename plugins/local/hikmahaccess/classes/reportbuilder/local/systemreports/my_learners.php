@@ -60,23 +60,43 @@ class my_learners extends system_report {
         $this->add_entity($userentity->add_joins($enrolment->get_joins())
             ->add_join("JOIN {user} {$u} ON {$u}.id = {$ue}.userid AND {$u}.deleted = 0"));
 
-        // Only students (not co-teachers) of the viewer's own courses; a learner enrolled two ways shows once (first enrollment).
-        [$insql, $params] = $DB->get_in_or_equal(
-            array_keys($this->courses) ?: [0],
-            SQL_PARAMS_NAMED,
-            database::generate_param_name() . '_'
-        );
+        // Only students (not co-teachers) of the viewer's own courses, with an enrolment that is active now (not suspended,
+        // not before its start or after its end, in an enabled enrolment method); a learner enrolled two ways shows once
+        // (first active enrolment). In separate groups courses where the viewer may not see all groups, only learners
+        // sharing one of the viewer's groups.
+        $courseids = array_keys($this->courses);
+        $limits = userlist::group_limits($courseids);
+        $open = array_diff($courseids, array_keys($limits));
+        [$insql, $params] = $DB->get_in_or_equal($open ?: [0], SQL_PARAMS_NAMED, database::generate_param_name() . '_');
+        $coursewhere = ["{$enrol}.courseid {$insql}"];
+        foreach ($limits as $courseid => $groupids) {
+            $cparam = database::generate_param_name();
+            $params[$cparam] = $courseid;
+            [$gsql, $gparams] = $DB->get_in_or_equal($groupids ?: [0], SQL_PARAMS_NAMED, database::generate_param_name() . '_');
+            $params += $gparams;
+            $coursewhere[] = "({$enrol}.courseid = :{$cparam} AND EXISTS (
+                SELECT 1 FROM {groups_members} hkgm WHERE hkgm.userid = {$ue}.userid AND hkgm.groupid {$gsql}))";
+        }
         $student = database::generate_param_name();
         $params[$student] = (int) $DB->get_field('role', 'id', ['shortname' => 'student']);
+        $active = static function (string $ualias, string $ealias) use (&$params): string {
+            $now = database::generate_param_name();
+            $params[$now] = time();
+            $now2 = database::generate_param_name();
+            $params[$now2] = $params[$now];
+            return "{$ualias}.status = " . ENROL_USER_ACTIVE . " AND {$ealias}.status = " . ENROL_INSTANCE_ENABLED . "
+                AND {$ualias}.timestart <= :{$now} AND ({$ualias}.timeend = 0 OR {$ualias}.timeend > :{$now2})";
+        };
         $this->add_base_condition_sql(
-            "{$enrol}.courseid {$insql} AND EXISTS (
+            "(" . implode(' OR ', $coursewhere) . ") AND " . $active($ue, $enrol) . " AND EXISTS (
             SELECT 1 FROM {role_assignments} hkra
               JOIN {context} hkctx ON hkctx.id = hkra.contextid AND hkctx.contextlevel = " . CONTEXT_COURSE . "
              WHERE hkctx.instanceid = {$enrol}.courseid AND hkra.userid = {$ue}.userid AND hkra.roleid = :{$student})
             AND NOT EXISTS (
             SELECT 1 FROM {user_enrolments} hkue2
               JOIN {enrol} hke2 ON hke2.id = hkue2.enrolid
-             WHERE hke2.courseid = {$enrol}.courseid AND hkue2.userid = {$ue}.userid AND hkue2.id < {$ue}.id)",
+             WHERE hke2.courseid = {$enrol}.courseid AND hkue2.userid = {$ue}.userid AND hkue2.id < {$ue}.id
+               AND " . $active('hkue2', 'hke2') . ")",
             $params
         );
         $this->add_base_fields("{$u}.id");

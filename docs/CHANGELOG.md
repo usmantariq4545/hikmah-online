@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-04 — Teacher "Users" list: active enrolments and separate groups only
+
+- A teacher's learner list (Users page, my_learners report) shows only enrolments active now: not suspended, not
+  before their start or after their end date, in an enabled enrolment method. A learner with an old suspended
+  enrolment and an active one is still listed, once.
+- In a course in separate groups mode, a teacher without "access all groups" (non-editing teacher) sees only learners
+  who share one of their groups, and nobody when they are in no group, as on the course's Participants page. Editing
+  teachers and managers still see everyone.
+- New userlist::group_limits(); PHPUnit tests for suspended, expired, future, disabled-method and double enrolments
+  and for separate groups (both fail on the old code).
+- Checked on dev: suspending or expiring demo.student4's only Tajweed enrolment removes the row for demo.teacher;
+  restoring it brings it back.
+
 ## 2026-12-03 — Live class contrast
 
 ### Fixed
