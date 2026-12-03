@@ -23,16 +23,29 @@ if [ -z "$(env_value HIKMAH_ADMIN_PASSWORD)" ]; then
 fi
 
 say "Installing Moodle database"
-# The administrator password goes to this one command only (never into the running app), never printed.
-dc exec -T -u www-data -w /var/www/moodle -e "HIKMAH_ADMIN_PASSWORD=$(env_value HIKMAH_ADMIN_PASSWORD)" \
+# The real administrator password never appears on a command line, where `ps` on the host or in the container would
+# show it: the install runs with a random one-time password, then the real one is set from standard input.
+ONETIME="$(openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 32)aZ9!"
+dc exec -T -u www-data -w /var/www/moodle -e "HIKMAH_ONETIME_PASS=$ONETIME" \
     moodle sh -c 'php admin/cli/install_database.php \
     --lang=en \
     --adminuser="$HIKMAH_ADMIN_USER" \
-    --adminpass="$HIKMAH_ADMIN_PASSWORD" \
+    --adminpass="$HIKMAH_ONETIME_PASS" \
     --adminemail="$HIKMAH_ADMIN_EMAIL" \
     --fullname="$HIKMAH_SITE_NAME" \
     --shortname="Hikmah" \
     --agree-license'
+unset ONETIME
+env_value HIKMAH_ADMIN_PASSWORD | tr -d '\n' | dc exec -T -u www-data -w /var/www/moodle moodle php -r '
+    define("CLI_SCRIPT", true);
+    require "config.php";
+    $password = stream_get_contents(STDIN);
+    $admin = get_admin();
+    if ($password === "" || !$admin || !update_internal_user_password($admin, $password)) {
+        fwrite(STDERR, "Could not set the administrator password.\n");
+        exit(1);
+    }
+    echo "Administrator password set.\n";'
 
 say "Applying settings"
 "$SCRIPTS_DIR/configure.sh"

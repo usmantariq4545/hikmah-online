@@ -67,6 +67,9 @@ services:
       - ../plugins/mod/bigbluebuttonbn/extension/hikmah:/var/www/moodle/public/mod/bigbluebuttonbn/extension/hikmah:ro
 
   mailpit:
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [NET_RAW, MKNOD, SYS_CHROOT, AUDIT_WRITE, SETFCAP]
     image: axllent/mailpit:latest
     restart: unless-stopped
     ports:
