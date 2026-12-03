@@ -67,6 +67,7 @@ x-moodle: &moodle
 services:
   moodle:
     <<: *moodle
+    networks: [web, data, scan]
     command: ["fpm"]
     depends_on:
       postgres:
@@ -82,6 +83,7 @@ services:
 
   cron:
     <<: *moodle
+    networks: [data, scan]
     command: ["cron"]
     volumes:
       - moodledata:/var/moodledata
@@ -93,6 +95,11 @@ services:
         condition: service_healthy
 
   nginx:
+    networks:
+      web:
+        # Fixed address: PHP-FPM accepts FastCGI only from here (docker/moodle/fpm-pool.conf).
+        ipv4_address: 10.203.17.20
+      edge: {}
     image: ${NGINX_IMAGE:-hikmah-nginx:local}
     build:
       context: ..
@@ -115,6 +122,7 @@ services:
     logging: *logging
 
   postgres:
+    networks: [data]
     image: postgres:17-bookworm
     restart: unless-stopped
     environment:
@@ -133,6 +141,7 @@ services:
     logging: *logging
 
   redis:
+    networks: [data]
     image: redis:7-bookworm
     restart: unless-stopped
     command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
@@ -144,11 +153,28 @@ services:
     logging: *logging
 
   clamav:
+    networks: [scan]
     image: clamav/clamav:stable
     restart: unless-stopped
     volumes:
       - clamdb:/var/lib/clamav
     logging: *logging
+
+# Separate networks so a container reaches only what it needs (security review L13): Caddy only Nginx (edge), Nginx
+# only PHP-FPM (web), PHP only the database and Redis (data), and ClamAV, which parses uploaded files, only PHP
+# (scan). Fixed subnets so the addresses Nginx and PHP-FPM trust stay the same; change them together if they clash
+# with another network on the host.
+networks:
+  edge:
+    ipam:
+      config:
+        - subnet: 10.203.17.0/28
+  web:
+    ipam:
+      config:
+        - subnet: 10.203.17.16/28
+  data: {}
+  scan: {}
 
 volumes:
   moodledata:
