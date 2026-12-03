@@ -49,7 +49,7 @@ The ping URLs are like passwords (anyone with one can send fake "all well" signa
    graph saves as soon as it changes. CPU ≥ 90%, RAM ≥ 85%, disk ≥ 85%, each averaged over 5 min, repeated every
    60 min; agent silent for 15 min; SSL expiry 10 days before. All go to the monitor's contact list
    ("Default Contact": email + Discord). Monitor locations: London, Singapore, Sydney, Mumbai.
-4. **Blacklist monitor** for 157.173.114.25: useful once the site sends email.
+4. **Blacklist monitor** for the server's address: useful once the site sends email.
 
 Monitors only read pages (GET), so the sign-in limit (20 posts a minute) and fail2ban don't affect them.
 

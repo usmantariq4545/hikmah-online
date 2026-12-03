@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-04 — Live server address no longer in the repository
+
+- scripts/deploy-live.sh, scripts/dev/hk.py and scripts/dev/email-preview.sh read the server from HIKMAH_DEPLOY_HOST
+  or from that line in the git-ignored file .env.deploy, and stop with a clear message when it is missing. The
+  address was removed from the scripts, monitoring.md and an old changelog line; .env.example and contabo.md say how
+  to set it. Git history still holds the old address; scripts/server/cloudflare-only.sh keeps the origin closed to
+  anyone but Cloudflare.
+
 ## 2026-12-03 — Live class contrast
 
 ### Fixed
@@ -1058,7 +1066,7 @@
 
 First production install, following `docs/runbooks/contabo.md` (runbook corrected as it ran).
 
-- Server: Contabo, 157.173.114.25, Ubuntu 24.04.5, 4 vCPU / 7.8 GB / 96 GB, x86_64.
+- Server: Contabo, <server address>, Ubuntu 24.04.5, 4 vCPU / 7.8 GB / 96 GB, x86_64.
 - `bootstrap.sh` fixes found on the real server: Contabo puts the key on `ubuntu` and gives root a
   "log in as ubuntu" redirect, so keys are now copied from the sudo user and stripped of forced
   commands; the no-password rule moved to `01-hikmah.conf` because Contabo's `50-cloud-init.conf`

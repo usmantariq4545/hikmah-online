@@ -6,7 +6,10 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 to="${1:?email address}"
 course="${2:-}"
-server="${HIKMAH_SERVER:-hikmah@157.173.114.25}"
+if [ -z "${HIKMAH_DEPLOY_HOST:-}" ] && [ -f .env.deploy ]; then
+    HIKMAH_DEPLOY_HOST="$(sed -n 's/^HIKMAH_DEPLOY_HOST=//p' .env.deploy | tail -1)"
+fi
+server="${HIKMAH_SERVER:-${HIKMAH_DEPLOY_HOST:?Set HIKMAH_DEPLOY_HOST or add it to .env.deploy (git-ignored)}}"
 b64() { base64 -w0 "$1"; }
 {
     printf '<?php $hkfiles = [\n'
