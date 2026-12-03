@@ -29,7 +29,6 @@ Feature: Approval enrolment with enrol_apply
   Scenario: An application stays pending until a manager approves it
     When I log in as "learner1"
     And I am on "Course 1" course homepage
-    And I set the field "Comment" to "Please enrol me"
     And I press "Enrol me"
     Then I should see "Enrolment application successfully sent"
     And I am on "Course 1" course homepage
