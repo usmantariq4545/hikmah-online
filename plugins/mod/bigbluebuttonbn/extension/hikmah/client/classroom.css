@@ -9,7 +9,7 @@
  */
 :root {
     --color-primary: #0a6a9c; /* background behind white text: 5.91:1 */
-    --color-link: #1597d5; /* 5.3:1 on ink */
+    --color-link: #0a6a9c;
     --color-blue-light: #1597d5;
     --color-blue-lighter: #8fd0ee;
     --color-blue-lightest: #e3f3fb;
@@ -45,4 +45,6 @@
  */
 :root {
     --darkreader-text--color-primary: #8fd0ee !important;
+    /* Same pattern for links; this variable name follows Dark Reader but was not checked live. */
+    --darkreader-text--color-link: #8fd0ee !important;
 }
