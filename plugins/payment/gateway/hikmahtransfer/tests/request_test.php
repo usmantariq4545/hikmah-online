@@ -424,4 +424,52 @@ final class request_test extends \advanced_testcase {
         $DB->delete_records('enrol', ['id' => $this->instanceid]);
         $this->assertFalse(request::item_exists('enrol_fee', 'fee', (int) $this->instanceid));
     }
+
+    /**
+     * After DAILY_SUBMISSIONS receipts in 24 hours the learner must wait; older ones do not count.
+     */
+    public function test_daily_submission_limit(): void {
+        global $DB;
+        $request = request::get_or_create_draft('enrol_fee', 'fee', $this->instanceid, (int) $this->learner->id);
+        for ($i = 0; $i < request::DAILY_SUBMISSIONS; $i++) {
+            $DB->insert_record(request::TABLE_HISTORY, (object) [
+                'requestid' => 0, 'fromstatus' => request::STATUS_DRAFT, 'tostatus' => request::STATUS_PENDING,
+                'userid' => $this->learner->id, 'remarks' => '', 'timecreated' => time(),
+            ]);
+        }
+        try {
+            request::submit((int) $request->id, $this->data(), $this->draft(), (int) $this->learner->id);
+            $this->fail('The daily limit must stop a further receipt.');
+        } catch (\moodle_exception $e) {
+            $this->assertEquals('error:dailylimit', $e->errorcode);
+        }
+        $this->assertEquals(request::STATUS_DRAFT, request::get($request->id)->status);
+
+        $DB->set_field(request::TABLE_HISTORY, 'timecreated', time() - DAYSECS - 1, ['userid' => $this->learner->id]);
+        $this->assertTrue(request::submit((int) $request->id, $this->data(), $this->draft(), (int) $this->learner->id));
+    }
+
+    /**
+     * The reviewer sees other requests that give the same transaction ID, ignoring case and spaces.
+     */
+    public function test_same_txnid_flagged(): void {
+        $first = $this->pending_request();
+        $this->assertSame([], request::same_txnid($first));
+
+        $other = $this->getDataGenerator()->create_user();
+        $this->setUser($other);
+        $draftitemid = file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_string([
+            'contextid' => \context_user::instance($other->id)->id, 'component' => 'user', 'filearea' => 'draft',
+            'itemid' => $draftitemid, 'filepath' => '/', 'filename' => 'copy.png',
+        ], base64_decode(self::PNG));
+        $second = request::get_or_create_draft('enrol_fee', 'fee', $this->instanceid, (int) $other->id);
+        $data = $this->data();
+        $data->txnid = ' tx-1 ';
+        $this->assertTrue(request::submit((int) $second->id, $data, $draftitemid, (int) $other->id));
+
+        $same = request::same_txnid($first);
+        $this->assertCount(1, $same);
+        $this->assertEquals($second->id, $same[0]->id);
+    }
 }

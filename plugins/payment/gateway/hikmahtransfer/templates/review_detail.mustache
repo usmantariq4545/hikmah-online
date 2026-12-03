@@ -65,7 +65,13 @@
                         <dd>{{paidamount}}{{#amountmismatch}} <span class="hk-chip hk-chip--danger">{{#str}}amountmismatch, paygw_hikmahtransfer{{/str}}</span>{{/amountmismatch}}</dd>
                     </div>
                     <div><dt>{{#str}}field_method, paygw_hikmahtransfer{{/str}}</dt><dd>{{method}}</dd></div>
-                    <div><dt>{{#str}}col_txnid, paygw_hikmahtransfer{{/str}}</dt><dd>{{txnid}}</dd></div>
+                    <div>
+                        <dt>{{#str}}col_txnid, paygw_hikmahtransfer{{/str}}</dt>
+                        <dd>{{txnid}}{{#hassametxnid}} <span class="hk-chip hk-chip--danger">{{#str}}sametxnid, paygw_hikmahtransfer{{/str}}</span>
+                            <ul class="list-unstyled small mb-0">
+                                {{#sametxnid}}<li><a href="{{url}}">#{{id}}</a> · {{learner}} · <span class="hk-chip {{status.class}}">{{status.label}}</span></li>{{/sametxnid}}
+                            </ul>{{/hassametxnid}}</dd>
+                    </div>
                     <div><dt>{{#str}}field_paiddate, paygw_hikmahtransfer{{/str}}</dt><dd>{{paiddate}}</dd></div>
                     <div><dt>{{#str}}col_submitted, paygw_hikmahtransfer{{/str}}</dt><dd>{{submitted}}</dd></div>
                     <div>

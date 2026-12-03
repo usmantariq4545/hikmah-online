@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-03 — Payment receipts: daily limit, reviewer digest on, repeated transaction IDs flagged
+
+- paygw_hikmahtransfer: a learner can send at most 5 receipts in 24 hours (request::DAILY_SUBMISSIONS, counted
+  from the history); the next one is refused with "error:dailylimit", so one account cannot flood the review queue.
+- The review page shows "Also used on other requests" with links when the same transaction ID (ignoring case and
+  spaces) appears on another submitted request (request::same_txnid()).
+- Reviewer digest (one summary a day instead of a message per receipt) is on: default 1 in settings.php and set
+  by 070-enrol.php (owner, 2026-12-03). The review queue still shows everything live.
+- paygw_hikmahtransfer 2026120300. New PHPUnit tests: daily limit, repeated transaction ID.
+- Checked on dev: configure turns the digest on; a shared transaction ID is flagged on the review page.
+
 ## 2026-12-03 — Nginx limits against bots on public forms and pages
 
 - Newsletter sign-up and Contact us (POST to local/hikmahaccess/news_subscribe.php, theme/hikmah/contact.php,

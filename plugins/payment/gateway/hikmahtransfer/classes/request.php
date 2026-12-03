@@ -41,6 +41,8 @@ class request {
     public const GATEWAY = 'hikmahtransfer';
     /** @var string File area for receipts (system context, itemid = request id). */
     public const FILEAREA = 'receipt';
+    /** @var int At most this many receipts per learner in 24 hours, so one account cannot flood the review queue. */
+    public const DAILY_SUBMISSIONS = 5;
 
     /** @var string Created, nothing submitted yet. */
     public const STATUS_DRAFT = 'draft';
@@ -313,6 +315,9 @@ class request {
         if (self::already_enrolled($request->component, $request->paymentarea, (int) $request->itemid, $userid)) {
             throw new \moodle_exception('error:alreadyenrolled', 'paygw_hikmahtransfer');
         }
+        if (self::submissions_today($userid) >= self::DAILY_SUBMISSIONS) {
+            throw new \moodle_exception('error:dailylimit', 'paygw_hikmahtransfer', '', self::DAILY_SUBMISSIONS);
+        }
         $validated = receipt::validate_draft($draftitemid, $userid);
 
         $changed = self::change_status(
@@ -340,6 +345,44 @@ class request {
             notifier::submitted($request);
         }
         return $changed;
+    }
+
+    /**
+     * How many receipts a learner submitted in the last 24 hours (moves to pending made by that learner).
+     *
+     * @param int $userid
+     * @return int
+     */
+    public static function submissions_today(int $userid): int {
+        global $DB;
+        return $DB->count_records_select(
+            self::TABLE_HISTORY,
+            'userid = :userid AND tostatus = :pending AND timecreated > :since',
+            ['userid' => $userid, 'pending' => self::STATUS_PENDING, 'since' => time() - DAYSECS]
+        );
+    }
+
+    /**
+     * Other requests that give the same transaction ID (ignoring case and spaces), newest first, so the reviewer
+     * notices one bank transfer claimed for several courses or by several people.
+     *
+     * @param stdClass $request
+     * @return stdClass[] id, userid, status, timesubmitted
+     */
+    public static function same_txnid(stdClass $request): array {
+        global $DB;
+        $txnid = \core_text::strtolower(trim((string) $request->txnid));
+        if ($txnid === '') {
+            return [];
+        }
+        $select = 'id <> :id AND ' . $DB->sql_equal('txnid', ':txnid', false, false) . ' AND status <> :draft';
+        return array_values($DB->get_records_select(
+            self::TABLE,
+            $select,
+            ['id' => $request->id, 'txnid' => $txnid, 'draft' => self::STATUS_DRAFT],
+            'timesubmitted DESC, id DESC',
+            'id, userid, status, timesubmitted'
+        ));
     }
 
     /**

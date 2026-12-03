@@ -123,6 +123,17 @@ if ($id) {
     }
 
     $paid = $request->paidamount !== null ? (float) $request->paidamount : null;
+    // The same transaction ID on other requests: one transfer claimed more than once.
+    $sametxnid = [];
+    foreach (request::same_txnid($request) as $other) {
+        $otheruser = core_user::get_user($other->userid);
+        $sametxnid[] = [
+            'url' => (new moodle_url($baseurl, ['id' => $other->id]))->out(false),
+            'id' => $other->id,
+            'learner' => $otheruser ? fullname($otheruser) : '',
+            'status' => request::status_display($other->status),
+        ];
+    }
     $context = [
         'id' => $request->id,
         'backurl' => $baseurl->out(false),
@@ -137,6 +148,8 @@ if ($id) {
         'amountmismatch' => $paid !== null && abs($paid - (float) $request->amount) > 0.004,
         'method' => $request->method ? get_string('method_' . $request->method, 'paygw_hikmahtransfer') : '',
         'txnid' => (string) $request->txnid,
+        'sametxnid' => $sametxnid,
+        'hassametxnid' => !empty($sametxnid),
         'paiddate' => $request->paiddate ? userdate($request->paiddate, get_string('strftimedate', 'langconfig')) : '',
         'submitted' => $request->timesubmitted ? userdate($request->timesubmitted, $dateformat) : '',
         'status' => request::status_display($request->status),
