@@ -6,6 +6,27 @@
 
 - Live class stylesheet: primary and focus-outline colours lightened (#1597d5) to keep 3:1 on the dark meeting area and the light panels. Not checked in a real class.
 
+## 2026-12-03 — Newsletter sign-up: bot trap, hourly cap, cleanup
+
+- Footer newsletter form has a hidden "website" field (off-screen, tabindex -1, aria-hidden). Only bots fill it;
+  news_subscribe.php then answers as if it worked and stores and sends nothing.
+- news::subscribe() sends at most 50 confirmation emails an hour for the whole site (news::HOURLY_LIMIT); over the
+  limit it answers the same way and stores nothing, so bots cannot use the form to mail in bulk.
+- New daily task purge_news deletes sign-ups not confirmed within 7 days (news::UNCONFIRMED_DAYS).
+- local_hikmahaccess 2026120300, theme_hikmah 2026120300. New PHPUnit tests: hourly limit, purge.
+- Checked on dev: a post with the hidden field filled stores nothing, a normal sign-up is stored; the footer
+  looks as before.
+
+## 2026-12-03 — reCAPTCHA required on public sites, and on password reset
+
+- 030-auth.php stops configure.sh on staging and prod when RECAPTCHA_SITE_KEY or RECAPTCHA_SECRET_KEY is empty,
+  instead of quietly turning the bot check off. Dev may still run without keys.
+- With keys set, the password-reset form also has the "I'm not a robot" check (enableforgotpasswordrecaptcha),
+  as sign-up and Contact us already do. Sign-in stays without one (owner decision 2026-12-03); enableloginrecaptcha
+  is set to 0 explicitly.
+- Checked on dev: no changes on a second run; SITE_ENV=staging without keys stops with a clear message; with keys
+  both checks switch on.
+
 ## 2026-12-03 — Nginx limits against bots on public forms and pages
 
 - Newsletter sign-up and Contact us (POST to local/hikmahaccess/news_subscribe.php, theme/hikmah/contact.php,

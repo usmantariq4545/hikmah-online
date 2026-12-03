@@ -32,6 +32,12 @@ class news {
     /** @var string Table name. */
     public const TABLE = 'local_hikmahaccess_news';
 
+    /** @var int At most this many confirmation emails an hour for the whole site, so bots cannot mail in bulk. */
+    public const HOURLY_LIMIT = 50;
+
+    /** @var int Unconfirmed sign-ups older than this many days are deleted by the purge task. */
+    public const UNCONFIRMED_DAYS = 7;
+
     /**
      * Adds an address (unconfirmed) and sends the confirmation email. An address that is already confirmed, or was
      * sent a confirmation in the last 24 hours, gets no new email, so the form cannot be used to flood an inbox.
@@ -49,6 +55,10 @@ class news {
         if ($row && ($row->confirmed || $row->timecreated > time() - DAYSECS)) {
             return true;
         }
+        if (self::hourly_limit_reached()) {
+            // Same answer as success, so a bot cannot tell; no row and no email.
+            return true;
+        }
         if (!$row) {
             $row = (object) ['email' => $email, 'confirmed' => 0, 'timeconfirmed' => 0];
         }
@@ -61,6 +71,37 @@ class news {
         }
         self::send_confirmation($row);
         return true;
+    }
+
+    /**
+     * Whether the site has already sent HOURLY_LIMIT confirmation emails in the last hour.
+     *
+     * @return bool
+     */
+    public static function hourly_limit_reached(): bool {
+        global $DB;
+        $sent = $DB->count_records_select(
+            self::TABLE,
+            'confirmed = 0 AND timecreated > :since',
+            ['since' => time() - HOURSECS]
+        );
+        return $sent >= self::HOURLY_LIMIT;
+    }
+
+    /**
+     * Deletes sign-ups that were never confirmed within UNCONFIRMED_DAYS.
+     *
+     * @return int number of rows deleted
+     */
+    public static function purge_unconfirmed(): int {
+        global $DB;
+        $select = 'confirmed = 0 AND timecreated < :before';
+        $params = ['before' => time() - self::UNCONFIRMED_DAYS * DAYSECS];
+        $count = $DB->count_records_select(self::TABLE, $select, $params);
+        if ($count) {
+            $DB->delete_records_select(self::TABLE, $select, $params);
+        }
+        return $count;
     }
 
     /**

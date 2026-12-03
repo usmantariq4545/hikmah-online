@@ -102,6 +102,7 @@ $string['signupstrength_strong'] = 'Strong';
 $string['signupstrength_weak'] = 'Weak';
 $string['signupwith'] = 'Continue with {$a}';
 $string['task_publishcourses'] = 'Make scheduled courses public';
+$string['task_purgenews'] = 'Delete newsletter sign-ups that were never confirmed';
 $string['task_syncpeers'] = 'Apply the classmates messaging rule to all students';
 $string['termsofuse'] = 'Terms of Use';
 $string['visibility'] = 'Visibility';
