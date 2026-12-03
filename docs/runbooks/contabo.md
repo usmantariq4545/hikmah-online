@@ -192,6 +192,15 @@ Restore from R2: `rclone copy r2:hikmah-backups/prod/<stamp> backups/prod/<stamp
 
 Keeps 7 daily, 4 weekly and 6 monthly sets on the server and copies each one to R2.
 
+6. Encrypt what goes to R2 (once; save the two passphrases it prints in the password manager):
+
+```bash
+HIKMAH_ENV=prod scripts/server/set-backup-crypt.sh      # wraps r2:hikmah-backups/encrypted, sets BACKUP_REMOTE
+HIKMAH_ENV=prod scripts/backup.sh                       # no "not encrypted" warning any more
+```
+
+After that, restore from R2 with `rclone copy backupcrypt:prod/<stamp> backups/prod/<stamp>`.
+
 Uptime, server, cron and backup alerts: `docs/runbooks/monitoring.md`.
 
 Start every container after a reboot (2026-11-23: after a kernel reboot the moodle container stayed

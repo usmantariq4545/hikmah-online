@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-04 — Off-host backups: encryption
+
+- New scripts/server/set-backup-crypt.sh (run once on the server): wraps the backup bucket in an rclone crypt remote
+  (backupcrypt:, under <remote>/encrypted), tests an encrypted upload, sets BACKUP_REMOTE=backupcrypt: and
+  BACKUP_REQUIRE_ENCRYPTION=1, and prints the two passphrases once for the password manager.
+- backup.sh warns on every run while BACKUP_REMOTE is not a crypt remote; with BACKUP_REQUIRE_ENCRYPTION=1 it refuses
+  to copy to a plain remote (the local set is still made). backup-restore.md and contabo.md (step 8.6) explain it.
+- Checked with a stub rclone: plain remote warns and copies; plain remote with the setting refuses (exit 1); crypt
+  remote copies without a warning. set-backup-crypt.sh was not run (no rclone or R2 on the laptop).
+
 ## 2026-12-03 — Live class contrast
 
 ### Fixed

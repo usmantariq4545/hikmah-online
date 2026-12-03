@@ -51,6 +51,18 @@ ls -lh "$DEST"
 REMOTE="$(env_value BACKUP_REMOTE || true)"
 if [ -n "$REMOTE" ]; then
     if command -v rclone >/dev/null 2>&1; then
+        # The sets hold every user's data and password hashes: off-host they should be encrypted, through an rclone
+        # "crypt" remote (scripts/server/set-backup-crypt.sh). BACKUP_REQUIRE_ENCRYPTION=1 refuses a plain remote.
+        remotetype="$(rclone config show "${REMOTE%%:*}" 2>/dev/null | sed -n 's/^type *= *//p' | head -1)"
+        if [ "$remotetype" != "crypt" ]; then
+            if [ "$(env_value BACKUP_REQUIRE_ENCRYPTION || true)" = "1" ]; then
+                echo "BACKUP_REMOTE ($REMOTE) is not an rclone crypt remote and BACKUP_REQUIRE_ENCRYPTION=1:" \
+                    "nothing copied off-host. Run scripts/server/set-backup-crypt.sh." >&2
+                exit 1
+            fi
+            echo "WARNING: BACKUP_REMOTE ($REMOTE) is not encrypted (rclone remote type '${remotetype:-unknown}')." \
+                "Run scripts/server/set-backup-crypt.sh, then set BACKUP_REQUIRE_ENCRYPTION=1." >&2
+        fi
         say "Copying off-host to $REMOTE"
         rclone copy "$DEST" "$REMOTE/$HIKMAH_ENV/$STAMP"
     else
