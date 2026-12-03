@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-04 — Dev: email reaches Mailpit again
+
+- compose.dev.yml now also clears SMTP_SECURE, SMTP_USER and SMTP_PASSWORD for moodle and cron. With the real
+  provider's SMTP_SECURE=tls in .env.dev, every email on the laptop failed ("SMTP connect() failed") because Mailpit
+  has no TLS. Dev only; staging and prod are unchanged.
+
 ## 2026-12-03 — Live class contrast
 
 ### Fixed
