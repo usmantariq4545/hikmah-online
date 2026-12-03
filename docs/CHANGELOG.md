@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-04 — Newsletter: confirm with a button (double opt-in)
+
+- The confirmation link in the newsletter email now opens a page with a "Confirm subscription" button, like the
+  unsubscribe link. Email scanners that open every link no longer confirm sign-ups by themselves; only a POST with
+  the session key does.
+- local_hikmahaccess 2026120400 (new strings news_confirm, news_confirm_question).
+- Checked on dev: opening the link, a GET with confirm=1, and a POST with a wrong sesskey leave the address
+  unconfirmed; pressing the button confirms it; an unknown token shows "no longer valid" after the press.
+
 ## 2026-12-03 — Live class contrast
 
 ### Fixed
