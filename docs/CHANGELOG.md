@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- Live class stylesheet, contrast: primary and primary-button background stay #0a6a9c (white text 5.91:1); link and focus outline are #1597d5 (5.3:1 on ink). `--color-gray` and `--color-heading` left as they were: they also colour the light user list. From the BBB 3.0 source (`bigbluebutton-html5/imports/ui/components/common/button/styles.js`), the dialog "No" button (`color="secondary"`) takes its text from `--color-gray` on `--color-white`, not from `--btn-default-*`; ghost-primary buttons take their text from `--btn-primary-bg`. Not checked in a real class.
+- Live class stylesheet, contrast (BBB 4.0.1, dark mode via Dark Reader): primary and primary-button background stay #0a6a9c (white text 5.91:1); link and focus outline are #1597d5 (5.3:1 on ink, 4.08:1 on the #2D2F38 dialog); `--darkreader-text--color-primary: #8fd0ee !important` fixes the outlined "No" dialog button (2.26:1 to 7.89:1). `--color-gray` and `--color-heading` unchanged (shared with the light user list). Other `--darkreader-*` variables not tested.
 
 ## 2026-12-04 — Transfer payments: current price, no self-approval, closed courses refused
 

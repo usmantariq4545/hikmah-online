@@ -37,3 +37,12 @@
     --item-focus-border: #1597d5; /* 3:1 or better on ink and paper (WCAG 1.4.11) */
     --color-heading: #1a1a1a;
 }
+
+/*
+ * BBB 4.0 dark mode runs Dark Reader, which copies --color-primary into its own variable. The
+ * outlined "No" dialog button then shows #0a6a9c on the #2D2F38 dialog (2.26:1). This light sky
+ * gives 7.89:1. !important because Dark Reader sets the variable itself, after this sheet loads.
+ */
+:root {
+    --darkreader-text--color-primary: #8fd0ee !important;
+}
