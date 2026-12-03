@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-03 — Live class contrast
+
+### Fixed
+
+- Live class stylesheet, contrast (BBB 4.0.1, dark mode via Dark Reader): primary and primary-button background stay #0a6a9c (white text 5.91:1); focus outline is #1597d5 (5.3:1 on ink), link stays #0a6a9c in light mode and `--darkreader-text--color-link: #8fd0ee !important` covers dark mode (name follows Dark Reader pattern, not checked live); `--darkreader-text--color-primary: #8fd0ee !important` fixes the outlined "No" dialog button (2.26:1 to 7.89:1). `--color-gray` and `--color-heading` unchanged (shared with the light user list). Other `--darkreader-*` variables not tested.
+
 ## 2026-12-03 — Decision: keep enrol_apply for launch, with a Behat journey test
 
 - Owner decision: keep the third-party enrol_apply (emeneo, pinned at 867e248) for launch even though it is
