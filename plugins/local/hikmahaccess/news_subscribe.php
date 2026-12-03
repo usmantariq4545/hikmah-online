@@ -29,6 +29,11 @@ require_sesskey();
 $email = required_param('email', PARAM_RAW_TRIMMED);
 $return = new moodle_url(optional_param('returnurl', '/', PARAM_LOCALURL));
 
+// Honeypot: the "website" field is hidden from people, so only bots fill it in. Answer as if it worked, send nothing.
+if (optional_param('website', '', PARAM_RAW_TRIMMED) !== '') {
+    redirect($return, get_string('news_checkinbox', 'local_hikmahaccess'), null, \core\output\notification::NOTIFY_SUCCESS);
+}
+
 // A few sign-ups per browser session at most, so the form cannot be used to send mail to many addresses.
 $SESSION->hknewscount = ($SESSION->hknewscount ?? 0) + 1;
 if ($SESSION->hknewscount > 3) {
