@@ -23,7 +23,7 @@ Feature: Approval enrolment with enrol_apply
     And I log in as "admin"
     And I add "Course enrol confirmation" enrolment method in "Course 1" with:
       | Allow new course enrol request | Yes     |
-      | Default assigned role          | Student |
+      | roleid                         | Student |
     And I log out
 
   Scenario: An application stays pending until a manager approves it
