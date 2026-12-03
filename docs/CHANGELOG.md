@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-03 — Nginx limits against bots on public forms and pages
+
+- Newsletter sign-up and Contact us (POST to local/hikmahaccess/news_subscribe.php, theme/hikmah/contact.php,
+  user/contactsitesupport.php): at most 5 a minute per visitor together (zone hkspam, burst 5), so bots cannot
+  use them to send mail in bulk.
+- Catalog, course pages and certificate check (theme/hikmah/catalog.php and verify.php,
+  local/hikmahurls/course.php): 2 a second per visitor with bursts of 60 (zone hkpublic); normal browsing and a
+  class on one network are not affected, bulk crawling is slowed. Both limits also match a path after ".php".
+- Checked on dev: 12 quick newsletter posts gave 429 from the 7th; 90 quick /courses requests gave 66 pages then
+  429; the home page and GET /contact are not limited.
+
 ## 2026-12-02 — Two-step sign-in: emailed code by default, authenticator app as the alternative
 
 - 020-security.php: `factor_email` on (weight 100) and `factor_order` = `email,totp,grace,role`. Staff now get a
