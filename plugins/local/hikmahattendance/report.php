@@ -106,11 +106,11 @@ if ($download) {
     ]);
     $exported = gmdate('Y-m-d H:i:s') . ' UTC';
     foreach ($rows as $row) {
-        $export->add_data([
+        $export->add_data(\local_hikmahattendance\local\csv::row([
             $row['session'], $row['learner'], $row['attendedminutes'], $row['classminutes'], $row['percent'],
             $row['threshold'], $row['computed']['label'], $row['final']['label'], $row['reason'], $row['register'],
             $row['markedby'], $row['state'], $row['applied'], $exported,
-        ]);
+        ]));
     }
     $export->download_file();
     exit;
