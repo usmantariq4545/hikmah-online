@@ -88,7 +88,8 @@ jobs:
         run: |
           commit="$(grep -E "^[a-z_]+\|${EXTRA}\|" repo/versions.lock | cut -d'|' -f3)"
           [ -n "$commit" ] || { echo "No pinned commit for $EXTRA in versions.lock" >&2; exit 1; }
-          dir="extra-plugins/$(basename "$EXTRA")"
+          # The folder "moodle-plugin-ci install" reads extra plugins from (its --extra-plugins default).
+          dir="moodle-plugin-ci-plugins/$(basename "$EXTRA")"
           git init -q "$dir"
           git -C "$dir" fetch -q --depth 1 "https://github.com/$EXTRA.git" "$commit"
           git -C "$dir" checkout -q FETCH_HEAD
