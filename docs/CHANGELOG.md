@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-04 — CI and supply chain hardening
+
+- Every GitHub Action is pinned to a commit SHA (the commit its current major tag points to, noted as # vN), so a
+  moved tag cannot change what runs. Majors are unchanged.
+- ci.yml and secrets.yml run with a read-only token (permissions: contents: read); checkout keeps no credentials
+  in ci.yml, secrets.yml, build.yml and bbb-loadtest.yml (amd-build.yml still pushes, so it keeps them).
+- CI checks the third-party plugins at the commits pinned in versions.lock (mod_attendance, enrol_apply,
+  tool_certificate), the same code the image ships, instead of their latest default branch.
+- scripts/dev/build-amd.sh checks the Node download against nodejs.org's SHASUMS256.txt before unpacking it.
+- Left for the owner (GitHub settings): a tag ruleset for v* (build.yml publishes images on tags), secret scanning
+  and push protection.
+
 ## 2026-12-03 — Live class contrast
 
 ### Fixed

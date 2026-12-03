@@ -40,8 +40,10 @@ jobs:
       end_at: ${{ steps.plan.outputs.end_at }}
       shards: ${{ steps.plan.outputs.shards }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
       - name: Check secrets
@@ -83,8 +85,10 @@ jobs:
       run:
         working-directory: tests/loadtest/bbb
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
           cache: npm
@@ -107,7 +111,7 @@ jobs:
           DELAY=$((TARGET - $(date +%s)))
           if [ "$DELAY" -lt 0 ]; then DELAY=0; fi
           START_DELAY_S=$DELAY node bots.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: shard-${{ matrix.shard }}
@@ -119,8 +123,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
       - name: Poll the meeting
@@ -145,7 +151,7 @@ jobs:
             fi
             sleep 20
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: monitor
@@ -158,8 +164,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
       - name: End the meeting
@@ -168,7 +176,7 @@ jobs:
           BBB_SECRET: ${{ secrets.BBB_SECRET }}
           MEETING_ID: ${{ needs.setup.outputs.meeting_id }}
         run: node tests/loadtest/bbb/bbb-api.mjs end "$MEETING_ID" || true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: results
           merge-multiple: true
@@ -177,7 +185,7 @@ jobs:
         run: |
           mkdir -p results
           node tests/loadtest/bbb/report.mjs results | tee -a "$GITHUB_STEP_SUMMARY" > results/report.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: loadtest-report
           path: results/
