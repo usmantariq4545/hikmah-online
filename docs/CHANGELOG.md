@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-04 — Newsletter export: dates keep their leading zero
+
+### Fixed
+
+- The "Since" column of the newsletter CSV (Site administration > Newsletter > Download) read 2026-12-1 instead of
+  2026-12-01: Moodle's userdate() drops the leading zero of the day unless told not to. Now passes fixday = false.
+
 ## 2026-12-03 — Live class contrast
 
 ### Fixed

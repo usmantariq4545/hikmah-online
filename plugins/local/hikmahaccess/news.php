@@ -40,7 +40,7 @@ if (optional_param('download', 0, PARAM_BOOL)) {
             'since' => get_string('news_since', 'local_hikmahaccess'),
             'unsubscribe' => get_string('news_unsubscribelink', 'local_hikmahaccess')],
         new ArrayIterator($people),
-        fn($p) => ['email' => $p->email, 'source' => $source($p), 'since' => userdate($p->time, '%Y-%m-%d'),
+        fn($p) => ['email' => $p->email, 'source' => $source($p), 'since' => userdate($p->time, '%Y-%m-%d', 99, false),
             'unsubscribe' => $p->unsubscribeurl]
     );
     die();
