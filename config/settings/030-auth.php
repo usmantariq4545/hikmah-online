@@ -14,8 +14,18 @@ hk_set('showloginform', 1);
 hk_set('loginpageautofocus', 0);
 hk_set('recaptchapublickey', hk_env('RECAPTCHA_SITE_KEY', ''));
 hk_set('recaptchaprivatekey', hk_env('RECAPTCHA_SECRET_KEY', ''), null, true);
-// The "I'm not a robot" check on the sign-up form, once both keys are set.
-hk_set('recaptcha', hk_env('RECAPTCHA_SITE_KEY') && hk_env('RECAPTCHA_SECRET_KEY') ? 1 : 0, 'auth_email');
+$hkcaptcha = hk_env('RECAPTCHA_SITE_KEY') && hk_env('RECAPTCHA_SECRET_KEY');
+// On public sites the "I'm not a robot" check must never switch off quietly because the keys went missing
+// from the env file: stop here instead. Dev may run without it.
+if (!$hkcaptcha && hk_env('SITE_ENV', 'dev') !== 'dev') {
+    cli_error('RECAPTCHA_SITE_KEY and RECAPTCHA_SECRET_KEY must be set on ' . hk_env('SITE_ENV') .
+        ': without them sign-up, password reset and Contact us have no bot check.');
+}
+// The "I'm not a robot" check on the sign-up and password-reset forms (Contact us shows it whenever the keys are
+// set). Sign-in has none on purpose (owner, 2026-12-03): the Nginx limit and account lockout cover it.
+hk_set('recaptcha', $hkcaptcha ? 1 : 0, 'auth_email');
+hk_set('enableforgotpasswordrecaptcha', $hkcaptcha ? 1 : 0);
+hk_set('enableloginrecaptcha', 0);
 
 // The Moodle app signs in through the website's own sign-in page (embedded browser), so two-step sign-in,
 // Google sign-in and the sign-in limits apply there too (3 = tool_mobile\api::LOGIN_VIA_EMBEDDED_BROWSER).
