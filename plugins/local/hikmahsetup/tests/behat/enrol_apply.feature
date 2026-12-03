@@ -21,9 +21,9 @@ Feature: Approval enrolment with enrol_apply
     And the following "activities" exist:
       | activity | name         | course | idnumber |
       | page     | Welcome page | C1     | page1    |
-    And the following config values are set as admin:
-      | enrol_plugins_enabled | manual,self,apply |
     And I log in as "admin"
+    And I navigate to "Plugins > Enrolments > Manage enrol plugins" in site administration
+    And I click on "Enable" "link" in the "Course enrol confirmation" "table_row"
     And I add "Course enrol confirmation" enrolment method in "Course 1" with:
       | Allow new course enrol request | Yes     |
       | roleid                         | Student |
