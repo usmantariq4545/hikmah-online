@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-03 — reCAPTCHA required on public sites, and on password reset
+
+- 030-auth.php stops configure.sh on staging and prod when RECAPTCHA_SITE_KEY or RECAPTCHA_SECRET_KEY is empty,
+  instead of quietly turning the bot check off. Dev may still run without keys.
+- With keys set, the password-reset form also has the "I'm not a robot" check (enableforgotpasswordrecaptcha),
+  as sign-up and Contact us already do. Sign-in stays without one (owner decision 2026-12-03); enableloginrecaptcha
+  is set to 0 explicitly.
+- Checked on dev: no changes on a second run; SITE_ENV=staging without keys stops with a clear message; with keys
+  both checks switch on.
+
 ## 2026-12-03 — Nginx limits against bots on public forms and pages
 
 - Newsletter sign-up and Contact us (POST to local/hikmahaccess/news_subscribe.php, theme/hikmah/contact.php,
