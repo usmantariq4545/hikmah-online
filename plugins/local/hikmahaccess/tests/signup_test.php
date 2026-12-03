@@ -60,9 +60,29 @@ final class signup_test extends \advanced_testcase {
         $without = $this->getDataGenerator()->create_user(['auth' => 'oauth2']);
         $this->assertSame(0, $DB->count_records('tool_policy_acceptances', ['userid' => $without->id]));
 
+        // A forged or left-over browser cookie no longer counts.
         $_COOKIE['hk_agreed'] = '1';
+        $cookie = $this->getDataGenerator()->create_user(['auth' => 'oauth2']);
+        $this->assertSame(0, $DB->count_records('tool_policy_acceptances', ['userid' => $cookie->id]));
+        unset($_COOKIE['hk_agreed']);
+
+        observer::remember_agreement();
         $with = $this->getDataGenerator()->create_user(['auth' => 'oauth2']);
         $this->assertSame(1, $DB->count_records('tool_policy_acceptances', ['userid' => $with->id, 'status' => 1]));
-        unset($_COOKIE['hk_agreed']);
+
+        // One account per tick: the next account in the same session must agree for itself.
+        $second = $this->getDataGenerator()->create_user(['auth' => 'oauth2']);
+        $this->assertSame(0, $DB->count_records('tool_policy_acceptances', ['userid' => $second->id]));
+
+        // A tick older than ten minutes has expired.
+        global $SESSION;
+        $SESSION->local_hikmahaccess_agreed = time() - observer::AGREEMENT_TTL - 1;
+        $late = $this->getDataGenerator()->create_user(['auth' => 'oauth2']);
+        $this->assertSame(0, $DB->count_records('tool_policy_acceptances', ['userid' => $late->id]));
+
+        // A manual (email) account is never accepted on its behalf.
+        observer::remember_agreement();
+        $manual = $this->getDataGenerator()->create_user(['auth' => 'manual']);
+        $this->assertSame(0, $DB->count_records('tool_policy_acceptances', ['userid' => $manual->id]));
     }
 }

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-04 — Google sign-up: policy agreement kept on the server, not in a cookie
+
+- Ticking the agreement box and choosing Continue with Google used to set a browser cookie (hk_agreed) that anyone
+  could forge and that counted for the next Google sign-up in that browser for ten minutes, even another person's.
+  The button now goes through local/hikmahaccess/agree.php (sesskey checked), which remembers the agreement in the
+  visitor's own Moodle session for ten minutes and forwards only to /auth/oauth2/login.php.
+- local_hikmahaccess\observer::user_created reads the session flag, uses it for one OAuth account only and ignores
+  it after ten minutes; the hk_agreed cookie is ignored.
+- PHPUnit: a forged cookie does not count; one account per tick; an expired tick does not count; a manual account
+  is never accepted on its behalf.
+- Checked on dev: agree.php without sesskey is refused; an external, protocol-relative or other local "next" goes
+  back to sign-up; the OAuth login URL is forwarded. Not checked end to end: Google sign-in is not set up on dev.
+
 ## 2026-12-03 — Live class contrast
 
 ### Fixed
