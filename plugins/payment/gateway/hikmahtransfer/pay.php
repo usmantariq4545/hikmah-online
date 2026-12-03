@@ -76,6 +76,17 @@ if (request::already_enrolled($component, $paymentarea, $itemid, (int) $USER->id
     redirect($successurl, $notice, null, \core\output\notification::NOTIFY_INFO);
 }
 
+// A switched-off, closed or hidden paid enrolment takes no new payments; a receipt already waiting can still be viewed.
+$open = request::open_for_user($component, $paymentarea, $itemid, (int) $USER->id);
+if (!request::item_available($component, $paymentarea, $itemid) && (!$open || $open->status !== request::STATUS_PENDING)) {
+    redirect(
+        new moodle_url('/payment/gateway/hikmahtransfer/status.php'),
+        get_string('error:unavailable', 'paygw_hikmahtransfer'),
+        null,
+        \core\output\notification::NOTIFY_ERROR
+    );
+}
+
 $request = request::get_or_create_draft($component, $paymentarea, $itemid, (int) $USER->id);
 $statusurl = new moodle_url('/payment/gateway/hikmahtransfer/status.php', ['id' => $request->id]);
 if ($request->status === request::STATUS_PENDING) {

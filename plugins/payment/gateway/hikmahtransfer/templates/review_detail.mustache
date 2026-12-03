@@ -59,13 +59,22 @@
                 <dl class="hk-facts">
                     <div><dt>{{#str}}col_learner, paygw_hikmahtransfer{{/str}}</dt><dd>{{learner}}<br><span class="text-muted small">{{learneremail}}</span></dd></div>
                     <div><dt>{{#str}}col_item, paygw_hikmahtransfer{{/str}}</dt><dd>{{{item}}}</dd></div>
-                    <div><dt>{{#str}}amountdue, paygw_hikmahtransfer{{/str}}</dt><dd>{{amount}}</dd></div>
+                    <div>
+                        <dt>{{#str}}amountdue, paygw_hikmahtransfer{{/str}}</dt>
+                        <dd>{{amount}}{{#pricechanged}} <span class="hk-chip hk-chip--warning">{{#str}}pricechanged, paygw_hikmahtransfer, {{livefee}}{{/str}}</span>{{/pricechanged}}</dd>
+                    </div>
                     <div>
                         <dt>{{#str}}col_paidamount, paygw_hikmahtransfer{{/str}}</dt>
                         <dd>{{paidamount}}{{#amountmismatch}} <span class="hk-chip hk-chip--danger">{{#str}}amountmismatch, paygw_hikmahtransfer{{/str}}</span>{{/amountmismatch}}</dd>
                     </div>
                     <div><dt>{{#str}}field_method, paygw_hikmahtransfer{{/str}}</dt><dd>{{method}}</dd></div>
-                    <div><dt>{{#str}}col_txnid, paygw_hikmahtransfer{{/str}}</dt><dd>{{txnid}}</dd></div>
+                    <div>
+                        <dt>{{#str}}col_txnid, paygw_hikmahtransfer{{/str}}</dt>
+                        <dd>{{txnid}}{{#hassametxnid}} <span class="hk-chip hk-chip--danger">{{#str}}sametxnid, paygw_hikmahtransfer{{/str}}</span>
+                            <ul class="list-unstyled small mb-0">
+                                {{#sametxnid}}<li><a href="{{url}}">#{{id}}</a> · {{learner}} · <span class="hk-chip {{status.class}}">{{status.label}}</span></li>{{/sametxnid}}
+                            </ul>{{/hassametxnid}}</dd>
+                    </div>
                     <div><dt>{{#str}}field_paiddate, paygw_hikmahtransfer{{/str}}</dt><dd>{{paiddate}}</dd></div>
                     <div><dt>{{#str}}col_submitted, paygw_hikmahtransfer{{/str}}</dt><dd>{{submitted}}</dd></div>
                     <div>
@@ -94,6 +103,11 @@
                     </form>
                 </div>
             {{/candecide}}
+            {{#ownrequest}}
+                <div class="hk-panel" data-hk-reveal>
+                    <p class="mb-0">{{#str}}error:ownrequest, paygw_hikmahtransfer{{/str}}</p>
+                </div>
+            {{/ownrequest}}
 
             <div class="hk-panel" data-hk-reveal>
                 <h3 class="h5 mb-3">{{#str}}history, paygw_hikmahtransfer{{/str}}</h3>
