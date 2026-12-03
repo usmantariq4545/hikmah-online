@@ -52,6 +52,7 @@ fetch "$MOODLE_REPO" "$MOODLE_COMMIT" "$DEST"
 echo "$PLUGINS" | while IFS='|' read -r name repo commit path; do
     [ -n "$name" ] || continue
     fetch "$repo" "$commit" "$DEST/$path"
+    sh "$(dirname "$0")/apply-patches.sh" "$name" "$DEST/$path" "$(dirname "$0")/../patches"
 done
 
 echo "$MOODLE_TAG" > "$DEST/.hikmah-moodle-tag"

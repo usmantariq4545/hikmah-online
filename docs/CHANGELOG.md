@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-03 — Decision: keep enrol_apply for launch, with a Behat journey test
+
+- Owner decision: keep the third-party enrol_apply (emeneo, pinned at 867e248) for launch even though it is
+  unmaintained (moodle.org lists support only to 4.1). Build our own approval enrolment plugin
+  enrol_hikmahapprove after the pilot. enrol_gapply (maintained) only lists Moodle up to 5.1.
+- Recorded in versions.lock and the PRD open-decisions table.
+- New Behat feature plugins/local/hikmahsetup/tests/behat/enrol_apply.feature: learner applies, stays out of the
+  course, a manager confirms, learner gets access. The local_hikmahsetup CI job now installs enrol_apply.
+- enrol_apply raised a Moodle 5.3 debugging notice (no setType() for customtext2 in its edit form), which failed
+  the Behat run. Fixed with patches/enrol_apply/0001-settype-customtext2.patch, applied after download by the new
+  scripts/apply-patches.sh (called from fetch-moodle.sh and the CI job; idempotent, fails if it does not apply).
+  The Dockerfile source stage now installs git and copies patches/.
+- Second enrol_apply patch, 0002-remove-dropped-profile-fields.patch: the manager notification mail body read
+  profile fields Moodle has removed (url, icq, skype, aim, yahoo, msn), a PHP warning on 5.3 that broke
+  "Enrol me" in Behat. No other removed fields or APIs found in enrol_apply.
+
 ## 2026-12-04 — Transfer payments: current price, no self-approval, closed courses refused
 
 - paygw_hikmahtransfer: a draft, or a request sent back for resubmission, is re-priced to the current fee (plus
