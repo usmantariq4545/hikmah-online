@@ -26,6 +26,17 @@
 - paygw_hikmahtransfer 2026120300. New PHPUnit tests: daily limit, repeated transaction ID.
 - Checked on dev: configure turns the digest on; a shared transaction ID is flagged on the review page.
 
+## 2026-12-03 — Newsletter sign-up: bot trap, hourly cap, cleanup
+
+- Footer newsletter form has a hidden "website" field (off-screen, tabindex -1, aria-hidden). Only bots fill it;
+  news_subscribe.php then answers as if it worked and stores and sends nothing.
+- news::subscribe() sends at most 50 confirmation emails an hour for the whole site (news::HOURLY_LIMIT); over the
+  limit it answers the same way and stores nothing, so bots cannot use the form to mail in bulk.
+- New daily task purge_news deletes sign-ups not confirmed within 7 days (news::UNCONFIRMED_DAYS).
+- local_hikmahaccess 2026120300, theme_hikmah 2026120300. New PHPUnit tests: hourly limit, purge.
+- Checked on dev: a post with the hidden field filled stores nothing, a normal sign-up is stored; the footer
+  looks as before.
+
 ## 2026-12-03 — reCAPTCHA required on public sites, and on password reset
 
 - 030-auth.php stops configure.sh on staging and prod when RECAPTCHA_SITE_KEY or RECAPTCHA_SECRET_KEY is empty,
