@@ -131,7 +131,7 @@ class featured {
             'dates' => $dates,
             'sessions' => $sessions,
             'hassessions' => !empty($sessions),
-            'facts' => course_detail::facts($card, $fields, get_course($course->id), $rooms),
+            'facts' => self::box_facts(course_detail::facts($card, $fields, get_course($course->id), $rooms)),
             'teacher' => self::teacher($course, (string) ($fields['credentials'] ?? '')),
             'mode' => $card['mode'],
             'islive' => $card['islive'],
@@ -143,6 +143,27 @@ class featured {
             'enrolurl' => $actionurl,
             'detailurl' => $detailurl,
         ];
+    }
+
+    /**
+     * The home box shows the course page facts without Length and Access (the left column already shows the
+     * length; owner, 2026-12-05), and "Starts" reads "Starting from".
+     *
+     * @param array $facts course_detail::facts() result
+     * @return array
+     */
+    public static function box_facts(array $facts): array {
+        $box = [];
+        foreach ($facts as $fact) {
+            if (in_array($fact['key'], ['fact_length', 'fact_access'], true)) {
+                continue;
+            }
+            if ($fact['key'] === 'fact_starts') {
+                $fact['label'] = get_string('home2_fact_startingfrom', 'theme_hikmah');
+            }
+            $box[] = $fact;
+        }
+        return $box;
     }
 
     /**

@@ -130,13 +130,13 @@ class course_detail {
      * @param array $fields course custom field values
      * @param \stdClass $course
      * @param array $rooms featured::rooms() result
-     * @return array list of [label, value, istime, start, end, iso]
+     * @return array list of [key, label, value, istime, start, end, iso]
      */
     public static function facts(array $card, array $fields, \stdClass $course, array $rooms): array {
         $facts = [];
         $add = static function (string $label, ?string $value, array $extra = []) use (&$facts): void {
             if ($value !== null && $value !== '') {
-                $facts[] = ['label' => get_string($label, 'theme_hikmah'), 'value' => $value,
+                $facts[] = ['key' => $label, 'label' => get_string($label, 'theme_hikmah'), 'value' => $value,
                     'istime' => !empty($extra)] + $extra;
             }
         };
