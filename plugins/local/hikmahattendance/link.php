@@ -49,6 +49,12 @@ if ($link && (int) $link->courseid !== (int) $course->id) {
     throw new moodle_exception('error:othercourse', 'local_hikmahattendance');
 }
 
+// Changing a link needs the right to take attendance in the activity it points at.
+$linkattendance = $link ? $DB->get_record('attendance', ['id' => $link->attendanceid, 'course' => $course->id]) : null;
+if ($link && (!$linkattendance || !manager::can_link($linkattendance, false))) {
+    throw new required_capability_exception($context, 'mod/attendance:takeattendances', 'nopermissions', '');
+}
+
 if ($link && $delete && data_submitted()) {
     require_sesskey();
     manager::delete_link((int) $link->id, (int) $USER->id);
@@ -65,14 +71,19 @@ $bbbs = [];
 foreach ($DB->get_records('bigbluebuttonbn', ['course' => $course->id], 'name', 'id, name') as $bbb) {
     $bbbs[$bbb->id] = format_string($bbb->name);
 }
-$attendances = $DB->get_records('attendance', ['course' => $course->id], 'name', 'id, name');
+$attendances = $DB->get_records('attendance', ['course' => $course->id], 'name', 'id, course, name');
 $linked = $DB->get_fieldset_select(manager::TABLE_LINK, 'sessionid', 'courseid = ?', [$course->id]);
 
 // Target is either an existing session ("s<id>") or a new session in an activity ("n<attendanceid>").
 $targets = [];
 foreach ($attendances as $attendance) {
     $name = format_string($attendance->name);
-    $targets['n' . $attendance->id] = get_string('form_newsession', 'local_hikmahattendance', $name);
+    if (manager::can_link($attendance, true)) {
+        $targets['n' . $attendance->id] = get_string('form_newsession', 'local_hikmahattendance', $name);
+    }
+    if (!manager::can_link($attendance, false)) {
+        continue;
+    }
     $sessions = $DB->get_records(
         'attendance_sessions',
         ['attendanceid' => $attendance->id],
@@ -108,16 +119,32 @@ $form = new \local_hikmahattendance\form\link_form($pageurl->out(false), [
     'default' => manager::default_threshold(),
 ]);
 
+if (!$targets) {
+    // Nothing this user may link to: every usable session is linked, and adding sessions needs an editing teacher.
+    echo $OUTPUT->header();
+    echo $OUTPUT->notification(get_string('link_notargets', 'local_hikmahattendance'), 'info', false);
+    echo $OUTPUT->continue_button($indexurl);
+    echo $OUTPUT->footer();
+    exit;
+}
+
 if ($form->is_cancelled()) {
     redirect($indexurl);
 }
 
 if ($data = $form->get_data()) {
+    if (!isset($bbbs[(int) $data->bbbid])) {
+        // The live class must be one of this course's.
+        throw new moodle_exception('invalidparameter', 'debug');
+    }
     $kind = substr($data->target, 0, 1);
     $targetid = (int) substr($data->target, 1);
     if ($kind === 'n') {
         // Create the attendance session for this class window through mod_attendance.
         $attendance = $DB->get_record('attendance', ['id' => $targetid, 'course' => $course->id], '*', MUST_EXIST);
+        if (!manager::can_link($attendance, true)) {
+            throw new required_capability_exception($context, 'mod/attendance:manageattendances', 'nopermissions', '');
+        }
         $sessionid = manager::create_session(
             $attendance,
             (int) $data->windowstart,
@@ -127,6 +154,11 @@ if ($data = $form->get_data()) {
         $attendanceid = (int) $attendance->id;
     } else {
         $session = $DB->get_record('attendance_sessions', ['id' => $targetid], '*', MUST_EXIST);
+        // The session must belong to an attendance activity in this course.
+        $attendance = $DB->get_record('attendance', ['id' => $session->attendanceid, 'course' => $course->id], '*', MUST_EXIST);
+        if (!manager::can_link($attendance, false)) {
+            throw new required_capability_exception($context, 'mod/attendance:takeattendances', 'nopermissions', '');
+        }
         $sessionid = (int) $session->id;
         $attendanceid = (int) $session->attendanceid;
     }
