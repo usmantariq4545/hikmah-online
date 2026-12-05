@@ -39,7 +39,7 @@ if ($ADMIN->fulltree) {
     );
     $enabled->set_updatedcallback(function () {
         $action = get_config('factor_hikmahemail', 'enabled') ? 'enable' : 'disable';
-        	ool_mfa\manager::do_factor_action('hikmahemail', $action);
+        \tool_mfa\manager::do_factor_action('hikmahemail', $action);
     });
     $settings->add($enabled);
 

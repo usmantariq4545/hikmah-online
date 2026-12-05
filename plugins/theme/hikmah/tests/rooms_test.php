@@ -61,23 +61,19 @@ final class rooms_test extends \advanced_testcase {
         $this->assertCount(2, featured::rooms(get_course($course->id)));
 
         $page = course_detail::export(get_course($course->id));
-        $this->assertTrue($page['hasschedule']);
-        $this->assertSame('Mon 7 Dec 2026', $page['sessions'][0]['date']);
-        $this->assertSame("8:00\u{2013}9:30 PM", $page['sessions'][0]['time']);
-        $this->assertSame($day1, $page['sessions'][0]['start']);
+        $this->assertArrayNotHasKey('sessions', $page);
         $times = array_values(array_filter($page['facts'], fn($f) => $f['istime']));
         $this->assertCount(1, $times);
         $this->assertSame("8:00\u{2013}9:30 PM (Pakistan time)", $times[0]['value']);
         $this->assertArrayNotHasKey('times', $page);
     }
 
-    public function test_no_live_classes_means_no_table(): void {
+    public function test_no_live_classes_means_no_class_time(): void {
         $this->resetAfterTest();
         $this->setAdminUser();
         $course = $this->getDataGenerator()->create_course();
 
         $page = course_detail::export(get_course($course->id));
-        $this->assertFalse($page['hassessions']);
-        $this->assertFalse($page['hasschedule']);
+        $this->assertEmpty(array_filter($page['facts'], fn($f) => $f['istime']));
     }
 }

@@ -86,4 +86,19 @@ final class featured_test extends \basic_testcase {
         // A pinned course that is not open for enrolment (not a candidate) is ignored.
         $this->assertSame(1, featured::pick($courses, self::NOW, 99));
     }
+
+    /**
+     * The home box drops Length and Access and labels the start "Starting from".
+     *
+     * @covers ::box_facts
+     */
+    public function test_box_facts(): void {
+        $facts = [];
+        foreach (['fact_mode', 'fact_starts', 'fact_classtime', 'fact_length', 'fact_access'] as $key) {
+            $facts[] = ['key' => $key, 'label' => $key, 'value' => 'x', 'istime' => false];
+        }
+        $box = featured::box_facts($facts);
+        $this->assertSame(['fact_mode', 'fact_starts', 'fact_classtime'], array_column($box, 'key'));
+        $this->assertSame(get_string('home2_fact_startingfrom', 'theme_hikmah'), $box[1]['label']);
+    }
 }

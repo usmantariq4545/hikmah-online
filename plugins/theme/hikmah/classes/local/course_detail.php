@@ -21,7 +21,7 @@ use moodle_url;
 use stdClass;
 
 /**
- * Builds the public course detail page: outcomes, syllabus, teachers, schedule, access policy and
+ * Builds the public course detail page: outcomes, syllabus, teachers, access policy and
  * the right enrol action for the current user (PRD CRS-02, ENR-01, ENR-02, ENR-04).
  *
  * @package    theme_hikmah
@@ -62,41 +62,22 @@ class course_detail {
 
         $teachers = [];
         foreach ($element->get_course_contacts() as $contact) {
-            $name = $contact['username'];
-            $initials = '';
-            foreach (preg_split('/\s+/', trim($name)) as $part) {
-                $initials .= \core_text::strtoupper(\core_text::substr($part, 0, 1));
+            $user = \core_user::get_user((int) $contact['user']->id);
+            if (!$user || $user->deleted) {
+                continue;
             }
-            $teachers[] = [
-                'name' => $name,
-                'role' => $contact['rolename'],
-                'initials' => \core_text::substr($initials, 0, 2),
-            ];
+            // Same card as the home featured box; the role shows when there are no credentials.
+            $teachers[] = featured::teacher_card($user, (string) ($fields['credentials'] ?? ''))
+                + ['role' => $contact['rolename']];
         }
 
         $rooms = featured::rooms($course);
         $facts = self::facts($card, $fields, $course, $rooms);
 
-        // Timetable from the live classes: one row per session. Pakistan time is the fallback; localtime.js shows the visitor's.
-        $sessions = [];
-        foreach ($rooms as $room) {
-            $sessions[] = [
-                'title' => $room['title'],
-                'date' => featured::zone_time($room['start'], 'Asia/Karachi', 'D j M Y'),
-                'time' => featured::time_range($room['start'], $room['end'], 'Asia/Karachi'),
-                'start' => $room['start'],
-                'end' => $room['end'],
-                'iso' => gmdate('c', $room['start']),
-            ];
-        }
-
         $syllabus = self::syllabus($course);
         $canedit = self::can_edit($context);
 
         return $card + [
-            'sessions' => $sessions,
-            'hassessions' => !empty($sessions),
-            'hasschedule' => !empty($sessions) || (string) ($fields['schedule'] ?? '') !== '',
             'description' => $description,
             'hasdescription' => $description !== '',
             'outcomes' => $outcomes,
@@ -111,8 +92,6 @@ class course_detail {
             'daysesskey' => $canedit ? sesskey() : '',
             'teacherlist' => $teachers,
             'hasteacherlist' => !empty($teachers),
-            'schedule' => (string) ($fields['schedule'] ?? ''),
-            'timezone' => \core_date::get_user_timezone(),
             'eligibility' => (string) ($fields['eligibility'] ?? ''),
             'prerequisites' => (string) ($fields['prerequisites'] ?? ''),
             'accesspolicy' => (string) ($fields['accesspolicy'] ?? ''),
@@ -130,13 +109,13 @@ class course_detail {
      * @param array $fields course custom field values
      * @param \stdClass $course
      * @param array $rooms featured::rooms() result
-     * @return array list of [label, value, istime, start, end, iso]
+     * @return array list of [key, label, value, istime, start, end, iso]
      */
     public static function facts(array $card, array $fields, \stdClass $course, array $rooms): array {
         $facts = [];
         $add = static function (string $label, ?string $value, array $extra = []) use (&$facts): void {
             if ($value !== null && $value !== '') {
-                $facts[] = ['label' => get_string($label, 'theme_hikmah'), 'value' => $value,
+                $facts[] = ['key' => $label, 'label' => get_string($label, 'theme_hikmah'), 'value' => $value,
                     'istime' => !empty($extra)] + $extra;
             }
         };
@@ -146,9 +125,16 @@ class course_detail {
         $add('fact_ends', !empty($course->enddate) ? userdate($course->enddate, get_string('strftimedate', 'langconfig')) : '');
         if ($rooms) {
             $first = $rooms[0];
-            $add('fact_classtime', get_string('localtime_pkt', 'theme_hikmah',
-                featured::time_range($first['start'], $first['end'], 'Asia/Karachi')),
-                ['start' => $first['start'], 'end' => $first['end'], 'iso' => gmdate('c', $first['start'])]);
+            $text = get_string(
+                'localtime_pkt',
+                'theme_hikmah',
+                featured::time_range($first['start'], $first['end'], 'Asia/Karachi')
+            );
+            $add('fact_classtime', $text, [
+                'start' => $first['start'],
+                'end' => $first['end'],
+                'iso' => gmdate('c', $first['start']),
+            ]);
         }
         $add('fact_length', $card['length']);
         $add('fact_access', (string) ($fields['accesspolicy'] ?? ''));

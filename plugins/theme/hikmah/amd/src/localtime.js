@@ -37,8 +37,9 @@ const render = (el) => {
     if (el.dataset.hkLocaltime === 'date') {
         const f = new Intl.DateTimeFormat(lang(), {weekday: 'short', day: 'numeric', month: 'short',
             year: el.dataset.year ? 'numeric' : undefined});
-        return f.formatToParts(start).filter((p) => p.type !== 'literal' || p.value.trim() !== ',')
-            .map((p) => p.value).join('').replace(/\s+/g, ' ').trim();
+        // Drop commas ("Mon, Dec 14" -> "Mon Dec 14") but keep the spaces around them.
+        return f.formatToParts(start).map((p) => (p.type === 'literal' ? p.value.replace(/,/g, ' ') : p.value))
+            .join('').replace(/\s+/g, ' ').trim();
     }
     const end = new Date(Number(el.dataset.end) * 1000);
     const f = new Intl.DateTimeFormat(lang(), {hour: 'numeric', minute: '2-digit'});
