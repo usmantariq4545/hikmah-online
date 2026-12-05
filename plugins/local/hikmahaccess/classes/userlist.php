@@ -105,6 +105,30 @@ class userlist {
     }
 
     /**
+     * Of the courses the current user teaches, those in separate groups mode where they may not see all groups, with
+     * the groups they belong to there. In those courses they see only learners who share one of their groups (as on
+     * the course's Participants page); a course missing here is not limited.
+     *
+     * @param int[] $courseids courses the user teaches
+     * @return int[][] course id => group ids (empty when they are in no group there, so they see nobody)
+     */
+    public static function group_limits(array $courseids): array {
+        global $USER;
+        $limits = [];
+        foreach ($courseids as $courseid) {
+            $course = get_course($courseid);
+            if (groups_get_course_groupmode($course) != SEPARATEGROUPS) {
+                continue;
+            }
+            if (has_capability('moodle/site:accessallgroups', \context_course::instance($courseid))) {
+                continue;
+            }
+            $limits[$courseid] = array_map('intval', array_keys(groups_get_all_groups($courseid, $USER->id)));
+        }
+        return $limits;
+    }
+
+    /**
      * The report the current user gets on the "Users" page, or null when there is none.
      *
      * @return string|null system report class
