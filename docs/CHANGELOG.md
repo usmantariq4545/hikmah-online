@@ -11,6 +11,13 @@
 - scripts/dev/build-amd.sh checks the Node download against nodejs.org's SHASUMS256.txt before unpacking it.
 - Left for the owner (GitHub settings): a tag ruleset for v* (build.yml publishes images on tags), secret scanning
   and push protection.
+
+## 2026-12-04 — CSV exports: no spreadsheet formulas from user text
+
+- The attendance reconciliation CSV and the newsletter CSV put an apostrophe before any text cell that starts with
+  = + - @, a tab or a carriage return, so a learner name, email or reason like "=HYPERLINK(...)" opens as plain
+  text in Excel, LibreOffice or Google Sheets instead of running as a formula. Numbers are unchanged.
+- New classes local_hikmahattendance\local\csv and local_hikmahaccess\csv, with PHPUnit tests.
 ## 2026-12-04 — Newsletter: confirm with a button (double opt-in)
 
 - The confirmation link in the newsletter email now opens a page with a "Confirm subscription" button, like the
