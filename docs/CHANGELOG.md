@@ -9,6 +9,13 @@
   requests for one course and fill the table with drafts. request::item_exists() now accepts only enrol_fee,
   payment area "fee", on an enrol instance of type fee; pay.php sends anything else to the status page with
   "no longer available". New PHPUnit test test_item_exists_only_for_course_fees. Found while testing as a learner on dev.
+
+## 2026-12-04 — CSV exports: no spreadsheet formulas from user text
+
+- The attendance reconciliation CSV and the newsletter CSV put an apostrophe before any text cell that starts with
+  = + - @, a tab or a carriage return, so a learner name, email or reason like "=HYPERLINK(...)" opens as plain
+  text in Excel, LibreOffice or Google Sheets instead of running as a formula. Numbers are unchanged.
+- New classes local_hikmahattendance\local\csv and local_hikmahaccess\csv, with PHPUnit tests.
 ## 2026-12-04 — Newsletter: confirm with a button (double opt-in)
 
 - The confirmation link in the newsletter email now opens a page with a "Confirm subscription" button, like the
