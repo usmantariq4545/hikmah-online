@@ -1,17 +1,5 @@
 # Changelog
 
-## 2026-12-04 — Container hardening and no admin password on a command line
-
-- Every container (compose.base, Mailpit on dev, Caddy on servers) runs with no-new-privileges and without the
-  NET_RAW, MKNOD, SYS_CHROOT, AUDIT_WRITE and SETFCAP capabilities.
-- scripts/install.sh installs with a random one-time administrator password and then sets the real one from
-  standard input, so it never appears in `ps` on the host or in the container.
-- Not changed, with reasons: PHP-FPM keeps clear_env = no (config.php reads its settings from the environment;
-  phpinfo is for site administrators only); images stay on tags rather than digests (pinning needs an update
-  process such as Renovate, so security fixes are not missed) — both left for an owner decision.
-- Checked on dev: all containers healthy with NoNewPrivs=1; sign-in, courses, cron, ClamAV (EICAR refused), a
-  database query and backup.sh work; the stdin password step sets the administrator password and sign-in works.
-
 ## 2026-12-04 — CSV exports: no spreadsheet formulas from user text
 
 - The attendance reconciliation CSV and the newsletter CSV put an apostrophe before any text cell that starts with
