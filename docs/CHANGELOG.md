@@ -12,6 +12,14 @@
 - Checked on dev: without a password everything works as before; with one, redis-cli and a raw client from the PHP
   container get NOAUTH, sign-in, course pages, sessions and caches in Redis, configure.sh (twice, no changes) and
   cron work; removing it again switches everything back.
+## 2026-12-04 — Newsletter: confirm with a button (double opt-in)
+
+- The confirmation link in the newsletter email now opens a page with a "Confirm subscription" button, like the
+  unsubscribe link. Email scanners that open every link no longer confirm sign-ups by themselves; only a POST with
+  the session key does.
+- local_hikmahaccess 2026120400 (new strings news_confirm, news_confirm_question).
+- Checked on dev: opening the link, a GET with confirm=1, and a POST with a wrong sesskey leave the address
+  unconfirmed; pressing the button confirms it; an unknown token shows "no longer valid" after the press.
 
 ## 2026-12-04 — Theme: stealth items, old course names, inline scripts
 
