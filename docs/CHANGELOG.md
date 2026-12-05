@@ -6,6 +6,13 @@
 
 - The "Since" column of the newsletter CSV (Site administration > Newsletter > Download) read 2026-12-1 instead of
   2026-12-01: Moodle's userdate() drops the leading zero of the day unless told not to. Now passes fixday = false.
+
+## 2026-12-04 — CSV exports: no spreadsheet formulas from user text
+
+- The attendance reconciliation CSV and the newsletter CSV put an apostrophe before any text cell that starts with
+  = + - @, a tab or a carriage return, so a learner name, email or reason like "=HYPERLINK(...)" opens as plain
+  text in Excel, LibreOffice or Google Sheets instead of running as a formula. Numbers are unchanged.
+- New classes local_hikmahattendance\local\csv and local_hikmahaccess\csv, with PHPUnit tests.
 ## 2026-12-04 — Newsletter: confirm with a button (double opt-in)
 
 - The confirmation link in the newsletter email now opens a page with a "Confirm subscription" button, like the
