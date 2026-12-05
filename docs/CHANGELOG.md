@@ -7,6 +7,14 @@
   address was removed from the scripts, monitoring.md and an old changelog line; .env.example and contabo.md say how
   to set it. Git history still holds the old address; scripts/server/cloudflare-only.sh keeps the origin closed to
   anyone but Cloudflare.
+- Server: Contabo, <server address>, Ubuntu 24.04.5, 4 vCPU / 7.8 GB / 96 GB, x86_64.
+
+## 2026-12-04 — CSV exports: no spreadsheet formulas from user text
+
+- The attendance reconciliation CSV and the newsletter CSV put an apostrophe before any text cell that starts with
+  = + - @, a tab or a carriage return, so a learner name, email or reason like "=HYPERLINK(...)" opens as plain
+  text in Excel, LibreOffice or Google Sheets instead of running as a formula. Numbers are unchanged.
+- New classes local_hikmahattendance\local\csv and local_hikmahaccess\csv, with PHPUnit tests.
 ## 2026-12-04 — Newsletter: confirm with a button (double opt-in)
 
 - The confirmation link in the newsletter email now opens a page with a "Confirm subscription" button, like the
@@ -1083,7 +1091,7 @@
 
 First production install, following `docs/runbooks/contabo.md` (runbook corrected as it ran).
 
-- Server: Contabo, <server address>, Ubuntu 24.04.5, 4 vCPU / 7.8 GB / 96 GB, x86_64.
+- Server: Contabo, 157.173.114.25, Ubuntu 24.04.5, 4 vCPU / 7.8 GB / 96 GB, x86_64.
 - `bootstrap.sh` fixes found on the real server: Contabo puts the key on `ubuntu` and gives root a
   "log in as ubuntu" redirect, so keys are now copied from the sudo user and stripped of forced
   commands; the no-password rule moved to `01-hikmah.conf` because Contabo's `50-cloud-init.conf`
