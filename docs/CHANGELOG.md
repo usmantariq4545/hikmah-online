@@ -1,16 +1,5 @@
 # Changelog
 
-## 2026-12-04 — Security: enrol_apply approvals need a sesskey
-
-### Fixed
-
-- enrol_apply's manage page (enrol/apply/manage.php) confirmed, deferred or cancelled applications from any POST
-  without a sesskey, so a page on another site could make a signed-in manager or teacher approve an application
-  (cross-site request forgery). New patches/enrol_apply/0003-manage-sesskey.patch: the page calls
-  require_sesskey() before it acts, and its form sends the sesskey. Found while testing the approval journey on dev.
-  Tested on dev: a POST without sesskey now gets "A required parameter (sesskey) was missing" and the application
-  stays pending; the page's own form (sesskey included) still approves.
-
 ## 2026-12-04 — CSV exports: no spreadsheet formulas from user text
 
 - The attendance reconciliation CSV and the newsletter CSV put an apostrophe before any text cell that starts with
