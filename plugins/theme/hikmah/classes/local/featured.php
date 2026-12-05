@@ -131,7 +131,7 @@ class featured {
             'dates' => $dates,
             'sessions' => $sessions,
             'hassessions' => !empty($sessions),
-            'facts' => course_detail::facts($card, $fields, $course, $rooms),
+            'facts' => course_detail::facts($card, $fields, get_course($course->id), $rooms),
             'teacher' => self::teacher($course, (string) ($fields['credentials'] ?? '')),
             'mode' => $card['mode'],
             'islive' => $card['islive'],
