@@ -1,0 +1,22 @@
+--- a/manage.php
++++ b/manage.php
+@@ -93,6 +93,8 @@
+ $PAGE->requires->css('/enrol/apply/style.css');
+ 
+ if ($formaction != null && $userenrolments != null) {
++    // Hikmah patch: approving or cancelling applications needs the form's sesskey (CSRF).
++    require_sesskey();
+     $enrolapply = enrol_get_plugin('apply');
+     switch ($formaction) {
+         case 'confirm':
+--- a/renderer.php
++++ b/renderer.php
+@@ -45,6 +45,8 @@
+             'id' => 'enrol_apply_manage_form',
+             'method' => 'post',
+             'action' => $manageurl->out()));
++        // Hikmah patch: manage.php checks the sesskey before it acts.
++        echo html_writer::empty_tag('input', array('type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()));
+ 
+         $this->manage_table($table, $instance);
+ 
