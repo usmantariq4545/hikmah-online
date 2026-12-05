@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-05 — Two-step sign-in: "Resend code" and a hardened emailed code
+
+### Added
+
+- New plugin factor_hikmahemail (plugins/admin/tool/mfa/factor/hikmahemail) replaces core factor_email as the
+  emailed-code step of two-step sign-in. The code page has a "Resend code" button (POST with sesskey to resend.php).
+  A new code makes the old one stop working. Waits between codes rise so the button cannot be used to flood a
+  mailbox: 60 s, 60 s, 2 min, 5 min, then at most 5 codes in 30 minutes, with the time left shown on the page.
+  The limit is per account, so signing in again does not reset it; passing two-step sign-in does.
+- Events: sign-in code emailed (first send or resend), wrong code entered, factor locked after too many wrong codes.
+  None carry the code or the email address.
+
+### Changed
+
+- Emailed codes last 10 minutes (core: 30) and work once (core: reusable until expiry); stored as a keyed hash and
+  compared in constant time. The email holds only the code, how long it lasts and a "change your password" link;
+  core's links carrying the code in the URL, and the IP address and browser details, are gone.
+- Wrong codes count towards tool_mfa's lockout (10, now set explicitly in 020-security.php).
+- 020-security.php: factor_email off, factor_hikmahemail on, factor order hikmahemail,totp,grace,role.
+  Deploy order matters: upgrade.sh installs the plugin before configure.sh names it in the factor order.
+
 ## 2026-12-04 — Newsletter export: dates keep their leading zero
 
 ### Fixed
