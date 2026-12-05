@@ -93,6 +93,8 @@ jobs:
           git init -q "$dir"
           git -C "$dir" fetch -q --depth 1 "https://github.com/$EXTRA.git" "$commit"
           git -C "$dir" checkout -q FETCH_HEAD
+          # "install" only reads this folder when EXTRA_PLUGINS_DIR is set (add-plugin normally writes it).
+          echo "EXTRA_PLUGINS_DIR=$PWD/moodle-plugin-ci-plugins" >> "$GITHUB_ENV"
           echo "$EXTRA at $commit"
 
       - name: Install Moodle with the plugin
