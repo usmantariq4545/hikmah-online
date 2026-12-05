@@ -1,12 +1,5 @@
 # Changelog
 
-## 2026-12-04 — Newsletter export: dates keep their leading zero
-
-### Fixed
-
-- The "Since" column of the newsletter CSV (Site administration > Newsletter > Download) read 2026-12-1 instead of
-  2026-12-01: Moodle's userdate() drops the leading zero of the day unless told not to. Now passes fixday = false.
-
 ## 2026-12-04 — CSV exports: no spreadsheet formulas from user text
 
 - The attendance reconciliation CSV and the newsletter CSV put an apostrophe before any text cell that starts with
