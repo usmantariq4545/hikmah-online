@@ -5,6 +5,13 @@
 - compose.dev.yml now also clears SMTP_SECURE, SMTP_USER and SMTP_PASSWORD for moodle and cron. With the real
   provider's SMTP_SECURE=tls in .env.dev, every email on the laptop failed ("SMTP connect() failed") because Mailpit
   has no TLS. Dev only; staging and prod are unchanged.
+
+## 2026-12-04 — CSV exports: no spreadsheet formulas from user text
+
+- The attendance reconciliation CSV and the newsletter CSV put an apostrophe before any text cell that starts with
+  = + - @, a tab or a carriage return, so a learner name, email or reason like "=HYPERLINK(...)" opens as plain
+  text in Excel, LibreOffice or Google Sheets instead of running as a formula. Numbers are unchanged.
+- New classes local_hikmahattendance\local\csv and local_hikmahaccess\csv, with PHPUnit tests.
 ## 2026-12-04 — Newsletter: confirm with a button (double opt-in)
 
 - The confirmation link in the newsletter email now opens a page with a "Confirm subscription" button, like the
