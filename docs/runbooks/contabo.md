@@ -20,6 +20,10 @@ Note anything that differs from this runbook in `docs/CHANGELOG.md`.
 
 Secrets (passwords, keys) are typed by you on the server. They never go into Git.
 
+Redis password (security review L13): servers set up before 2026-12-04 have no `REDIS_PASSWORD` in `.env.prod`.
+Add one (`echo "REDIS_PASSWORD=$(openssl rand -base64 48 | tr -dc A-Za-z0-9 | head -c 32)" >> .env.prod`), then
+deploy as usual: Redis starts asking for it, and Moodle's sessions and caches use it from the next start.
+
 ## 1. SSH key (laptop, once)
 
 If you do not have one yet:
@@ -228,7 +232,10 @@ with `git config core.hooksPath .githooks`). Emergency only: `HIKMAH_ALLOW_MAIN_
 GitHub's own branch protection would also stop it on GitHub's side, but for private repositories it
 needs a paid plan (GitHub Pro).
 
-The live site only ever runs what is on main. From the laptop, in the repository (Git Bash):
+The live site only ever runs what is on main. The server's address is not in the repository: once per laptop,
+create the git-ignored file `.env.deploy` with one line, `HIKMAH_DEPLOY_HOST=hikmah@<server address>` (or an SSH
+config alias), or export `HIKMAH_DEPLOY_HOST`. `deploy-live.sh`, `scripts/dev/hk.py` and
+`scripts/dev/email-preview.sh` read it. Then, from the laptop, in the repository (Git Bash):
 
 ```bash
 scripts/deploy-live.sh

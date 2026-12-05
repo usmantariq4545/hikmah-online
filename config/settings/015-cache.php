@@ -5,6 +5,7 @@ require(__DIR__ . '/lib.php');
 
 $host = hk_env('REDIS_HOST', 'redis');
 $storename = 'hikmah_redis';
+$password = (string) hk_env('REDIS_PASSWORD', '');
 
 $factory = cache_factory::instance();
 $config = $factory->create_config_instance();
@@ -15,11 +16,17 @@ if (!isset($stores[$storename])) {
     $writer->add_store_instance($storename, 'redis', [
         'server' => $host . ':' . hk_env('REDIS_PORT', 6379),
         'prefix' => 'hikmah_' . hk_env('SITE_ENV', 'dev') . '_muc_',
-        'password' => '',
+        'password' => $password,
         'serializer' => 1, // PHP serializer.
         'compressor' => 0,
     ]);
     hk_changed('Redis cache store added');
+} else if ((string) ($stores[$storename]['configuration']['password'] ?? '') !== $password) {
+    // REDIS_PASSWORD was set or changed: give the store the new one (Redis refuses clients without it).
+    $configuration = $stores[$storename]['configuration'];
+    $configuration['password'] = $password;
+    cache_config_writer::instance()->edit_store_instance($storename, 'redis', $configuration);
+    hk_changed('Redis cache store password updated');
 }
 
 $mappings = cache_config::instance()->get_mode_mappings();

@@ -17,6 +17,13 @@ as_www() {
     runuser -u www-data -- "$@"
 }
 
+# Keep the Redis cache stores' password in step with REDIS_PASSWORD before Moodle starts (never blocks start-up).
+case "${1:-fpm}" in
+    fpm|cron|adhoc)
+        as_www php /usr/local/lib/hikmah/muc-redis-password.php /var/moodledata || echo "muc: could not update the Redis password"
+        ;;
+esac
+
 case "${1:-fpm}" in
     fpm)
         exec php-fpm

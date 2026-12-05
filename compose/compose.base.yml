@@ -9,6 +9,13 @@ x-logging: &logging
     max-size: "10m"
     max-file: "5"
 
+# Every container: no gaining privileges through setuid programs after start, and without Linux capabilities none of
+# them needs (raw sockets, device files, chroot, audit, file capabilities). Security review L14.
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [NET_RAW, MKNOD, SYS_CHROOT, AUDIT_WRITE, SETFCAP]
+
 x-moodle-env: &moodle-env
   SITE_ENV: ${SITE_ENV:-dev}
   MOODLE_DEBUG: ${MOODLE_DEBUG:-}
@@ -20,6 +27,7 @@ x-moodle-env: &moodle-env
   DB_USER: ${DB_USER:-moodle}
   DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in the env file}
   REDIS_HOST: redis
+  REDIS_PASSWORD: ${REDIS_PASSWORD:-}
   SMTP_HOST: ${SMTP_HOST:-}
   SMTP_PORT: ${SMTP_PORT:-587}
   SMTP_USER: ${SMTP_USER:-}
@@ -51,6 +59,7 @@ x-moodle-env: &moodle-env
   HIKMAH_TRANSFER_NOTE: ${HIKMAH_TRANSFER_NOTE:-}
 
 x-moodle: &moodle
+  <<: *hardening
   image: ${MOODLE_IMAGE:-hikmah-moodle:local}
   build:
     context: ..
@@ -93,6 +102,7 @@ services:
         condition: service_healthy
 
   nginx:
+    <<: *hardening
     image: ${NGINX_IMAGE:-hikmah-nginx:local}
     build:
       context: ..
@@ -115,6 +125,7 @@ services:
     logging: *logging
 
   postgres:
+    <<: *hardening
     image: postgres:17-bookworm
     restart: unless-stopped
     environment:
@@ -133,17 +144,30 @@ services:
     logging: *logging
 
   redis:
+    <<: *hardening
     image: redis:7-bookworm
     restart: unless-stopped
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    # With REDIS_PASSWORD set, Redis asks every client for it (security review L13). The password goes in through the
+    # environment, not the command line; empty keeps the old behaviour (no password) until the env file has one.
+    command:
+      - sh
+      - -c
+      - >-
+        set -- redis-server --save '' --appendonly no --maxmemory 256mb --maxmemory-policy allkeys-lru;
+        if [ -n "$$REDIS_PASSWORD" ]; then printf 'requirepass "%s"\n' "$$REDIS_PASSWORD" > /tmp/auth.conf;
+        set -- redis-server /tmp/auth.conf --save '' --appendonly no --maxmemory 256mb --maxmemory-policy allkeys-lru; fi;
+        exec "$$@"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "[ -z \"$$REDIS_PASSWORD\" ] || export REDISCLI_AUTH=\"$$REDIS_PASSWORD\"; redis-cli ping | grep -q PONG"]
       interval: 5s
       timeout: 3s
       retries: 20
     logging: *logging
 
   clamav:
+    <<: *hardening
     image: clamav/clamav:stable
     restart: unless-stopped
     volumes:

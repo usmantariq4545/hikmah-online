@@ -59,6 +59,7 @@ RUN --mount=type=cache,target=/root/.composer/cache \
 COPY docker/moodle/php.ini /usr/local/etc/php/conf.d/99-hikmah.ini
 COPY docker/moodle/fpm-pool.conf /usr/local/etc/php-fpm.d/zz-hikmah.conf
 COPY docker/moodle/entrypoint.sh /usr/local/bin/hikmah-entrypoint
+COPY docker/moodle/muc-redis-password.php /usr/local/lib/hikmah/muc-redis-password.php
 RUN chmod 755 /usr/local/bin/hikmah-entrypoint
 
 # Hikmah code: plugins, theme, config and settings-as-code. Moodle core is never patched.
