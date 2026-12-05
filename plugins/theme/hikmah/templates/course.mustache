@@ -37,12 +37,10 @@
         "syllabus": [{"number": 1, "name": "Week 1", "count": 2, "hasitems": true, "open": true, "items": [{"name": "Lesson", "type": "Page", "icon": "icon.svg"}]}],
         "hasteacherlist": true,
         "teacherlist": [{"name": "Ustadh Ahmad", "role": "Teacher", "initials": "UA"}],
-        "facts": [{"label": "Mode", "value": "Live"}],
+        "facts": [{"label": "Mode", "value": "Live", "istime": false}, {"label": "Class time", "value": "8:00–9:30 PM (Pakistan time)", "istime": true, "start": 1796137200, "end": 1796142600, "iso": "2026-12-01T15:00:00+00:00"}],
         "hasschedule": true,
         "hassessions": true,
-        "sessions": [{"title": "Day 1", "date": "Mon 7 Dec 2026", "time": "8:00–9:30 PM"}],
-        "hastimes": true,
-        "times": [{"title": "Pakistan", "zone": "PKT · GMT+5", "text": "8:00–9:30 PM"}],
+        "sessions": [{"title": "Day 1", "date": "Mon 7 Dec 2026", "time": "8:00–9:30 PM", "start": 1796137200, "end": 1796142600, "iso": "2026-12-01T15:00:00+00:00"}],
         "isfree": false,
         "pricecurrency": "PKR",
         "priceamount": "4,500",
@@ -191,36 +189,14 @@
                                 {{#sessions}}
                                 <tr>
                                     <th scope="row">{{title}}</th>
-                                    <td>{{date}}</td>
-                                    <td class="text-nowrap">{{time}}</td>
+                                    <td><time data-hk-localtime="date" data-year="1" data-start="{{start}}" datetime="{{iso}}">{{date}}</time></td>
+                                    <td class="text-nowrap"><time data-hk-localtime="time" data-start="{{start}}" data-end="{{end}}" datetime="{{iso}}">{{time}}</time></td>
                                 </tr>
                                 {{/sessions}}
                             </tbody>
                         </table>
                     </div>
                     {{/hassessions}}
-                    {{#hastimes}}
-                    <h3 class="h5 mt-4">{{#str}}detail_classtimes, theme_hikmah{{/str}}</h3>
-                    <div class="table-responsive">
-                        <table class="table hk-schedule">
-                            <caption class="visually-hidden">{{#str}}detail_classtimes, theme_hikmah{{/str}}</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">{{#str}}detail_country, theme_hikmah{{/str}}</th>
-                                    <th scope="col">{{#str}}detail_time, theme_hikmah{{/str}}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {{#times}}
-                                <tr>
-                                    <th scope="row">{{title}} <small class="text-muted">{{zone}}</small></th>
-                                    <td class="text-nowrap">{{text}}</td>
-                                </tr>
-                                {{/times}}
-                            </tbody>
-                        </table>
-                    </div>
-                    {{/hastimes}}
                     {{^hassessions}}<p class="hk-prose mb-2">{{schedule}}</p>
                     <p class="small text-muted mb-0">{{#str}}detail_timezone, theme_hikmah, {{timezone}}{{/str}}</p>{{/hassessions}}
                 </section>
@@ -281,10 +257,15 @@
                         {{/post}}
                     {{/action}}
                     <ul class="hk-enrol__facts">
-                        {{#facts}}<li><span>{{label}}</span><span>{{value}}</span></li>{{/facts}}
+                        {{#facts}}<li><span>{{label}}</span><span>{{#istime}}<time data-hk-localtime="time" data-start="{{start}}" data-end="{{end}}" datetime="{{iso}}">{{value}}</time>{{/istime}}{{^istime}}{{value}}{{/istime}}</span></li>{{/facts}}
                     </ul>
                 </div>
             </div>
         </aside>
     </div>
 </div>
+{{#js}}
+require(['theme_hikmah/localtime'], function(localtime) {
+    localtime.init();
+});
+{{/js}}

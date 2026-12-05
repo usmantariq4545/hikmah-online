@@ -74,30 +74,21 @@ class course_detail {
             ];
         }
 
-        $facts = [];
-        $addfact = static function (string $label, ?string $value) use (&$facts): void {
-            if ($value !== null && $value !== '') {
-                $facts[] = ['label' => get_string($label, 'theme_hikmah'), 'value' => $value];
-            }
-        };
-        $addfact('fact_mode', $card['mode']);
-        $addfact('fact_language', $card['language']);
-        $addfact('fact_starts', $course->startdate ? userdate($course->startdate, get_string('strftimedate', 'langconfig')) : '');
-        $addfact('fact_ends', !empty($course->enddate) ? userdate($course->enddate, get_string('strftimedate', 'langconfig')) : '');
-        $addfact('fact_length', $card['length']);
-        $addfact('fact_access', (string) ($fields['accesspolicy'] ?? ''));
-
-        // Timetable from the live classes: one row per session, plus the first class's time in each zone.
         $rooms = featured::rooms($course);
+        $facts = self::facts($card, $fields, $course, $rooms);
+
+        // Timetable from the live classes: one row per session. Pakistan time is the fallback; localtime.js shows the visitor's.
         $sessions = [];
         foreach ($rooms as $room) {
             $sessions[] = [
                 'title' => $room['title'],
                 'date' => featured::zone_time($room['start'], 'Asia/Karachi', 'D j M Y'),
                 'time' => featured::time_range($room['start'], $room['end'], 'Asia/Karachi'),
+                'start' => $room['start'],
+                'end' => $room['end'],
+                'iso' => gmdate('c', $room['start']),
             ];
         }
-        $times = $rooms ? featured::class_times($rooms[0]['start'], $rooms[0]['end']) : [];
 
         $syllabus = self::syllabus($course);
         $canedit = self::can_edit($context);
@@ -105,8 +96,6 @@ class course_detail {
         return $card + [
             'sessions' => $sessions,
             'hassessions' => !empty($sessions),
-            'times' => $times,
-            'hastimes' => !empty($times),
             'hasschedule' => !empty($sessions) || (string) ($fields['schedule'] ?? '') !== '',
             'description' => $description,
             'hasdescription' => $description !== '',
@@ -132,6 +121,38 @@ class course_detail {
             'catalogurl' => (new moodle_url('/theme/hikmah/catalog.php'))->out(false),
             'homeurl' => (new moodle_url('/'))->out(false),
         ];
+    }
+
+    /**
+     * The course facts list shared by the course page and the home page featured box.
+     *
+     * @param array $card catalog::build_card() result
+     * @param array $fields course custom field values
+     * @param \stdClass $course
+     * @param array $rooms featured::rooms() result
+     * @return array list of [label, value, istime, start, end, iso]
+     */
+    public static function facts(array $card, array $fields, \stdClass $course, array $rooms): array {
+        $facts = [];
+        $add = static function (string $label, ?string $value, array $extra = []) use (&$facts): void {
+            if ($value !== null && $value !== '') {
+                $facts[] = ['label' => get_string($label, 'theme_hikmah'), 'value' => $value,
+                    'istime' => !empty($extra)] + $extra;
+            }
+        };
+        $add('fact_mode', $card['mode']);
+        $add('fact_language', $card['language']);
+        $add('fact_starts', $course->startdate ? userdate($course->startdate, get_string('strftimedate', 'langconfig')) : '');
+        $add('fact_ends', !empty($course->enddate) ? userdate($course->enddate, get_string('strftimedate', 'langconfig')) : '');
+        if ($rooms) {
+            $first = $rooms[0];
+            $add('fact_classtime', get_string('localtime_pkt', 'theme_hikmah',
+                featured::time_range($first['start'], $first['end'], 'Asia/Karachi')),
+                ['start' => $first['start'], 'end' => $first['end'], 'iso' => gmdate('c', $first['start'])]);
+        }
+        $add('fact_length', $card['length']);
+        $add('fact_access', (string) ($fields['accesspolicy'] ?? ''));
+        return $facts;
     }
 
     /**

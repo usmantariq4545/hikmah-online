@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-05 — Home featured box shows course details; class times in the visitor's time zone
+
+### Changed
+
+- The home page featured-course box no longer shows the per-country "Class time" table. It lists the same facts as the
+  course page box (Mode, Language, Starts, Length, Access) plus "Class time". Both pages build the list from one
+  function, course_detail::facts().
+- Class dates and times (home sessions and class-time fact, course page schedule) now show in the visitor's own time
+  zone through the new theme_hikmah/localtime AMD module. The server still writes Pakistan time as the fallback.
+- The course page "Class times" country table is removed. Removed strings: detail_classtimes, detail_country,
+  detail_time, home2_spot_times. Theme version 2026120500.
+- Follow-up: featured::class_times(), parse_zones() and the classzones setting are no longer used by any page and
+  can be removed later.
+- Tests: rooms_test updated; PHPUnit not run (no local Moodle stack).
+
 ## 2026-12-04 — Newsletter export: dates keep their leading zero
 
 ### Fixed
