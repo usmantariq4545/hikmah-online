@@ -34,7 +34,6 @@ class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
-
     /**
      * Describe the data stored.
      *
@@ -75,8 +74,8 @@ class provider implements
     public static function get_users_in_context(userlist $userlist): void {
         $context = $userlist->get_context();
         if ($context instanceof \context_user) {
-            $userlist->add_from_sql('userid', 'SELECT userid FROM {factor_hikmahemail} WHERE userid = :userid',
-                ['userid' => $context->instanceid]);
+            $sql = 'SELECT userid FROM {factor_hikmahemail} WHERE userid = :userid';
+            $userlist->add_from_sql('userid', $sql, ['userid' => $context->instanceid]);
         }
     }
 

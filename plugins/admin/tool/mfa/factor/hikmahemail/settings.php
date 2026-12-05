@@ -25,19 +25,29 @@
 defined('MOODLE_INTERNAL') || die();
 
 if ($ADMIN->fulltree) {
-    $settings->add(new admin_setting_heading('factor_hikmahemail/description', '',
-        new lang_string('settings:description', 'factor_hikmahemail')));
+    $settings->add(new admin_setting_heading(
+        'factor_hikmahemail/description',
+        '',
+        new lang_string('settings:description', 'factor_hikmahemail')
+    ));
 
-    $enabled = new admin_setting_configcheckbox('factor_hikmahemail/enabled',
+    $enabled = new admin_setting_configcheckbox(
+        'factor_hikmahemail/enabled',
         new lang_string('settings:enablefactor', 'tool_mfa'),
-        new lang_string('settings:enablefactor_help', 'tool_mfa'), 0);
+        new lang_string('settings:enablefactor_help', 'tool_mfa'),
+        0
+    );
     $enabled->set_updatedcallback(function () {
-        \tool_mfa\manager::do_factor_action('hikmahemail',
-            get_config('factor_hikmahemail', 'enabled') ? 'enable' : 'disable');
+        $action = get_config('factor_hikmahemail', 'enabled') ? 'enable' : 'disable';
+        	ool_mfa\manager::do_factor_action('hikmahemail', $action);
     });
     $settings->add($enabled);
 
-    $settings->add(new admin_setting_configtext('factor_hikmahemail/weight',
+    $settings->add(new admin_setting_configtext(
+        'factor_hikmahemail/weight',
         new lang_string('settings:weight', 'tool_mfa'),
-        new lang_string('settings:weight_help', 'tool_mfa'), 100, PARAM_INT));
+        new lang_string('settings:weight_help', 'tool_mfa'),
+        100,
+        PARAM_INT
+    ));
 }
