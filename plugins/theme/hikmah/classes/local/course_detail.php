@@ -174,6 +174,11 @@ class course_detail {
                 if (!$visible || $cm->deletioninprogress || !$cm->has_view()) {
                     continue;
                 }
+                // Stealth items ("available but not shown on course page") are reached only by a direct link; the
+                // public outline must not list them. Editors still see them, so they can manage them.
+                if (!$cm->visibleoncoursepage && !$canedit) {
+                    continue;
+                }
                 $locked = self::is_restricted($cm);
                 $usercm = ($locked && $usermodinfo) ? $usermodinfo->get_cm($cmid) : null;
                 if ($usercm) {
