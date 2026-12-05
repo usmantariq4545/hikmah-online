@@ -33,6 +33,14 @@ $hkpage = optional_param('hkpage', 'view', PARAM_ALPHA) === 'info' ? 'info' : 'v
 unset($_GET['hkslug'], $_GET['hkpage'], $_REQUEST['hkslug'], $_REQUEST['hkpage']);
 
 $hkfound = $hkslug !== '' ? \local_hikmahurls\slugs::find($hkslug) : null;
+if ($hkfound && !$hkfound->iscurrent) {
+    // Redirecting an old name would reveal a hidden course's new name: only people who may see the course follow it.
+    $hkvisible = $DB->get_field('course', 'visible', ['id' => $hkfound->courseid]);
+    $hkcontext = context_course::instance($hkfound->courseid, IGNORE_MISSING);
+    if (!$hkcontext || (!$hkvisible && !has_capability('moodle/course:viewhiddencourses', $hkcontext))) {
+        $hkfound = null;
+    }
+}
 if (!$hkfound) {
     // Not a course name: whatever else the Router knows at this path, or its "not found" page.
     chdir($CFG->dirroot);
