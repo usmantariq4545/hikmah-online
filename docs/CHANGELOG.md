@@ -1,18 +1,5 @@
 # Changelog
 
-## 2026-12-04 — Attendance links: only editing teachers add register sessions
-
-- Linking a live class to a register (local/hikmahattendance/link.php) now checks mod_attendance's own rights in the
-  attendance activity: adding a new session needs mod/attendance:manageattendances (editing teacher, manager),
-  using an existing session needs mod/attendance:takeattendances. Editing or removing a link needs the second.
-- The chosen session must belong to an attendance activity in the same course, and the live class must be one of
-  the course's (defence in depth: the form already offers only those).
-- A non-editing teacher with nothing left to link sees a short message to ask an editing teacher, not an empty form.
-- local_hikmahattendance 2026120400 (new string link_notargets); new manager::can_link() with a PHPUnit test.
-- Checked on dev: demo.assistant (teacher) sees only existing sessions; a forged "new session" or another course's
-  session is refused and nothing is created; a normal save works; demo.teacher still gets "New session"; a student
-  is refused.
-
 ## 2026-12-04 — CSV exports: no spreadsheet formulas from user text
 
 - The attendance reconciliation CSV and the newsletter CSV put an apostrophe before any text cell that starts with
