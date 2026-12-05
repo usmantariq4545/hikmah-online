@@ -86,8 +86,9 @@
     update();
 })();
 
-// Continue with Google: the agreement box must be ticked first, and the choice is remembered for ten minutes
-// (cookie read by local_hikmahaccess\observer::user_created) so the policy tool does not ask again after sign-up.
+// Continue with Google: the agreement box must be ticked first. The button then goes through agree.php, which
+// remembers the choice in the visitor's session for ten minutes (read by local_hikmahaccess\observer::user_created)
+// so the policy tool does not ask again after sign-up.
 (function() {
     var box = document.getElementById('id_hkagree');
     if (!box) {
@@ -101,7 +102,9 @@
                 box.reportValidity();
                 return;
             }
-            document.cookie = 'hk_agreed=1; path=/; max-age=600; SameSite=Lax';
+            e.preventDefault();
+            window.location.href = M.cfg.wwwroot + '/local/hikmahaccess/agree.php?sesskey=' +
+                encodeURIComponent(M.cfg.sesskey) + '&next=' + encodeURIComponent(a.href);
         });
     });
 })();

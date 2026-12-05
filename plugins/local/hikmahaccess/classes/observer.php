@@ -34,25 +34,35 @@ class observer {
         peers::apply_to_user((int) $event->relateduserid);
     }
 
+    /** @var int How long a ticked agreement box counts for the Google sign-up that follows, in seconds. */
+    const AGREEMENT_TTL = 600;
+
     /**
-     * A person who ticked the agreement box on the sign-up form and then chose Continue with Google (signup.js sets the
-     * hk_agreed cookie) has agreed once: record the policy tool's acceptances now, so it does not ask a second time.
+     * Remembers, in this visitor's own session, that they ticked the agreement box and chose Continue with Google
+     * (agree.php). Kept on the server so it cannot be forged and does not carry over to another person.
+     */
+    public static function remember_agreement(): void {
+        global $SESSION;
+        $SESSION->local_hikmahaccess_agreed = time();
+    }
+
+    /**
+     * A person who ticked the agreement box on the sign-up form and then chose Continue with Google (agree.php put it
+     * in their session) has agreed once: record the policy tool's acceptances now, so it does not ask a second time.
      * Anyone else, and anyone with a newly published policy version later, still gets the policy tool's own pages.
      *
      * @param \core\event\user_created $event
      */
     public static function user_created(\core\event\user_created $event): void {
-        global $CFG, $DB;
-        if (empty($_COOKIE['hk_agreed']) || ($CFG->sitepolicyhandler ?? '') !== 'tool_policy') {
+        global $CFG, $DB, $SESSION;
+        $agreed = (int) ($SESSION->local_hikmahaccess_agreed ?? 0);
+        if (!$agreed || $agreed < time() - self::AGREEMENT_TTL || ($CFG->sitepolicyhandler ?? '') !== 'tool_policy') {
             return;
         }
         if ($DB->record_exists('user', ['id' => $event->objectid, 'auth' => 'oauth2'])) {
             self::accept_compulsory_policies((int) $event->objectid);
-            // One account per tick: a second account made in this browser must agree for itself.
-            unset($_COOKIE['hk_agreed']);
-            if (!PHPUNIT_TEST && !headers_sent()) {
-                setcookie('hk_agreed', '', time() - 3600, '/');
-            }
+            // One account per tick: a second account made in this session must agree for itself.
+            unset($SESSION->local_hikmahaccess_agreed);
         }
     }
 
