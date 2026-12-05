@@ -26,6 +26,8 @@
 - factor_hikmahemail passes the Moodle code checker and PHPDoc checker (multi-line call layout, blank lines after
   class braces, lang string order, a docblock example read as an @example tag). No behaviour change. PHPUnit had
   passed on PR #109 (18 tests).
+- Its Behat test now really turns two-step sign-in on (Moodle's config step keeps only one row per setting name,
+  so the settings are in separate tables) and signs in with Moodle's own "I log in as" step.
 
 ## 2026-12-04 — Newsletter export: dates keep their leading zero
 
