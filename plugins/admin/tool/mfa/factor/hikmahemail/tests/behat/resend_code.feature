@@ -14,11 +14,7 @@ Feature: Resend the emailed sign-in code
     And the following "users" exist:
       | username | firstname | lastname | email                |
       | user1    | User      | One      | user1@example.com    |
-    And I am on site homepage
-    And I follow "Log in"
-    And I set the field "Username" to "user1"
-    And I set the field "Password" to "user1"
-    And I press "Log in"
+    And I log in as "user1"
 
   Scenario: A new code replaces the old one
     Given I should see "Resend code"
@@ -35,7 +31,7 @@ Feature: Resend the emailed sign-in code
     And I set the field "verificationcode" to "222222"
     And I press "Continue"
     Then I should not see "Resend code"
-    And "#page-admin-tool-mfa-auth" "css_element" should not exist
+    And I am logged in as "user1"
 
   Scenario: Resend is disabled right after a code is sent
     Then the "Resend code" "button" should be disabled
