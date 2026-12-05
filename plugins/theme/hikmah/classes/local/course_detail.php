@@ -21,7 +21,7 @@ use moodle_url;
 use stdClass;
 
 /**
- * Builds the public course detail page: outcomes, syllabus, teachers, schedule, access policy and
+ * Builds the public course detail page: outcomes, syllabus, teachers, access policy and
  * the right enrol action for the current user (PRD CRS-02, ENR-01, ENR-02, ENR-04).
  *
  * @package    theme_hikmah
@@ -62,41 +62,23 @@ class course_detail {
 
         $teachers = [];
         foreach ($element->get_course_contacts() as $contact) {
-            $name = $contact['username'];
-            $initials = '';
-            foreach (preg_split('/\s+/', trim($name)) as $part) {
-                $initials .= \core_text::strtoupper(\core_text::substr($part, 0, 1));
+            $user = \core_user::get_user((int) $contact['user']->id);
+            if (!$user || $user->deleted) {
+                continue;
             }
-            $teachers[] = [
-                'name' => $name,
-                'role' => $contact['rolename'],
-                'initials' => \core_text::substr($initials, 0, 2),
-            ];
+            // Same card as the home featured box; the role shows when there are no credentials.
+            $teachers[] = featured::teacher_card($user, (string) ($fields['credentials'] ?? ''))
+                + ['role' => $contact['rolename']];
         }
+
 
         $rooms = featured::rooms($course);
         $facts = self::facts($card, $fields, $course, $rooms);
-
-        // Timetable from the live classes: one row per session. Pakistan time is the fallback; localtime.js shows the visitor's.
-        $sessions = [];
-        foreach ($rooms as $room) {
-            $sessions[] = [
-                'title' => $room['title'],
-                'date' => featured::zone_time($room['start'], 'Asia/Karachi', 'D j M Y'),
-                'time' => featured::time_range($room['start'], $room['end'], 'Asia/Karachi'),
-                'start' => $room['start'],
-                'end' => $room['end'],
-                'iso' => gmdate('c', $room['start']),
-            ];
-        }
 
         $syllabus = self::syllabus($course);
         $canedit = self::can_edit($context);
 
         return $card + [
-            'sessions' => $sessions,
-            'hassessions' => !empty($sessions),
-            'hasschedule' => !empty($sessions) || (string) ($fields['schedule'] ?? '') !== '',
             'description' => $description,
             'hasdescription' => $description !== '',
             'outcomes' => $outcomes,
@@ -111,8 +93,6 @@ class course_detail {
             'daysesskey' => $canedit ? sesskey() : '',
             'teacherlist' => $teachers,
             'hasteacherlist' => !empty($teachers),
-            'schedule' => (string) ($fields['schedule'] ?? ''),
-            'timezone' => \core_date::get_user_timezone(),
             'eligibility' => (string) ($fields['eligibility'] ?? ''),
             'prerequisites' => (string) ($fields['prerequisites'] ?? ''),
             'accesspolicy' => (string) ($fields['accesspolicy'] ?? ''),

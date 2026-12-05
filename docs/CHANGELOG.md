@@ -8,6 +8,10 @@
   "Starts" row reads "Starting from" (featured::box_facts(); the course page box is unchanged). The "See full course
   details" link under Enroll now is removed (string home2_spot_details removed); the left chip reads "Live".
 - Localized session dates keep their spaces: "Mon Dec 14", not "MonDec 14" (localtime.js; also the course page).
+- Course page: the teacher card matches the home box (photo or initials, name, credentials; role when there are no
+  credentials) through the shared featured::teacher_card(). The Schedule section is removed (owner); the Class time
+  fact in the side box stays. Removed strings detail_schedule, detail_session, detail_session_date,
+  detail_session_time, detail_timezone; rooms_test updated.
 - Facts carry their string key. New string home2_fact_startingfrom; theme version 2026120501. New test
   featured_test::test_box_facts.
 

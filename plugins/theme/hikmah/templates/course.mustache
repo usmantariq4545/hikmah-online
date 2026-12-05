@@ -36,11 +36,8 @@
         "outcomes": [{"text": "Recite with correct makharij"}],
         "syllabus": [{"number": 1, "name": "Week 1", "count": 2, "hasitems": true, "open": true, "items": [{"name": "Lesson", "type": "Page", "icon": "icon.svg"}]}],
         "hasteacherlist": true,
-        "teacherlist": [{"name": "Ustadh Ahmad", "role": "Teacher", "initials": "UA"}],
+        "teacherlist": [{"name": "Ustadh Ahmad", "role": "Teacher", "initials": "UA", "picture": "", "credentials": "LUMS graduate"}],
         "facts": [{"label": "Mode", "value": "Live", "istime": false}, {"label": "Class time", "value": "8:00–9:30 PM (Pakistan time)", "istime": true, "start": 1796137200, "end": 1796142600, "iso": "2026-12-01T15:00:00+00:00"}],
-        "hasschedule": true,
-        "hassessions": true,
-        "sessions": [{"title": "Day 1", "date": "Mon 7 Dec 2026", "time": "8:00–9:30 PM", "start": 1796137200, "end": 1796142600, "iso": "2026-12-01T15:00:00+00:00"}],
         "isfree": false,
         "pricecurrency": "PKR",
         "priceamount": "4,500",
@@ -160,10 +157,11 @@
                     <div class="hk-teachers">
                         {{#teacherlist}}
                             <div class="hk-teacher">
-                                <span class="hk-teacher__initials" aria-hidden="true">{{initials}}</span>
+                                {{#picture}}<img src="{{picture}}" alt="">{{/picture}}
+                                {{^picture}}<span class="hk-teacher__initials" aria-hidden="true">{{initials}}</span>{{/picture}}
                                 <div>
                                     <div class="hk-teacher__name">{{name}}</div>
-                                    <div class="hk-teacher__role">{{role}}</div>
+                                    <div class="hk-teacher__role">{{#credentials}}{{credentials}}{{/credentials}}{{^credentials}}{{role}}{{/credentials}}</div>
                                 </div>
                             </div>
                         {{/teacherlist}}
@@ -171,36 +169,6 @@
                 </section>
             {{/hasteacherlist}}
 
-            {{#hasschedule}}
-                <section data-hk-reveal>
-                    <h2>{{#str}}detail_schedule, theme_hikmah{{/str}}</h2>
-                    {{#hassessions}}
-                    <div class="table-responsive">
-                        <table class="table hk-schedule">
-                            <caption class="visually-hidden">{{#str}}detail_schedule, theme_hikmah{{/str}}</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col">{{#str}}detail_session, theme_hikmah{{/str}}</th>
-                                    <th scope="col">{{#str}}detail_session_date, theme_hikmah{{/str}}</th>
-                                    <th scope="col">{{#str}}detail_session_time, theme_hikmah{{/str}}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {{#sessions}}
-                                <tr>
-                                    <th scope="row">{{title}}</th>
-                                    <td><time data-hk-localtime="date" data-year="1" data-start="{{start}}" datetime="{{iso}}">{{date}}</time></td>
-                                    <td class="text-nowrap"><time data-hk-localtime="time" data-start="{{start}}" data-end="{{end}}" datetime="{{iso}}">{{time}}</time></td>
-                                </tr>
-                                {{/sessions}}
-                            </tbody>
-                        </table>
-                    </div>
-                    {{/hassessions}}
-                    {{^hassessions}}<p class="hk-prose mb-2">{{schedule}}</p>
-                    <p class="small text-muted mb-0">{{#str}}detail_timezone, theme_hikmah, {{timezone}}{{/str}}</p>{{/hassessions}}
-                </section>
-            {{/hasschedule}}
 
             {{#eligibility}}
                 <section data-hk-reveal>
