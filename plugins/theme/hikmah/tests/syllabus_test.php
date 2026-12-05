@@ -201,4 +201,23 @@ final class syllabus_test extends \advanced_testcase {
         $this->expectException(\required_capability_exception::class);
         day_actions::add_day($this->course);
     }
+
+    /**
+     * An item that is available but not shown on the course page (stealth) stays off the public outline;
+     * editors still see it.
+     */
+    public function test_stealth_item_not_listed_for_visitors(): void {
+        set_config('allowstealth', 1);
+        $this->getDataGenerator()->create_module('page', [
+            'course' => $this->course->id, 'section' => 1, 'name' => 'Stealth page', 'visibleoncoursepage' => 0,
+        ]);
+        $this->course = get_course($this->course->id);
+
+        $this->setUser(0);
+        $this->assertArrayNotHasKey('Stealth page', $this->items());
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'student'));
+        $this->assertArrayNotHasKey('Stealth page', $this->items());
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher'));
+        $this->assertArrayHasKey('Stealth page', $this->items());
+    }
 }
