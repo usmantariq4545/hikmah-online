@@ -82,6 +82,7 @@ services:
     cap_drop: [NET_RAW, MKNOD, SYS_CHROOT, AUDIT_WRITE, SETFCAP]
     image: axllent/mailpit:latest
     restart: unless-stopped
+    networks: [data]
     ports:
       - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
     environment:

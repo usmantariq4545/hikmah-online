@@ -11,8 +11,9 @@ server {
     server_tokens off;
 
     # The visitor's own address (Caddy, the only way in, sets X-Forwarded-For to it), so Moodle's logs and
-    # the limits below see each visitor instead of Caddy.
-    set_real_ip_from 172.16.0.0/12;
+    # the limits below see each visitor instead of Caddy. Only Caddy's fixed address (compose.server.yml) is
+    # trusted: another container cannot pick its own address with that header. On dev there is no Caddy.
+    set_real_ip_from 10.203.17.2;
     real_ip_header X-Forwarded-For;
     limit_req_status 429;
 

@@ -53,6 +53,10 @@ services:
     cap_drop: [NET_RAW, MKNOD, SYS_CHROOT, AUDIT_WRITE, SETFCAP]
     image: caddy:2
     restart: unless-stopped
+    networks:
+      edge:
+        # Fixed address: the only proxy Nginx takes the visitor's address (X-Forwarded-For) from.
+        ipv4_address: 10.203.17.2
     ports:
       - "80:80"
       - "443:443"
