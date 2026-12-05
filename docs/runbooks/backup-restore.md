@@ -30,6 +30,16 @@ already holds the new set, so a broken connection never deletes remote copies.
 Off-host copy: set `BACKUP_REMOTE=<rclone remote:path>` in the env file and install `rclone`.
 Without it the script says plainly that the backup exists only on this machine.
 
+Encryption: the sets hold every user's data and password hashes, so the off-host copy should be encrypted. Once, on
+the server: `HIKMAH_ENV=prod scripts/server/set-backup-crypt.sh`. It wraps the current remote in an rclone `crypt`
+remote (`backupcrypt:`, stored under `<old remote>/encrypted`), tests it, sets `BACKUP_REMOTE=backupcrypt:` and
+`BACKUP_REQUIRE_ENCRYPTION=1`, and prints two passphrases once: **put them in the password manager**, or the
+off-host sets cannot be restored after losing the server. Until then `backup.sh` warns on every run that the
+off-host copy is not encrypted; with `BACKUP_REQUIRE_ENCRYPTION=1` it refuses to copy to a plain remote.
+
+Restore from the encrypted copy on a new machine: `rclone config create backupcrypt crypt remote=<remote>/encrypted
+password=<1> password2=<2> --obscure`, then `rclone copy backupcrypt:prod/<stamp> backups/prod/<stamp>`.
+
 Nightly schedule on a server:
 
 ```
