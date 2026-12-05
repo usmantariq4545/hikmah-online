@@ -48,6 +48,9 @@ services:
     pull_policy: ${IMAGE_PULL_POLICY:-always}
 
   caddy:
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [NET_RAW, MKNOD, SYS_CHROOT, AUDIT_WRITE, SETFCAP]
     image: caddy:2
     restart: unless-stopped
     networks:

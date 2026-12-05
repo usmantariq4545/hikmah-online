@@ -9,6 +9,13 @@ x-logging: &logging
     max-size: "10m"
     max-file: "5"
 
+# Every container: no gaining privileges through setuid programs after start, and without Linux capabilities none of
+# them needs (raw sockets, device files, chroot, audit, file capabilities). Security review L14.
+x-hardening: &hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop: [NET_RAW, MKNOD, SYS_CHROOT, AUDIT_WRITE, SETFCAP]
+
 x-moodle-env: &moodle-env
   SITE_ENV: ${SITE_ENV:-dev}
   MOODLE_DEBUG: ${MOODLE_DEBUG:-}
@@ -51,6 +58,7 @@ x-moodle-env: &moodle-env
   HIKMAH_TRANSFER_NOTE: ${HIKMAH_TRANSFER_NOTE:-}
 
 x-moodle: &moodle
+  <<: *hardening
   image: ${MOODLE_IMAGE:-hikmah-moodle:local}
   build:
     context: ..
@@ -95,6 +103,7 @@ services:
         condition: service_healthy
 
   nginx:
+    <<: *hardening
     networks:
       web:
         # Fixed address: PHP-FPM accepts FastCGI only from here (docker/moodle/fpm-pool.conf).
@@ -122,6 +131,7 @@ services:
     logging: *logging
 
   postgres:
+    <<: *hardening
     networks: [data]
     image: postgres:17-bookworm
     restart: unless-stopped
@@ -141,6 +151,7 @@ services:
     logging: *logging
 
   redis:
+    <<: *hardening
     networks: [data]
     image: redis:7-bookworm
     restart: unless-stopped
@@ -153,6 +164,7 @@ services:
     logging: *logging
 
   clamav:
+    <<: *hardening
     networks: [scan]
     image: clamav/clamav:stable
     restart: unless-stopped

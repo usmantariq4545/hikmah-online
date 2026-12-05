@@ -219,7 +219,10 @@ with `git config core.hooksPath .githooks`). Emergency only: `HIKMAH_ALLOW_MAIN_
 GitHub's own branch protection would also stop it on GitHub's side, but for private repositories it
 needs a paid plan (GitHub Pro).
 
-The live site only ever runs what is on main. From the laptop, in the repository (Git Bash):
+The live site only ever runs what is on main. The server's address is not in the repository: once per laptop,
+create the git-ignored file `.env.deploy` with one line, `HIKMAH_DEPLOY_HOST=hikmah@<server address>` (or an SSH
+config alias), or export `HIKMAH_DEPLOY_HOST`. `deploy-live.sh`, `scripts/dev/hk.py` and
+`scripts/dev/email-preview.sh` read it. Then, from the laptop, in the repository (Git Bash):
 
 ```bash
 scripts/deploy-live.sh

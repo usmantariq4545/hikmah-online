@@ -8,12 +8,17 @@
 # The work runs on the server under nohup, so a dropped connection cannot stop it halfway.
 # The server records the commit it runs in ~/hikmah-online/DEPLOYED_COMMIT.
 set -euo pipefail
-HOST="${HIKMAH_DEPLOY_HOST:-hikmah@157.173.114.25}"
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# The live server (user@host or an SSH config alias) is not kept in the repository: set HIKMAH_DEPLOY_HOST, or put
+# HIKMAH_DEPLOY_HOST=... in the git-ignored file .env.deploy (see .env.example).
+if [ -z "${HIKMAH_DEPLOY_HOST:-}" ] && [ -f .env.deploy ]; then
+    HIKMAH_DEPLOY_HOST="$(sed -n 's/^HIKMAH_DEPLOY_HOST=//p' .env.deploy | tail -1)"
+fi
+HOST="${HIKMAH_DEPLOY_HOST:?Set HIKMAH_DEPLOY_HOST or add it to .env.deploy (git-ignored), e.g. HIKMAH_DEPLOY_HOST=hikmah@<server>}"
 # Keep-alive: on a flaky connection a dropped SSH session fails within a minute (and the wait loop
 # below retries) instead of hanging forever.
 SSHOPTS="-o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4"
 SSH="ssh $SSHOPTS"
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # Any clone that deploys also gets the guard against pushing straight to main (.githooks/pre-push).
 [ "$(git config --get core.hooksPath)" = .githooks ] || git config core.hooksPath .githooks
 

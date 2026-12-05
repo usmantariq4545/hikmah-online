@@ -17,8 +17,22 @@ import subprocess
 import sys
 from pathlib import Path
 
-SERVER = 'hikmah@157.173.114.25'
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def deploy_host():
+    """The live server (user@host or SSH alias): HIKMAH_DEPLOY_HOST, or that line in the git-ignored .env.deploy."""
+    host = os.environ.get('HIKMAH_DEPLOY_HOST', '')
+    env = ROOT / '.env.deploy'
+    if not host and env.exists():
+        for line in env.read_text(encoding='utf-8').splitlines():
+            if line.startswith('HIKMAH_DEPLOY_HOST='):
+                host = line.split('=', 1)[1].strip()
+    if not host:
+        sys.exit('Set HIKMAH_DEPLOY_HOST or add it to .env.deploy (git-ignored), e.g. HIKMAH_DEPLOY_HOST=hikmah@<server>')
+    return host
+
+
 GH = shutil.which('gh') or r'C:\Program Files\GitHub CLI\gh.exe'
 BUSY = r'ps -eo etime,cmd | grep "[D]EPLOY-OK\|[u]pgrade.sh\|[b]ackup.sh" || true'
 
@@ -88,7 +102,7 @@ def status():
     _, prs = gh('pr', 'list', '--state', 'open', '--json', 'number,title,mergeable',
                 '-q', '.[] | "#\\(.number) \\(.mergeable) \\(.title)"', check=False)
     print('open PRs:\n' + ('\n'.join('  ' + l for l in prs.splitlines()) or '  none'))
-    code, out = run('ssh', SERVER, f'cat hikmah-online/DEPLOYED_COMMIT; {BUSY}', check=False)
+    code, out = run('ssh', deploy_host(), f'cat hikmah-online/DEPLOYED_COMMIT; {BUSY}', check=False)
     lines = out.splitlines()
     live = lines[0] if lines else '?'
     busy = [l for l in lines[1:] if 'unattended-upgrade' not in l]
@@ -105,7 +119,7 @@ def merged():
 
 
 def deploy():
-    _, out = run('ssh', SERVER, BUSY, check=False)
+    _, out = run('ssh', deploy_host(), BUSY, check=False)
     if [l for l in out.splitlines() if 'unattended-upgrade' not in l]:
         sys.exit('another deploy is running on the server; wait for it to finish')
     merged()
