@@ -41,7 +41,7 @@ if (optional_param('download', 0, PARAM_BOOL)) {
             'unsubscribe' => get_string('news_unsubscribelink', 'local_hikmahaccess')],
         new ArrayIterator($people),
         fn($p) => \local_hikmahaccess\csv::row(['email' => $p->email, 'source' => $source($p),
-            'since' => userdate($p->time, '%Y-%m-%d'), 'unsubscribe' => $p->unsubscribeurl])
+            'since' => userdate($p->time, '%Y-%m-%d', 99, false), 'unsubscribe' => $p->unsubscribeurl])
     );
     die();
 }
