@@ -1,14 +1,5 @@
 # Changelog
 
-## 2026-12-04 — Live server address no longer in the repository
-
-- scripts/deploy-live.sh, scripts/dev/hk.py and scripts/dev/email-preview.sh read the server from HIKMAH_DEPLOY_HOST
-  or from that line in the git-ignored file .env.deploy, and stop with a clear message when it is missing. The
-  address was removed from the scripts, monitoring.md and an old changelog line; .env.example and contabo.md say how
-  to set it. Git history still holds the old address; scripts/server/cloudflare-only.sh keeps the origin closed to
-  anyone but Cloudflare.
-- Server: Contabo, <server address>, Ubuntu 24.04.5, 4 vCPU / 7.8 GB / 96 GB, x86_64.
-
 ## 2026-12-04 — CSV exports: no spreadsheet formulas from user text
 
 - The attendance reconciliation CSV and the newsletter CSV put an apostrophe before any text cell that starts with
