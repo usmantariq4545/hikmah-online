@@ -111,10 +111,14 @@ class featured {
         $rooms = self::rooms(get_course($id));
         $sessions = [];
         foreach (array_slice($rooms, 0, 4) as $room) {
-            $sessions[] = ['title' => $room['title'], 'when' => self::zone_time($room['start'], 'Asia/Karachi', 'D j M')];
+            $sessions[] = [
+                'title' => $room['title'],
+                'when' => self::zone_time($room['start'], 'Asia/Karachi', 'D j M'),
+                'start' => $room['start'],
+                'iso' => gmdate('c', $room['start']),
+            ];
         }
         $dates = $rooms ? self::date_range($rooms[0]['start'], end($rooms)['start']) : '';
-        $times = $rooms ? self::class_times($rooms[0]['start'], $rooms[0]['end']) : [];
 
         return [
             'title' => $card['fullname'],
@@ -127,9 +131,7 @@ class featured {
             'dates' => $dates,
             'sessions' => $sessions,
             'hassessions' => !empty($sessions),
-            'times' => $times,
-            'hastimes' => !empty($times),
-            'scheduletext' => $times ? '' : (string) ($fields['schedule'] ?? ''),
+            'facts' => course_detail::facts($card, $fields, $course, $rooms),
             'teacher' => self::teacher($course, (string) ($fields['credentials'] ?? '')),
             'mode' => $card['mode'],
             'islive' => $card['islive'],

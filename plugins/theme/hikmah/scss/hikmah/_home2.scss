@@ -584,39 +584,27 @@
         font-size: 14px;
         margin: 6px 0 18px;
     }
-    &__times {
-        width: 100%;
-        border-collapse: collapse;
+    // The same facts as the course page box: label on the left, value on the right, soft lines between.
+    &__facts {
+        list-style: none;
+        margin: 0 0 20px;
+        padding: 0;
         font-size: 14px;
-        margin-bottom: 20px;
-        caption {
-            caption-side: top;
-            text-align: left;
-            font-weight: 600;
-            color: $hk-ink;
-            padding: 0 0 8px;
-        }
-        // No box or column lines (Moodle's table styles add them); just a soft line between rows.
-        th,
-        td {
-            border: 0;
-            background: none;
+        li {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
             padding: 9px 0;
-        }
-        tr {
-            border: 0;
-        }
-        tr + tr {
-            border-top: 1px solid $hk-line;
-        }
-        th {
-            text-align: left;
-            font-weight: 400;
-            color: $hk-muted;
-        }
-        td {
-            text-align: right;
-            font-weight: 600;
+            + li {
+                border-top: 1px solid $hk-line;
+            }
+            span:first-child {
+                color: $hk-muted;
+            }
+            span:last-child {
+                font-weight: 600;
+                text-align: right;
+            }
         }
     }
     &__actions {
@@ -1509,7 +1497,7 @@
         &__price-box {
             grid-area: price;
         }
-        &__times {
+        &__facts {
             grid-area: times;
             margin-bottom: 0;
         }
@@ -1592,7 +1580,7 @@
         grid-template-areas: "price" "times" "actions";
         padding: 20px;
     }
-    .hk2-enroll__times {
+    .hk2-enroll__facts {
         margin-bottom: 18px;
         font-size: 13px;
     }

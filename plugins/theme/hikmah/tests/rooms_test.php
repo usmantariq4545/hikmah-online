@@ -64,8 +64,11 @@ final class rooms_test extends \advanced_testcase {
         $this->assertTrue($page['hasschedule']);
         $this->assertSame('Mon 7 Dec 2026', $page['sessions'][0]['date']);
         $this->assertSame("8:00\u{2013}9:30 PM", $page['sessions'][0]['time']);
-        $this->assertSame("8:00\u{2013}9:30 PM", $page['times'][0]['text']);
-        $this->assertCount(4, $page['times']);
+        $this->assertSame($day1, $page['sessions'][0]['start']);
+        $times = array_values(array_filter($page['facts'], fn($f) => $f['istime']));
+        $this->assertCount(1, $times);
+        $this->assertSame("8:00\u{2013}9:30 PM (Pakistan time)", $times[0]['value']);
+        $this->assertArrayNotHasKey('times', $page);
     }
 
     public function test_no_live_classes_means_no_table(): void {
@@ -75,7 +78,6 @@ final class rooms_test extends \advanced_testcase {
 
         $page = course_detail::export(get_course($course->id));
         $this->assertFalse($page['hassessions']);
-        $this->assertFalse($page['hastimes']);
         $this->assertFalse($page['hasschedule']);
     }
 }
