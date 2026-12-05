@@ -109,7 +109,9 @@ services:
       web:
         # Fixed address: PHP-FPM accepts FastCGI only from here (docker/moodle/fpm-pool.conf).
         ipv4_address: 10.203.17.20
-      edge: {}
+      edge:
+        # Fixed too: left to Docker, nginx can start first and take 10.203.17.2, Caddy's address.
+        ipv4_address: 10.203.17.3
     image: ${NGINX_IMAGE:-hikmah-nginx:local}
     build:
       context: ..
