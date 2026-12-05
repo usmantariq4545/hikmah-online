@@ -1,21 +1,5 @@
 # Changelog
 
-## 2026-12-04 — Containers on separate networks; PHP-FPM and real-IP trust narrowed
-
-- compose.base.yml: four networks instead of one. edge (Caddy, Nginx), web (Nginx, PHP-FPM), data (PHP-FPM, cron,
-  PostgreSQL, Redis; Mailpit on dev) and scan (PHP-FPM, cron, ClamAV). Nginx and ClamAV can no longer reach the
-  database or Redis, and ClamAV, which parses uploaded files, reaches only PHP.
-- PHP-FPM accepts FastCGI only from Nginx's fixed address (10.203.17.20) and itself (listen.allowed_clients), so no
-  other container can run PHP; the unused /fpm-status page is removed (/fpm-ping stays for the health check).
-- Nginx takes the visitor's address from X-Forwarded-For only from Caddy's fixed address (10.203.17.2) instead of all
-  of 172.16.0.0/12.
-- The first `up -d` after this recreates every container; the old hikmah_default network is left unused
-  (`docker network rm hikmah_default` once, optional). If 10.203.17.0/27 clashes with a network on the host, change
-  the two subnets and the three fixed addresses together.
-- Checked on dev (before → after): Nginx → PostgreSQL/Redis open → closed; ClamAV → PostgreSQL/Redis/Nginx closed;
-  FastCGI ping from cron answered → refused; FPM status page present → gone; a forged X-Forwarded-For was not used
-  either way. Sign-in, course page, cron, ClamAV (clean file accepted, EICAR refused) and mail to Mailpit work.
-
 ## 2026-12-04 — CSV exports: no spreadsheet formulas from user text
 
 - The attendance reconciliation CSV and the newsletter CSV put an apostrophe before any text cell that starts with
