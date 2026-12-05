@@ -129,15 +129,19 @@ class hook_callbacks {
         if ($key === '' || during_initial_install()) {
             return '';
         }
+        // Everything printed into the inline script is encoded so that "</script>", quotes or "&" in a value
+        // (a country, a course name in an event) cannot end the script early.
+        $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
         $identify = '';
         if (isloggedin() && !isguestuser()) {
             // Person details (role, country, number of courses) and the key events queued by local_hikmahaccess.
             $hasanalytics = class_exists('\local_hikmahaccess\analytics');
             $person = $hasanalytics ? \local_hikmahaccess\analytics::person() : [];
-            $identify = 'posthog.identify(' . json_encode('u' . $USER->id) . ',' . json_encode((object) $person) . ');';
+            $identify = 'posthog.identify(' . json_encode('u' . $USER->id, $flags) . ',' .
+                json_encode((object) $person, $flags) . ');';
             foreach ($hasanalytics ? \local_hikmahaccess\analytics::take() : [] as $item) {
-                $identify .= 'posthog.capture(' . json_encode($item['event']) . ',' .
-                    json_encode((object) $item['properties']) . ');';
+                $identify .= 'posthog.capture(' . json_encode($item['event'], $flags) . ',' .
+                    json_encode((object) $item['properties'], $flags) . ');';
             }
         }
         return '<script>window.hkAnalytics=function(){if(window.hkAnalyticsOn){return;}window.hkAnalyticsOn=1;' .
@@ -154,7 +158,7 @@ class hook_callbacks {
             'reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures ' .
             'getActiveMatchingSurveys getSurveys onSessionId".split(" "),n=0;n<o.length;n++)g(u,o[n]);' .
             'e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);' .
-            'posthog.init(' . json_encode($key) . ',{api_host:"https://us.i.posthog.com",' .
+            'posthog.init(' . json_encode($key, $flags) . ',{api_host:"https://us.i.posthog.com",' .
             'person_profiles:"identified_only",session_recording:{maskAllInputs:true}});' . $identify . '};' .
             'if(/(?:^|; )hk_consent=all(?:;|$)/.test(document.cookie)){window.hkAnalytics();}</script>';
     }
@@ -279,7 +283,10 @@ class hook_callbacks {
             $hook->add_html('<script>(function(d,t){d.querySelectorAll("table td").forEach(function(td){'
                 . 'var s=td.textContent.trim();if(s==="?"){td.textContent=t;}'
                 . 'else if(/^\? \/ [\d.,]+$/.test(s)){td.textContent="–";}});})'
-                . '(document,' . json_encode(get_string('att_notmarked', 'theme_hikmah')) . ');</script>');
+                . '(document,' . json_encode(
+                    get_string('att_notmarked', 'theme_hikmah'),
+                    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+                ) . ');</script>');
         }
         if (self::is_active() && str_starts_with($PAGE->pagetype, 'mod-bigbluebuttonbn-')) {
             // The recordings table dates its rows with the browser's "en" (US) order; reorder to "Wednesday 18 November 2026".
