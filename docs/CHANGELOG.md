@@ -15,6 +15,14 @@
 - Checked on dev (before → after): Nginx → PostgreSQL/Redis open → closed; ClamAV → PostgreSQL/Redis/Nginx closed;
   FastCGI ping from cron answered → refused; FPM status page present → gone; a forged X-Forwarded-For was not used
   either way. Sign-in, course page, cron, ClamAV (clean file accepted, EICAR refused) and mail to Mailpit work.
+## 2026-12-04 — Newsletter: confirm with a button (double opt-in)
+
+- The confirmation link in the newsletter email now opens a page with a "Confirm subscription" button, like the
+  unsubscribe link. Email scanners that open every link no longer confirm sign-ups by themselves; only a POST with
+  the session key does.
+- local_hikmahaccess 2026120400 (new strings news_confirm, news_confirm_question).
+- Checked on dev: opening the link, a GET with confirm=1, and a POST with a wrong sesskey leave the address
+  unconfirmed; pressing the button confirms it; an unknown token shows "no longer valid" after the press.
 
 ## 2026-12-04 — Theme: stealth items, old course names, inline scripts
 
