@@ -17,6 +17,10 @@ on:
         type: boolean
         default: true     # amd-build.yml passes false: a JavaScript rebuild re-runs the plugin checks only.
 
+# Read-only token: the checks never write to the repository.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -56,12 +60,13 @@ jobs:
 
     steps:
       - name: Check out
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: repo
+          persist-credentials: false
 
       - name: Set up PHP 8.4
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
         with:
           php-version: "8.4"
           extensions: pgsql, intl, gd, zip, soap, sodium, mbstring, xml
@@ -76,9 +81,21 @@ jobs:
           sudo locale-gen en_AU.UTF-8
           echo "NVM_DIR=$HOME/.nvm" >> "$GITHUB_ENV"
 
-      - name: Add plugin dependencies
+      - name: Add plugin dependencies (the commits pinned in versions.lock, as in the image)
         if: ${{ matrix.plugin.extra != '' }}
-        run: moodle-plugin-ci add-plugin ${{ matrix.plugin.extra }}
+        env:
+          EXTRA: ${{ matrix.plugin.extra }}
+        run: |
+          commit="$(grep -E "^[a-z_]+\|${EXTRA}\|" repo/versions.lock | cut -d'|' -f3)"
+          [ -n "$commit" ] || { echo "No pinned commit for $EXTRA in versions.lock" >&2; exit 1; }
+          # The folder "moodle-plugin-ci install" reads extra plugins from (its --extra-plugins default).
+          dir="moodle-plugin-ci-plugins/$(basename "$EXTRA")"
+          git init -q "$dir"
+          git -C "$dir" fetch -q --depth 1 "https://github.com/$EXTRA.git" "$commit"
+          git -C "$dir" checkout -q FETCH_HEAD
+          # "install" only reads this folder when EXTRA_PLUGINS_DIR is set (add-plugin normally writes it).
+          echo "EXTRA_PLUGINS_DIR=$PWD/moodle-plugin-ci-plugins" >> "$GITHUB_ENV"
+          echo "$EXTRA at $commit"
 
       - name: Install Moodle with the plugin
         run: moodle-plugin-ci install --plugin ./repo/${{ matrix.plugin.path }} --db-host=127.0.0.1

@@ -35,12 +35,19 @@ nodedir="$CACHE/node-v$NODE_VERSION-$os-$arch"
 if [ ! -d "$nodedir" ]; then
     echo "Downloading Node $NODE_VERSION ($os-$arch)..."
     base="https://nodejs.org/dist/v$NODE_VERSION"
-    if [ "$os" = win ]; then
-        curl -fsSL --retry 3 -o "$CACHE/node.zip" "$base/node-v$NODE_VERSION-$os-$arch.zip"
-        unzip -q -o "$CACHE/node.zip" -d "$CACHE" && rm "$CACHE/node.zip"
-    else
-        curl -fsSL --retry 3 "$base/node-v$NODE_VERSION-$os-$arch.tar.xz" | tar -xJ -C "$CACHE"
+    if [ "$os" = win ]; then pkg="node-v$NODE_VERSION-$os-$arch.zip"; else pkg="node-v$NODE_VERSION-$os-$arch.tar.xz"; fi
+    curl -fsSL --retry 3 -o "$CACHE/$pkg" "$base/$pkg"
+    # Check the download against Node's published SHA-256 list before unpacking it.
+    want="$(curl -fsSL --retry 3 "$base/SHASUMS256.txt" | awk -v f="$pkg" '$2 == f { print $1 }')"
+    if command -v sha256sum >/dev/null 2>&1; then got="$(sha256sum "$CACHE/$pkg" | cut -d' ' -f1)"
+    else got="$(shasum -a 256 "$CACHE/$pkg" | cut -d' ' -f1)"; fi
+    if [ -z "$want" ] || [ "$want" != "$got" ]; then
+        rm -f "$CACHE/$pkg"
+        echo "Node download does not match SHASUMS256.txt; not using it." >&2
+        exit 1
     fi
+    if [ "$os" = win ]; then unzip -q -o "$CACHE/$pkg" -d "$CACHE"; else tar -xJf "$CACHE/$pkg" -C "$CACHE"; fi
+    rm -f "$CACHE/$pkg"
 fi
 if [ "$os" = win ]; then export PATH="$nodedir:$PATH"; else export PATH="$nodedir/bin:$PATH"; fi
 node --version | grep -q "^v22\." || { echo "Node 22 not found in $nodedir" >&2; exit 1; }
