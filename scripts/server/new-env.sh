@@ -43,6 +43,7 @@ sed -E \
     -e "s|^ACME_EMAIL=.*|ACME_EMAIL=${EMAIL}|" \
     -e "s|^HIKMAH_ADMIN_EMAIL=.*|HIKMAH_ADMIN_EMAIL=${EMAIL}|" \
     -e "s|^DB_PASSWORD=.*|DB_PASSWORD=$(rand 32)|" \
+    -e "s|^REDIS_PASSWORD=.*|REDIS_PASSWORD=$(rand 32)|" \
     -e "s|^HIKMAH_ADMIN_PASSWORD=.*|HIKMAH_ADMIN_PASSWORD=$(rand 20)aZ9!|" \
     -e "s|^MOODLE_UPGRADE_KEY=.*|MOODLE_UPGRADE_KEY=$(rand 32)|" \
     "$ROOT/.env.example" > "$TARGET"

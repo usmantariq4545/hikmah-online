@@ -27,6 +27,7 @@ x-moodle-env: &moodle-env
   DB_USER: ${DB_USER:-moodle}
   DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in the env file}
   REDIS_HOST: redis
+  REDIS_PASSWORD: ${REDIS_PASSWORD:-}
   SMTP_HOST: ${SMTP_HOST:-}
   SMTP_PORT: ${SMTP_PORT:-587}
   SMTP_USER: ${SMTP_USER:-}
@@ -146,9 +147,20 @@ services:
     <<: *hardening
     image: redis:7-bookworm
     restart: unless-stopped
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    # With REDIS_PASSWORD set, Redis asks every client for it (security review L13). The password goes in through the
+    # environment, not the command line; empty keeps the old behaviour (no password) until the env file has one.
+    command:
+      - sh
+      - -c
+      - >-
+        set -- redis-server --save '' --appendonly no --maxmemory 256mb --maxmemory-policy allkeys-lru;
+        if [ -n "$$REDIS_PASSWORD" ]; then printf 'requirepass "%s"\n' "$$REDIS_PASSWORD" > /tmp/auth.conf;
+        set -- redis-server /tmp/auth.conf --save '' --appendonly no --maxmemory 256mb --maxmemory-policy allkeys-lru; fi;
+        exec "$$@"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "[ -z \"$$REDIS_PASSWORD\" ] || export REDISCLI_AUTH=\"$$REDIS_PASSWORD\"; redis-cli ping | grep -q PONG"]
       interval: 5s
       timeout: 3s
       retries: 20

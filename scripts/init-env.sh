@@ -21,6 +21,7 @@ ADMINPASS="$(rand)aZ9!"
 sed -E \
     -e 's/[[:space:]]+#.*$//' \
     -e "s|^DB_PASSWORD=.*|DB_PASSWORD=${DBPASS}|" \
+    -e "s|^REDIS_PASSWORD=.*|REDIS_PASSWORD=$(rand)|" \
     -e "s|^HIKMAH_ADMIN_PASSWORD=.*|HIKMAH_ADMIN_PASSWORD=${ADMINPASS}|" \
     -e "s|^HIKMAH_BANK_TITLE=.*|HIKMAH_BANK_TITLE=Hikmah Institute (demo account)|" \
     -e "s|^HIKMAH_BANK_NAME=.*|HIKMAH_BANK_NAME=Demo Bank Limited|" \

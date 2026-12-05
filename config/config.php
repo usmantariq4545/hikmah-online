@@ -44,6 +44,7 @@ if ($hikmahenv('CLEAN_URLS', '1') !== '0' && is_file(__DIR__ . '/public/local/hi
 $CFG->session_handler_class = '\core\session\redis';
 $CFG->session_redis_host = $hikmahenv('REDIS_HOST', 'redis');
 $CFG->session_redis_port = (int) $hikmahenv('REDIS_PORT', 6379);
+$CFG->session_redis_auth = $hikmahenv('REDIS_PASSWORD', '');
 $CFG->session_redis_database = 0;
 $CFG->session_redis_prefix = 'hikmah_' . $siteenv . '_sess_';
 $CFG->session_redis_acquire_lock_timeout = 120;

@@ -20,6 +20,10 @@ Note anything that differs from this runbook in `docs/CHANGELOG.md`.
 
 Secrets (passwords, keys) are typed by you on the server. They never go into Git.
 
+Redis password (security review L13): servers set up before 2026-12-04 have no `REDIS_PASSWORD` in `.env.prod`.
+Add one (`echo "REDIS_PASSWORD=$(openssl rand -base64 48 | tr -dc A-Za-z0-9 | head -c 32)" >> .env.prod`), then
+deploy as usual: Redis starts asking for it, and Moodle's sessions and caches use it from the next start.
+
 ## 1. SSH key (laptop, once)
 
 If you do not have one yet:
