@@ -49,7 +49,7 @@ hk_set('tries', 2, 'antivirus_clamav');
 // way to verify" on the code page). Everyone else passes through the "role" factor (it gives full
 // points to users without those roles). Staff get 7 days' grace and are asked to set it up at sign-in.
 // Lost phone: an administrator resets that person's factor (admin/tool/mfa/reset_factor.php). The administrator
-// locked out: sign in with the emailed code. Last resort, on the server: php admin/cli/cfg.php --component=tool_mfa --name=enabled --set=0, then sign in.
+// locked out: sign in with the emailed code (factor_hikmahemail). Last resort, on the server: php admin/cli/cfg.php --component=tool_mfa --name=enabled --set=0, then sign in.
 global $DB;
 $staffroles = ['admin'];
 foreach (['manager', 'financereviewer', 'support'] as $shortname) {
@@ -66,9 +66,16 @@ hk_set('enabled', 1, 'factor_grace');
 hk_set('weight', 100, 'factor_grace');
 hk_set('graceperiod', 7 * DAYSECS, 'factor_grace');
 hk_set('forcesetup', 1, 'factor_grace');
-hk_set('enabled', 1, 'factor_email');
-hk_set('weight', 100, 'factor_email');
-hk_set('factor_order', 'email,totp,grace,role', 'tool_mfa');
+// The emailed code comes from factor_hikmahemail (2026-12-05): core factor_email had no "Resend code", kept a
+// code for 30 minutes and reusable until then, and put the code in links in the email. Ours: 10-minute single-use
+// codes, a new code replaces the old one, resend after 60 s, 60 s, 2 min, 5 min, at most 5 codes in 30 minutes.
+// Wrong codes count towards tool_mfa's lockout (10, Moodle's default): then the factor locks until two-step
+// sign-in is reset for that person, who can still use the authenticator app if they set one up.
+hk_set('enabled', 0, 'factor_email');
+hk_set('enabled', 1, 'factor_hikmahemail');
+hk_set('weight', 100, 'factor_hikmahemail');
+hk_set('lockout', 10, 'tool_mfa');
+hk_set('factor_order', 'hikmahemail,totp,grace,role', 'tool_mfa');
 hk_set('enabled', 1, 'tool_mfa');
 
 // Alerts: the main administrator is told about repeated failed sign-ins (10 from one address or account),

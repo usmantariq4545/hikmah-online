@@ -9,6 +9,7 @@ x-dev-code: &dev-code
   - ../plugins/local/hikmahurls:/var/www/moodle/public/local/hikmahurls
   - ../plugins/theme/hikmah:/var/www/moodle/public/theme/hikmah
   - ../plugins/mod/bigbluebuttonbn/extension/hikmah:/var/www/moodle/public/mod/bigbluebuttonbn/extension/hikmah
+  - ../plugins/admin/tool/mfa/factor/hikmahemail:/var/www/moodle/public/admin/tool/mfa/factor/hikmahemail
 
 services:
   moodle:

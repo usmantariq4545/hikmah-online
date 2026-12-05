@@ -42,6 +42,7 @@ jobs:
           - { name: local_hikmahsetup, path: plugins/local/hikmahsetup, extra: "emeneo/moodle-enrol_apply" }
           - { name: local_hikmahurls, path: plugins/local/hikmahurls, extra: "" }
           - { name: certificateelement_hikmah, path: plugins/admin/tool/certificate/element/hikmah, extra: "moodleworkplace/moodle-tool_certificate" }
+          - { name: factor_hikmahemail, path: plugins/admin/tool/mfa/factor/hikmahemail, extra: "" }
           - { name: bbbext_hikmah,path: plugins/mod/bigbluebuttonbn/extension/hikmah, extra: "" }
 
     services:
