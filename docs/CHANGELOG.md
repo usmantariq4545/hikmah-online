@@ -21,6 +21,12 @@
 - 020-security.php: factor_email off, factor_hikmahemail on, factor order hikmahemail,totp,grace,role.
   Deploy order matters: upgrade.sh installs the plugin before configure.sh names it in the factor order.
 
+### Fixed (follow-up)
+
+- factor_hikmahemail passes the Moodle code checker and PHPDoc checker (multi-line call layout, blank lines after
+  class braces, lang string order, a docblock example read as an @example tag). No behaviour change. PHPUnit had
+  passed on PR #109 (18 tests).
+
 ## 2026-12-04 — Newsletter export: dates keep their leading zero
 
 ### Fixed

@@ -34,7 +34,6 @@ use tool_mfa\plugininfo\factor as factorinfo;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class factor extends object_factor_base {
-
     /** @var string Factor icon */
     protected $icon = 'fa-envelope';
 
@@ -81,8 +80,9 @@ class factor extends object_factor_base {
             $attrs['disabled'] = 'disabled';
         }
         $button = \html_writer::tag('button', get_string('resend', 'factor_hikmahemail'), $attrs);
-        $note = \html_writer::span($wait > 0 ? $this->wait_text($wait) : '', 'factor_hikmahemail-wait text-muted ms-2',
-            ['id' => 'factor_hikmahemail_wait', 'aria-live' => 'polite']);
+        $notetext = $wait > 0 ? $this->wait_text($wait) : '';
+        $noteattrs = ['id' => 'factor_hikmahemail_wait', 'aria-live' => 'polite'];
+        $note = \html_writer::span($notetext, 'factor_hikmahemail-wait text-muted ms-2', $noteattrs);
         $mform->addElement('html', \html_writer::div($button . $note, 'factor_hikmahemail-resend mb-3'));
 
         if ($wait > 0 && !codes::at_cap($USER->id)) {
@@ -310,7 +310,7 @@ class factor extends object_factor_base {
     }
 
     /**
-     * "We sent a code to a·····z@example.com" (the address partly hidden, as core does).
+     * "We sent a code to ..." with the middle of the address hidden, as core does.
      *
      * @return string
      */

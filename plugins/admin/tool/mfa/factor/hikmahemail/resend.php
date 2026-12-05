@@ -39,8 +39,8 @@ if (!data_submitted() || !confirm_sesskey()) {
 }
 // Only while this factor is still waiting for a code: not after passing, not when locked.
 $factor = factorinfo::get_factor('hikmahemail');
-if (!empty($SESSION->tool_mfa_authenticated) || !$factor || !$factor->is_enabled()
-        || $factor->get_state() !== factorinfo::STATE_UNKNOWN) {
+$waiting = $factor && $factor->is_enabled() && $factor->get_state() === factorinfo::STATE_UNKNOWN;
+if (!empty($SESSION->tool_mfa_authenticated) || !$waiting) {
     redirect(new moodle_url('/admin/tool/mfa/auth.php'));
 }
 
