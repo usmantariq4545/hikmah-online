@@ -38,6 +38,7 @@ class blankdates {
             return;
         }
         $labels = [get_string('day', 'form'), get_string('month', 'form'), get_string('year', 'form')];
+        $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
         // Moodle's date selector (lib/form/yui dateselector, set_date_from_selects) rebuilds the date on every change;
         // with a part still empty that date is invalid and it blanks the day and month again. So its handler only gets
         // the change once all three parts are picked (a capture listener stops the event before it reaches the select).
@@ -48,6 +49,6 @@ class blankdates {
             . 'document.addEventListener("change",function(e){var t=e.target;'
             . 'if(!t.name||t.name.indexOf(n+"[")!==0){return;}'
             . 'if(["day","month","year"].some(function(p){var s=q(p);return s&&s.value==="";})){e.stopPropagation();}'
-            . '},true);})(' . json_encode($name) . ',' . json_encode($labels) . ');');
+            . '},true);})(' . json_encode($name, $flags) . ',' . json_encode($labels, $flags) . ');');
     }
 }
