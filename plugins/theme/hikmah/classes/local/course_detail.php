@@ -71,7 +71,6 @@ class course_detail {
                 + ['role' => $contact['rolename']];
         }
 
-
         $rooms = featured::rooms($course);
         $facts = self::facts($card, $fields, $course, $rooms);
 
@@ -126,9 +125,16 @@ class course_detail {
         $add('fact_ends', !empty($course->enddate) ? userdate($course->enddate, get_string('strftimedate', 'langconfig')) : '');
         if ($rooms) {
             $first = $rooms[0];
-            $add('fact_classtime', get_string('localtime_pkt', 'theme_hikmah',
-                featured::time_range($first['start'], $first['end'], 'Asia/Karachi')),
-                ['start' => $first['start'], 'end' => $first['end'], 'iso' => gmdate('c', $first['start'])]);
+            $text = get_string(
+                'localtime_pkt',
+                'theme_hikmah',
+                featured::time_range($first['start'], $first['end'], 'Asia/Karachi')
+            );
+            $add('fact_classtime', $text, [
+                'start' => $first['start'],
+                'end' => $first['end'],
+                'iso' => gmdate('c', $first['start']),
+            ]);
         }
         $add('fact_length', $card['length']);
         $add('fact_access', (string) ($fields['accesspolicy'] ?? ''));
