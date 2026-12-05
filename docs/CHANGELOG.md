@@ -16,6 +16,15 @@
   FastCGI ping from cron answered → refused; FPM status page present → gone; a forged X-Forwarded-For was not used
   either way. Sign-in, course page, cron, ClamAV (clean file accepted, EICAR refused) and mail to Mailpit work.
 
+## 2026-12-04 — Theme: stealth items, old course names, inline scripts
+
+- The public course outline no longer lists activities that are "available but not shown on course page"
+  (stealth); editors still see them so they can manage them.
+- An old course name (/course/<old-slug>) redirects to the new one only for people who may see the course; for a
+  hidden course everyone else gets the normal "not found" page, so the new name is not revealed.
+- PostHog analytics and the blank-dates script now encode their values with JSON_HEX_TAG, _AMP, _APOS and _QUOT,
+  so "</script>", quotes or "&" in a value cannot break out of the inline script.
+- New PHPUnit test: a stealth item is hidden from visitors and students and shown to editing teachers.
 ## 2026-12-03 — Live class contrast
 
 ### Fixed
