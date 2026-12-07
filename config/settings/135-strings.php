@@ -6,6 +6,12 @@ require(__DIR__ . '/lib.php');
 global $CFG;
 
 $overrides = [
+    // Sender name of every site email (owner, 2026-12-07). Moodle's default "Do not reply to this email" looks
+    // like spam and was a likely reason sign-in codes landed in Gmail's spam folder. With emailfromvia on, the
+    // From line reads "Hikmah Online (via Hikmah)"; the no-reply address and Reply-To are unchanged.
+    'core' => [
+        'noreplyname' => 'Hikmah Online',
+    ],
     'mod_bigbluebuttonbn' => [
         'modulename' => 'Live class',
         'modulenameplural' => 'Live classes',

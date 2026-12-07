@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-07 — Emails come from "Hikmah Online"
+
+### Changed
+
+- Site emails showed the sender as "Do not reply to this email (via Hikmah)", Moodle's default no-reply name. The
+  sign-in code email passed SPF, DKIM and DMARC (Gmail headers checked) but still landed in spam, and that sender
+  name is a common spam signal. 135-strings.php now overrides core noreplyname: the From line reads
+  "Hikmah Online (via Hikmah)". Address, Reply-To and teacher-sent emails ("Name (via Hikmah)") are unchanged.
+
 ## 2026-12-05 — Home featured box tidy-up
 
 ### Changed
