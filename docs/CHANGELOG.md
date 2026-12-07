@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-07 — factor_hikmahemail Behat test runs for real
+
+### Fixed
+
+- The "Resend code" Behat feature now turns two-step sign-in on (Moodle's config step keeps one row per setting
+  name, so the settings are in separate tables), signs in with "I log in as", and runs without JavaScript (the code
+  field submits itself at 6 digits, which broke the JavaScript run). Passed in CI: 2 scenarios, 26 steps. These
+  commits were pushed to PR #110 after it was merged.
+
 ## 2026-12-07 — Emails come from "Hikmah Online"
 
 ### Changed
