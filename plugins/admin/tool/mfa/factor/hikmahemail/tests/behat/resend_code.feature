@@ -1,4 +1,4 @@
-@factor @factor_hikmahemail @tool_mfa @javascript
+@factor @factor_hikmahemail @tool_mfa
 Feature: Resend the emailed sign-in code
   In order to sign in when the first code did not arrive
   As a user
