@@ -1,4 +1,4 @@
-@factor @factor_hikmahemail @tool_mfa @javascript
+@factor @factor_hikmahemail @tool_mfa
 Feature: Resend the emailed sign-in code
   In order to sign in when the first code did not arrive
   As a user
@@ -6,11 +6,13 @@ Feature: Resend the emailed sign-in code
 
   Background:
     Given the following config values are set as admin:
-      | enabled      | 1             | tool_mfa          |
-      | enabled      | 1             | factor_hikmahemail |
-      | weight       | 100           | factor_hikmahemail |
-      | factor_order | hikmahemail   | tool_mfa          |
-      | enabled      | 0             | factor_email      |
+      | enabled      | 1           | tool_mfa |
+      | factor_order | hikmahemail | tool_mfa |
+    And the following config values are set as admin:
+      | enabled | 1   | factor_hikmahemail |
+      | weight  | 100 | factor_hikmahemail |
+    And the following config values are set as admin:
+      | enabled | 0 | factor_email |
     And the following "users" exist:
       | username | firstname | lastname | email                |
       | user1    | User      | One      | user1@example.com    |
