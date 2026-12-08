@@ -242,7 +242,17 @@ scripts/deploy-live.sh
 ```
 
 It refuses uncommitted or unpushed work, ships exactly that commit (`git archive`), and on the
-server runs: backup, image rebuild, `upgrade.sh` (maintenance mode, upgrade, settings, smoke test).
+server rebuilds the images and runs `upgrade.sh`, which first asks the new code whether the database needs
+an upgrade (`docs/runbooks/zero-downtime-deploy.md`):
+
+- **No upgrade** (most deploys): no maintenance mode. A database-only backup, then the new PHP container
+  starts beside the old one and the old one stops gracefully; nginx, cron and adhoc are refreshed; settings;
+  smoke test. If the switch, the settings or the smoke test fail, it goes back to the previous release's
+  images by itself and the deploy counts as failed.
+- **Upgrade needed** (a version bump): the "being updated" page goes up (maintenance mode, turned on by the
+  old code), cron and adhoc stop, database backup, new containers, `upgrade.php`, settings, maintenance off,
+  smoke test. If something fails inside the window, the page stays up and the log says what to do.
+- **New code older than the database:** refused before anything changes.
 The work runs on the server, so a dropped connection cannot stop it halfway. The deployed commit is
 recorded in `~/hikmah-online/DEPLOYED_COMMIT`; the full log is `~/deploy.log` on the server.
 
@@ -262,6 +272,7 @@ Before anything changes it refuses when (docs/runbooks/zero-downtime-deploy.md, 
 | `--skip-ci "<reason>"` | GitHub Actions minutes ran out, or an urgent fix; the reason goes into the release tag |
 | `--infra` | Deliberate change to compose files or the Caddyfile |
 | `--force` | Deploy during a live class anyway |
+| `--classic` | Fallback: the old server steps (full backup, recreate everything, maintenance mode on every deploy) |
 
 Each release's images are also kept as `hikmah-moodle:<commit>` / `hikmah-nginx:<commit>` (the last three,
 listed in `~/hikmah-online/RELEASE_IMAGES`); old ones and the Docker build cache over 8 GB are cleared after a
@@ -275,7 +286,9 @@ taken just before it. List them with `git tag -n1 -l 'live-*'`.
 1. Pick the release to return to: `git tag -n1 -l 'live-*'`.
 2. If the release being undone changed plugin versions or the database (most do), first put the data
    back as it was before it. On the server, use the backup named in the **bad** release's tag:
-   `cd ~/hikmah-online && HIKMAH_ENV=prod scripts/restore.sh backups/prod/<stamp>`.
+   `cd ~/hikmah-online && HIKMAH_ENV=prod scripts/restore.sh backups/prod/deploy/<stamp>` (since step 1 a
+   deploy backup holds the database only, and restore.sh keeps moodledata as it is; older tags name a full
+   set, `backups/prod/<stamp>`).
    Moodle refuses to run older code on a newer database, so this step can't be skipped then.
    Anything learners did since that backup (sign-ups, submissions, payments) is lost: note it first.
 3. From the laptop: `scripts/deploy-live.sh live-<date>-<commit>` (the good release).

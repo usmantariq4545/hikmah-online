@@ -78,6 +78,8 @@ services:
     <<: *moodle
     networks: [web, data, scan]
     command: ["fpm"]
+    # The image stops PHP-FPM with SIGQUIT (finish running requests, then exit); allow 30 s before a hard kill.
+    stop_grace_period: 30s
     depends_on:
       postgres:
         condition: service_healthy

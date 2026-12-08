@@ -8,6 +8,17 @@
 	}
 }
 
+# "Being updated" page (docker/caddy/errors/down.html), as a 503 with Retry-After.
+(down_page) {
+	header Retry-After 30
+	header Cache-Control no-store
+	root * /etc/caddy/errors
+	rewrite * /down.html
+	file_server {
+		status 503
+	}
+}
+
 {$SITE_HOST} {
 	encode zstd gzip
 	request_body {
@@ -28,5 +39,20 @@
 		header_up X-Forwarded-Proto {scheme}
 		# One address, the real visitor's, for Moodle's logs and login lockout.
 		header_up X-Forwarded-For {client_ip}
+		# While a deploy restarts nginx, keep retrying it for up to 30 s instead of failing the request
+		# (docs/runbooks/zero-downtime-deploy.md, item 10).
+		lb_try_duration 30s
+		lb_try_interval 250ms
+		# nginx answers 502/504 when PHP is unreachable. Cloudflare would replace those with its own error page,
+		# so show ours as a 503, which Cloudflare passes through. Moodle's own 503 (maintenance) is left alone.
+		@down status 502 504
+		handle_response @down {
+			import down_page
+		}
+	}
+
+	# Caddy's own errors (nginx unreachable for longer than lb_try_duration).
+	handle_errors 502 503 504 {
+		import down_page
 	}
 }

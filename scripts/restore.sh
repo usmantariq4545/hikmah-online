@@ -8,13 +8,17 @@ set -euo pipefail
 
 SRC="${1:?Usage: scripts/restore.sh <backup directory>}"
 [ -d "$SRC" ] || SRC="$ROOT_DIR/$SRC"
-[ -f "$SRC/database.dump" ] && [ -f "$SRC/moodledata.tgz" ] || { echo "Not a backup set: $SRC" >&2; exit 1; }
+[ -f "$SRC/database.dump" ] || { echo "Not a backup set: $SRC" >&2; exit 1; }
+# A deploy backup (backups/<env>/deploy/..., scripts/backup.sh --deploy) holds the database only; moodledata stays.
+DBONLY=0
+[ -f "$SRC/moodledata.tgz" ] || DBONLY=1
 
 say "Verifying checksums"
 ( cd "$SRC" && sha256sum -c SHA256SUMS )
 
 if [ "${RESTORE_CONFIRM:-}" != "yes" ]; then
-    printf 'This replaces the %s database and moodledata with %s. Type "restore" to continue: ' "$HIKMAH_ENV" "$SRC"
+    what="database and moodledata"; [ "$DBONLY" = 0 ] || what="database (moodledata is kept)"
+    printf 'This replaces the %s %s with %s. Type "restore" to continue: ' "$HIKMAH_ENV" "$what" "$SRC"
     read -r answer
     [ "$answer" = "restore" ] || { echo "Cancelled."; exit 1; }
 fi
@@ -23,11 +27,14 @@ say "Starting database and stopping web and cron"
 dc up -d postgres redis
 wait_healthy postgres
 dc stop nginx moodle cron >/dev/null 2>&1 || true
+# adhoc (staging/prod only) too: its open database connection would make dropdb fail.
+dc stop adhoc >/dev/null 2>&1 || true
 
 say "Restoring database"
 dc exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" --if-exists "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" -O "$POSTGRES_USER" "$POSTGRES_DB"'
 dc exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --role="$POSTGRES_USER"' < "$SRC/database.dump"
 
+if [ "$DBONLY" = 0 ]; then
 say "Restoring moodledata"
 dc run --rm --no-deps -T -u root --entrypoint sh moodle -c '
     find /var/moodledata -mindepth 1 -maxdepth 1 -exec rm -rf {} + &&
@@ -37,6 +44,7 @@ dc run --rm --no-deps -T -u root --entrypoint sh moodle -c '
 if [ -s "$SRC/muc-config.php" ]; then
     dc run --rm --no-deps -T -u root --entrypoint sh moodle -c \
         'cat > /var/moodledata/muc/config.php && chown www-data:www-data /var/moodledata/muc/config.php' < "$SRC/muc-config.php"
+fi
 fi
 
 say "Starting services"

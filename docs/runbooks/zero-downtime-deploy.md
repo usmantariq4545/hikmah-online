@@ -1,6 +1,6 @@
 # Runbook: zero-downtime deploys (plan)
 
-Status: step 0 built (2026-12-08; deploy safety rails, see `docs/runbooks/contabo.md` section 9); steps 1–2 not yet.
+Status: steps 0 and 1 built (2026-12-08; see `docs/runbooks/contabo.md` section 9); step 2 not yet.
 Each rollout step lands as its own pull request and goes live only in a batch the owner calls.
 
 ## Context
@@ -100,7 +100,20 @@ Existing bugs this plan fixes:
    - Server numbers (2026-12-08): 4 vCPU, 7.8 GB RAM, 51 GB disk free, database dump 3.6 MB, moodledata 27 MB,
      Docker build cache 34.7 GB (now trimmed to 8 GB after each deploy). `upgrade.php --is-pending` exists.
    - Tests: a red commit is refused; two deploys at once → the second refuses; a missing env key is refused; `--dry-run` changes nothing.
-1. **Step 1:** items 8, 10, 12 (no-bump path without maintenance; graceful restart; error page).
+1. **Step 1 (built 2026-12-08):** items 8, 10, 12, plus the version check, maintenance before new code, cron/adhoc
+   stopped around the upgrade, automatic rollback to the previous images, and `--classic`.
+   - The new PHP container starts beside the old one (`--scale moodle=2 --no-recreate`), the old one then stops
+     with SIGQUIT. nginx gets `fastcgi_connect_timeout 1s` so a vanished address fails fast and the other is used.
+   - Tested on the server in throwaway Compose projects at 10 requests/s: PHP swap 0 failed in two rounds (6–7
+     of ~230 requests took 1 s longer); nginx restart behind Caddy 0 failed (one request 3 s); PHP down → the
+     branded page as 503 + `Retry-After`; nginx unreachable → Caddy retries 30 s, then the same page.
+   - Not yet run end to end: the first real deploy is a version bump (Moodle 5.3.2) and an infra change (compose,
+     Caddyfile), so it takes the maintenance path with `--infra`; the no-maintenance path first runs after that.
+     `configure.sh` already names each failing settings file and carries on, so it was left as it is.
+   - Found while testing: PHP-FPM cut running requests on every graceful reload/stop (`process_control_timeout`
+     was 0); now 25 s. After `configure.sh` the no-upgrade path reloads PHP-FPM, as the classic path did.
+     Releases that add class files must bump `version.php` (enforced by `deploy-live.sh`) until step 2 bakes
+     Moodle's class list into the image (`alternative_component_cache`).
    - Test: hammer = 0 during a no-bump deploy.
 2. **Step 2:** items 9, 11, 13 (pre-switch test, rehearsal, bump window, post-deploy check).
    - Tests: deploy a deliberate theme TypeError → refused, live untouched; a version bump with a broken upgrade step → caught in the rehearsal; a downgrade → refused before anything changes.

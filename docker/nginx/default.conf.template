@@ -22,6 +22,11 @@ server {
     # pointing at the old one (seen on the live site 2026-11-18: 502 until Nginx was restarted).
     resolver 127.0.0.11 valid=10s ipv6=off;
     set $hk_fpm ${FPM_HOST}:9000;
+    # During a deploy two PHP containers answer to "moodle" (scripts/upgrade.sh, swap_moodle). For up to 10 s after
+    # the old one is gone its address is still cached, and connecting to it hangs: give up after 1 s and use the
+    # other address (tested 2026-12-08: 0 failed requests in two swaps, a few took 1 s longer). Connecting
+    # inside Docker normally takes under a millisecond.
+    fastcgi_connect_timeout 1s;
 
     gzip on;
     gzip_comp_level 5;
