@@ -7,9 +7,12 @@
 #   --skip-ci "<reason>"   deploy although CI is not green; the reason goes into the release tag
 #   --infra                allow changes to compose/ or docker/caddy/ (they can recreate networks or Caddy)
 #   --force                deploy although a live class is running or due within the hour
+#   --classic              the old server steps: full backup, recreate everything, maintenance on every deploy
 # Each successful deploy is tagged live-<date>-<commit> on GitHub, naming the backup taken just before it.
 # Refuses uncommitted or unpushed work, ships exactly that commit (git archive), then on the server: pre-checks
-# (scripts/predeploy-check.sh), backup, rebuild images, upgrade (maintenance mode, upgrade.php, settings, smoke test).
+# (scripts/predeploy-check.sh), rebuild images, then scripts/upgrade.sh: no maintenance mode unless the database
+# needs an upgrade, a database backup at the right moment, smoke test, and going back to the previous release's
+# images by itself if a deploy without upgrade fails.
 # The work runs on the server under nohup and holds ~/deploy.lock, so a dropped connection cannot stop it halfway
 # and a second deploy cannot start beside it. The server records the commit it runs in ~/hikmah-online/DEPLOYED_COMMIT
 # and keeps the last three releases' images under their commit (scripts/tag-release.sh).
@@ -17,13 +20,14 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-DRYRUN=0 SKIPCI="" INFRA=0 FORCE=0
+DRYRUN=0 SKIPCI="" INFRA=0 FORCE=0 CLASSIC=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRYRUN=1 ;;
         --skip-ci) SKIPCI="${2:?--skip-ci needs a reason}"; shift ;;
         --infra) INFRA=1 ;;
         --force) FORCE=1 ;;
+        --classic) CLASSIC=1 ;;
         -*) echo "Unknown option $1" >&2; exit 1 ;;
         *) break ;;
     esac
@@ -107,10 +111,30 @@ if [ "$KNOWNPREV" = 1 ] && ! git diff --quiet "$PREV" "$FULL" -- compose/ docker
     fi
 fi
 
+# Without a version bump the deploy switches without maintenance and the new PHP container starts on Moodle's cached
+# class list until the settings step rebuilds it: added or moved class files would be "not found" meanwhile. The
+# project rule already says to bump the plugin version for new files; enforce it.
+if [ "$KNOWNPREV" = 1 ] && [ "$CLASSIC" = 0 ]; then
+    newclasses="$(git diff --name-only --diff-filter=ADR "$PREV" "$FULL" -- '*/classes/*')"
+    if [ -n "$newclasses" ] && git diff --quiet "$PREV" "$FULL" -- '*version.php' versions.lock; then
+        echo "New or moved class files but no version.php bump since $PREV:" >&2
+        echo "$newclasses" | sed 's/^/  /' >&2
+        echo "Not deploying: bump that plugin's version.php (project rule for new files), or deploy with --classic." >&2
+        exit 1
+    fi
+fi
+
 # Keep browsers' cached script bundle unless JavaScript (or Moodle itself) changed since the last deploy.
 PURGEJS=1
 if [ "$KNOWNPREV" = 1 ] && git diff --quiet "$PREV" "$FULL" -- '*/amd/*' docker/ versions.lock; then
     PURGEJS=0
+fi
+
+# Server steps: version-aware by default (step 1 of the plan); --classic keeps the old way as a fallback.
+if [ "$CLASSIC" = 1 ]; then
+    STEPS="scripts/backup.sh && scripts/dc.sh build moodle nginx && scripts/tag-release.sh $COMMIT && scripts/upgrade.sh --classic"
+else
+    STEPS="scripts/dc.sh build moodle nginx && scripts/tag-release.sh $COMMIT && scripts/upgrade.sh"
 fi
 
 # A deploy already running holds the lock: say so before touching its files.
@@ -143,8 +167,7 @@ rm -rf incoming
 rm -f deploy.log
 nohup sh -c 'cd hikmah-online && tar -xzf ~/code.tgz && rm ~/code.tgz \
   && cp ~/deploy-tools/*.sh scripts/ && chmod +x scripts/predeploy-check.sh scripts/tag-release.sh \
-  && export HIKMAH_ENV=prod HIKMAH_PURGE_JS=$PURGEJS && scripts/backup.sh && scripts/dc.sh build moodle nginx \
-  && scripts/tag-release.sh $COMMIT && scripts/upgrade.sh \
+  && export HIKMAH_ENV=prod HIKMAH_PURGE_JS=$PURGEJS && $STEPS \
   && echo $COMMIT > DEPLOYED_COMMIT && { scripts/tag-release.sh --prune $COMMIT || true; } \
   && echo DEPLOY-OK $COMMIT || echo DEPLOY-FAILED $COMMIT' > deploy.log 2>&1 < /dev/null &"
 rc=$?
@@ -157,12 +180,12 @@ esac
 echo "Deploying $COMMIT to $HOST (server log: ~/deploy.log)..."
 
 until result="$($SSH "$HOST" 'grep -E "^DEPLOY-(OK|FAILED)" deploy.log' 2>/dev/null)"; do sleep 20; done
-$SSH "$HOST" 'grep -E "^(  ok|  FAIL|Smoke|==>)" deploy.log | tail -16'
+$SSH "$HOST" 'grep -E "^(  ok|  FAIL|Smoke|==>|Database state|Deploy backup|ROLL|DEPLOY STOPPED)" deploy.log | tail -24'
 echo "$result"
 [[ "$result" == DEPLOY-OK* ]] || exit 1
 
 # Version marker to come back to: the release tag names the backup taken just before this deploy.
-BACKUP="$($SSH "$HOST" "grep -o 'backups/prod/[0-9-]*' deploy.log | tail -1" || true)"
+BACKUP="$($SSH "$HOST" "grep -oE 'backups/prod/(deploy/)?[0-9]{8}-[0-9]{6}' deploy.log | tail -1" || true)"
 TAG="live-$(date -u +%Y-%m-%d)-$COMMIT"
 if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
     MSG="Live release $COMMIT. Backup taken before it: ${BACKUP:-unknown}"

@@ -5,13 +5,32 @@
 #
 #   scripts/backup.sh                 nightly, site stays up
 #   scripts/backup.sh --maintenance   consistent snapshot (before upgrades and go-live)
+#   scripts/backup.sh --deploy        database only, for going back after a deploy (upgrade.sh runs it): lands in
+#                                     ./backups/<env>/deploy/, the newest 10 are kept, never counts for the sets above
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+
+STAMP="$(date -u +%Y%m%d-%H%M%S)"
+
+if [ "${1:-}" = "--deploy" ]; then
+    # A deploy never rewrites moodledata's files (filedir is content-addressed); the database is what an upgrade
+    # changes. pg_dump reads one consistent snapshot while the site stays up.
+    DEST="$ROOT_DIR/backups/$HIKMAH_ENV/deploy/$STAMP"
+    mkdir -p "$DEST"
+    umask 077
+    say "Dumping database (deploy backup)"
+    dc exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$DEST/database.dump"
+    dc exec -T postgres pg_restore --list < "$DEST/database.dump" > /dev/null
+    cp "$ROOT_DIR/versions.lock" "$DEST/versions.lock"
+    ( cd "$DEST" && sha256sum database.dump versions.lock > SHA256SUMS )
+    ( cd "$ROOT_DIR/backups/$HIKMAH_ENV/deploy" && ls -1d 20* | head -n -10 | xargs -r rm -rf )
+    echo "Deploy backup: backups/$HIKMAH_ENV/deploy/$STAMP ($(du -h "$DEST/database.dump" | cut -f1))"
+    exit 0
+fi
 
 MAINTENANCE=0
 [ "${1:-}" = "--maintenance" ] && MAINTENANCE=1
 
-STAMP="$(date -u +%Y%m%d-%H%M%S)"
 DEST="$ROOT_DIR/backups/$HIKMAH_ENV/$STAMP"
 mkdir -p "$DEST"
 umask 077

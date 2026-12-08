@@ -1,5 +1,41 @@
 # Changelog
 
+## 2026-12-08 — Deploys without maintenance mode (zero-downtime plan, step 1)
+
+### Changed
+
+- `scripts/upgrade.sh` asks the new code whether the database needs an upgrade (`version_state`):
+  - none: no maintenance mode. Database-only backup, the new PHP container starts beside the old one and the old
+    one stops gracefully, nginx/cron/adhoc are refreshed, settings, smoke test. On failure it goes back to the
+    previous release's images by itself (`RELEASE_IMAGES`) and the deploy fails.
+  - pending: the "being updated" page goes up from the old code before the new code starts, cron and adhoc stop,
+    backup, new containers, `upgrade.php`, settings, maintenance off, smoke test. A failure inside the window leaves
+    the page up and prints the three ways on (fix forward, restore, open anyway).
+  - older code than the database: refused before anything changes.
+  - `--classic` keeps the old steps; `deploy-live.sh --classic` uses them (with the full backup first).
+- `scripts/backup.sh --deploy`: database only, checked with `pg_restore --list`, in `backups/<env>/deploy/` (newest
+  10 kept, never pushing out the nightly sets). `scripts/restore.sh` accepts such a set (moodledata stays) and now
+  stops adhoc too, whose open connection made `dropdb` fail.
+- Caddy retries nginx for up to 30 s during a restart and shows `docker/caddy/errors/down.html` as a 503 with
+  `Retry-After` instead of a 502/504 (Cloudflare would show its own page for those). Moodle's maintenance mode
+  shows the same page.
+- nginx: `fastcgi_connect_timeout 1s`, so during a PHP container swap a vanished address fails fast and the other
+  container takes the request. moodle: `stop_grace_period: 30s`.
+- PHP-FPM: `process_control_timeout = 25s`. Without it, the graceful reload (SIGUSR2) every deploy sends, and a
+  graceful stop, cut running requests with a 502 (an 8 s request: 502 before, 200 after).
+- `deploy-live.sh` refuses a release that adds or moves class files without a `version.php` bump (they would be
+  "not found" during the switch); bump the version or use `--classic`.
+
+### Tested
+
+- On the server, in throwaway Compose projects at 10 requests/s: PHP container swap 0 failed requests in two rounds
+  (6–7 of ~230 took 1 s longer; without the 1 s connect timeout 2 timed out); nginx restart behind Caddy 0 failed;
+  PHP down shows the branded page as 503; Caddyfile validated with `caddy:2`; `exec`/`kill` find a lone `moodle-2`;
+  an 8 s request survives SIGUSR2 and `docker stop` only with `process_control_timeout`.
+- From a temp copy on the server: `backup.sh --deploy` (2.7 MB dump, checksums OK) and `version_state` ("none" on
+  the current images). Not run end to end yet: the next deploy (Moodle 5.3.2 + this infra change) takes the
+  maintenance path and needs `--infra`.
+
 ## 2026-12-08 — Deploy safety rails (zero-downtime plan, step 0)
 
 ### Added
