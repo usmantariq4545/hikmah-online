@@ -109,12 +109,20 @@ start_candidate() {
 
 REHEARSAL_DB=""
 REHEARSAL_VOL=""
+REHEARSAL_REDIS=0
 cleanup_rehearsal() {
     [ -z "$CANDIDATE" ] || docker rm -f "$CANDIDATE" >/dev/null 2>&1 || true
     CANDIDATE=""
     if [ -n "$REHEARSAL_DB" ]; then
         dc exec -T postgres sh -c "dropdb -U \"\$POSTGRES_USER\" --if-exists $REHEARSAL_DB" >/dev/null 2>&1 || true
         REHEARSAL_DB=""
+    fi
+    if [ "$REHEARSAL_REDIS" = 1 ]; then
+        # The copy's sessions (Redis database 1) and application cache keys (prefix ..._rehearsal_muc_).
+        redis_cli -n 1 FLUSHDB >/dev/null 2>&1 || true
+        dc exec -T redis sh -c '[ -z "$REDIS_PASSWORD" ] || export REDISCLI_AUTH="$REDIS_PASSWORD"
+            redis-cli --scan --pattern "*_rehearsal_muc_*" | xargs -r redis-cli del' >/dev/null 2>&1 || true
+        REHEARSAL_REDIS=0
     fi
     if [ -n "$REHEARSAL_VOL" ]; then
         docker volume rm "$REHEARSAL_VOL-data" "$REHEARSAL_VOL-cache" >/dev/null 2>&1 || true
@@ -127,7 +135,11 @@ trap cleanup_rehearsal EXIT
 pretest() {
     say "Testing the new code before visitors see it"
     local rc=0
-    start_candidate && "$SCRIPTS_DIR/render-check.sh" "$CANDIDATE" || rc=1
+    # Its own local cache (compiled templates, theme files), so nothing it renders reaches the live one.
+    REHEARSAL_VOL="hikmah-pretest-$$"
+    docker volume create "$REHEARSAL_VOL-cache" >/dev/null \
+        && start_candidate -v "$REHEARSAL_VOL-cache:/var/localcache" \
+        && "$SCRIPTS_DIR/render-check.sh" "$CANDIDATE" || rc=1
     cleanup_rehearsal
     return "$rc"
 }
@@ -166,7 +178,8 @@ rehearse_upgrade() {
         || { echo "Copying the database failed." >&2; return 1; }
     before="$(record_counts "$REHEARSAL_DB")" || return 1
     docker volume create "$REHEARSAL_VOL-data" >/dev/null && docker volume create "$REHEARSAL_VOL-cache" >/dev/null || return 1
-    start_candidate -e DB_NAME="$REHEARSAL_DB" -e REDIS_DB=1 -e HIKMAH_NOEMAIL=1 \
+    REHEARSAL_REDIS=1
+    start_candidate -e DB_NAME="$REHEARSAL_DB" -e REDIS_DB=1 -e HIKMAH_NOEMAIL=1 -e HIKMAH_REHEARSAL=1 \
         -v "$REHEARSAL_VOL-data:/var/moodledata" -v "$REHEARSAL_VOL-cache:/var/localcache" || return 1
     t0=$SECONDS
     docker exec -u www-data -w /var/www/moodle "$CANDIDATE" php admin/cli/upgrade.php --non-interactive \

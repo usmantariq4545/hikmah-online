@@ -127,8 +127,8 @@ Existing bugs this plan fixes:
      images match the database.
    - Found while testing: PHP-FPM cut running requests on every graceful reload/stop (`process_control_timeout`
      was 0); now 25 s. After `configure.sh` the no-upgrade path reloads PHP-FPM, as the classic path did.
-     Releases that add class files must bump `version.php` (enforced by `deploy-live.sh`) until step 2 bakes
-     Moodle's class list into the image (`alternative_component_cache`).
+     Releases that add class files must bump `version.php` (enforced by `deploy-live.sh`); baking Moodle's class
+     list into the image (`alternative_component_cache`) would lift that, but is not built.
    - Test: hammer = 0 during a no-bump deploy.
 2. **Step 2 (built 2026-12-08):** items 9, 11, 13 (pre-switch test, rehearsal, bump window, post-deploy check).
    - **Pre-switch test** (`scripts/render-check.sh`): a PHP container from the new image, started with
@@ -138,7 +138,9 @@ Existing bugs this plan fixes:
      rendered (no test user on the live site); the smoke test after the switch covers the rest.
    - **Rehearsal on a copy** (bump deploys): the live database is copied to `<DB_NAME>_rehearsal` in the same
      Postgres, and a candidate container runs `upgrade.php` and `configure.sh` against it with empty scratch
-     moodledata, Redis database 1 (`REDIS_DB`) and no email (`HIKMAH_NOEMAIL`), then the render check. Record
+     moodledata, Redis database 1 for sessions (`REDIS_DB`), its own application-cache keys
+     (`HIKMAH_REHEARSAL=1` → prefix `…_rehearsal_muc_`, set by `015-cache.php`) and no email (`HIKMAH_NOEMAIL`),
+     then the render check. The pre-switch candidate gets a scratch local cache. Record
      counts (users, courses, activities, enrolments, grades, files, attendance, BBB, payment requests, quiz
      attempts, certificates and templates) must not drop. It prints how long the upgrade took, which is about
      the maintenance window. The copy, container and volumes are removed afterwards, pass or fail. Skipped when a
@@ -146,9 +148,12 @@ Existing bugs this plan fixes:
    - **A refused deploy** (render check, rehearsal, downgrade) puts the image tags back on the live release's
      images (`DEPLOYED_COMMIT`), so a later container restart cannot start the refused build.
    - **Watch** (`scripts/post-deploy-watch.sh`): runs on the server for 10 minutes after `DEPLOY-OK`, outside the
-     deploy lock, and counts PHP fatal errors (moodle, cron, adhoc) and nginx 5xx answers since the switch.
-     `WATCH-ALERT` on any fatal error or 5 or more 5xx; it never rolls back. `deploy-live.sh` waits for it unless
-     `--no-watch`, and exits 2 on an alert.
+     deploy lock. It counts PHP fatal errors (moodle, cron, adhoc) and nginx 5xx answers since the switch, and
+     runs the render check against the live PHP container every minute: an error thrown after Moodle has loaded
+     (the 12-05 TypeError kind) comes back as Moodle's error page with a 404 and, with debugging off, is not
+     logged at all, so only the page check sees it. `WATCH-ALERT` on any fatal error, any failed page check, or
+     5 or more 5xx; it never rolls back. `deploy-live.sh` waits for it (at most 20 min) unless `--no-watch`, and
+     exits 2 on an alert.
    - **Rehearsed 2026-12-08** on the `hikmahrehearsal` stack with `scripts/dev/hammer.sh` running:
 
      | Rehearsal | Result | Visitors saw |
@@ -158,6 +163,8 @@ Existing bugs this plan fixes:
      | Version bump with an upgrade step that throws | Caught on the copy (`upgrade.php failed`); live theme version unchanged; copy, container, volumes removed | 0 failed (with the next row) |
      | Clean version bump | Rehearsal passed (27 s, counts unchanged), then the window, smoke OK | 612 OK, 94 × 503 page, 0 failed |
      | Watch, 1 min | `WATCH-OK 0 PHP fatal errors, 0 5xx answers` | — |
+     | Another clean bump, Redis sampled every 2 s | Up to 19 keys under `…_rehearsal_muc_` and sessions in database 1 during the rehearsal; both 0 afterwards; live keys untouched | — |
+     | Watch, 1 min, TypeError after `config.php` in the live container | Moodle answered 404 and logged nothing; the page check caught it → `WATCH-ALERT` | — |
 
      Downgrade refusal was tested in step 1; it now also puts the tags back.
 

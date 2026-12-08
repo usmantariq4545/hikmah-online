@@ -10,11 +10,13 @@
   can't reach; a deploy with one first rehearses `upgrade.php` and settings on a copy of the database (scratch
   moodledata, Redis database 1, no email), checks that key record counts did not drop, and prints how long it
   took. A failure refuses the deploy and puts the image tags back on the live release.
-- `scripts/post-deploy-watch.sh`: 10 minutes after a deploy, counts PHP fatal errors and nginx 5xx answers and
-  ends with `WATCH-OK` or `WATCH-ALERT`. `deploy-live.sh` runs it on the server and waits for it (`--no-watch`
+- `scripts/post-deploy-watch.sh`: 10 minutes after a deploy, counts PHP fatal errors and nginx 5xx answers,
+  renders the key pages in the live PHP container every minute, and ends with `WATCH-OK` or `WATCH-ALERT`. `deploy-live.sh` runs it on the server and waits for it (`--no-watch`
   to skip waiting).
 - `config/config.php`: `REDIS_DB` (Redis database for sessions, default 0) and `HIKMAH_NOEMAIL=1` (no email),
   used by the rehearsal. `scripts/configure.sh` can target another container (`HIKMAH_CONFIGURE_CONTAINER`).
+- `config/settings/015-cache.php`: with `HIKMAH_REHEARSAL=1` the Redis cache store gets its own key prefix, so
+  a rehearsal never touches the live application cache.
 
 ## 2026-12-08 — Deploy rehearsal fixes (zero-downtime plan, step 1)
 

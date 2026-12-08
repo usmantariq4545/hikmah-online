@@ -200,8 +200,12 @@ fi
 # Ten minutes of watching for PHP fatal errors and 5xx answers. It runs on the server either way, without the lock.
 if [ "$WATCH" = 1 ]; then
     echo "Watching the live site for 10 min (Ctrl-C stops waiting; the watch goes on in ~/deploy.log)..."
-    until watch="$($SSH "$HOST" 'grep -E "^WATCH-(OK|ALERT)" deploy.log' 2>/dev/null)"; do sleep 30; done
-    $SSH "$HOST" 'grep -E "^  watch |^Latest" deploy.log | tail -12' || true
+    deadline=$((SECONDS + 1200))
+    until watch="$($SSH "$HOST" 'grep -E "^WATCH-(OK|ALERT)" deploy.log' 2>/dev/null)"; do
+        [ "$SECONDS" -lt "$deadline" ] || { echo "No watch result after 20 min: check ~/deploy.log on the server." >&2; exit 2; }
+        sleep 30
+    done
+    $SSH "$HOST" 'grep -E "^  watch |^Latest|^  FAIL" deploy.log | tail -12' || true
     echo "$watch"
     [[ "$watch" == WATCH-OK* ]] || exit 2
 fi
