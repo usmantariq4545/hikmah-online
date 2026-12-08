@@ -1,0 +1,105 @@
+# Runbook: zero-downtime deploys (plan)
+
+Status: approved plan, not built yet (2026-12-07). Nothing here changes how `scripts/deploy-live.sh` works today;
+each rollout step below lands as its own pull request and goes live only in a batch the owner calls.
+
+## Context
+On 2026-12-05 two deploys took the site down:
+- A compose network change made nginx take Caddy's IP.
+- A theme TypeError returned 500. Rollback was impossible because the same deploy installed a plugin.
+
+Today's flow is: backup (full pg_dump + moodledata tar) → build `:local` images over the old ones → `upgrade.sh` (`dc up -d` recreates all → maintenance → upgrade.php → configure → smoke test, which runs only after users are already on the new code).
+
+Existing bugs this plan fixes:
+- New code goes live before maintenance is on.
+- Maintenance runs on every deploy.
+- Images are overwritten, so there is no instant rollback.
+- moodle is killed with SIGTERM, which gives 502s.
+- Deploy backups push the nightly sets out of retention.
+- There is no deploy lock.
+- There is no CI gate.
+
+## Core rule
+`upgrade.php --is-pending` runs in a throwaway container from the new image against the live DB:
+- **0 (nothing pending), a no-bump deploy:** no maintenance. Test the new code, then switch. A test failure means nothing went live.
+- **2 (upgrade pending), a bump deploy:** rehearse on a DB copy, then a short maintenance window.
+- **Anything else, including a downgrade:** abort before anything is touched.
+
+## What gets built (kept items)
+
+### Safety rails (laptop and server)
+1. **CI gate:**
+   - `secrets.yml` must be green on the deploy commit.
+   - `ci.yml` must be green on the last commit that touched `plugins/` or `versions.lock`; it is path-filtered, so most commits have no run of their own.
+   - `--skip-ci "<reason>"` overrides the gate and records the reason in the release tag.
+2. **Deploy lock:** `flock` on the server. A second deploy refuses to start.
+3. **SSH check first:**
+   - Find out why port 22 timed out on 2026-12-07.
+   - Test the Contabo VNC console as a fallback.
+   - A deploy refuses to start if a test SSH command fails.
+4. **Pre-checks before building:**
+   - `.env.prod` has every key that `.env.example` lists.
+   - `docker compose config -q` passes.
+   - `/` has at least 10 GB free.
+   - No BBB class is running now or starting within 60 min (override: `--force`).
+5. **Infra changes are separate:** a diff in `compose/` or `docker/caddy/` needs `--infra`. The deploy then prints `dc up --dry-run`, runs `caddy validate`, and runs in a planned window. App deploys never recreate caddy, postgres, redis or clamav.
+6. **`--classic` and `--dry-run`:**
+   - `--classic` keeps today's flow as a fallback until three clean deploys with the new flow.
+   - `--dry-run` prints the path it would take (bump or no-bump, infra or not) and changes nothing.
+
+### Deploy flow
+7. **Per-commit images:**
+   - Images are tagged `hikmah-moodle:<commit>` and `hikmah-nginx:<commit>`.
+   - The last 3 are kept; older ones are pruned after a successful deploy.
+   - Builds run under `nice`/`ionice`.
+8. **DB-only deploy dump:**
+   - An online `pg_dump -Fc` (for bump deploys, taken after maintenance is on), checked with `pg_restore --list`.
+   - Dumps go to `backups/prod/deploy/` and the last 10 are kept, separate from the nightly sets.
+   - `restore.sh` accepts a DB-only set.
+9. **Pre-switch test:**
+   - `smoke-test.sh` gets a target parameter and a parameter for the service it checks cron in.
+   - It tests the new containers directly, before the switch (Host and X-Forwarded-Proto headers): home, login, catalog, a course page, the Router, the CSS.
+   - Any 5xx or Moodle error markup fails the test.
+   - Logged-in pages are rendered through a PHP CLI script as a test user, not with a password login.
+10. **No-bump switch:**
+    - `dc up -d --no-deps moodle nginx cron adhoc`.
+    - moodle gets `stop_signal: SIGQUIT` and `stop_grace_period: 30s`.
+    - Caddy gets `lb_try_duration 30s`.
+    - Then `configure.sh` (stops at the first failing settings file) and a cache purge only if needed.
+    - If the test fails after the switch, the script re-points to the previous image tag.
+11. **Bump deploy:**
+    - **Rehearsal on a DB copy:** scratch Postgres DB from the fresh dump, its own Redis DB index (new `REDIS_DB` env), empty moodledata, mail off, no cron. Run upgrade.php and configure.sh, then the render test.
+    - **Counts on the copy:** users, enrolments, certificates and templates, attendance sessions and marks, payment requests, before and after. Any drop aborts. The rehearsal also times the upgrade.
+    - **If it passes, the real window:**
+      - Maintenance turns on from the old container, and the branded page is a 503 with `Retry-After`.
+      - Stop cron and adhoc, then take the dump.
+      - Switch to the new images, run upgrade.php and configure.
+      - Smoke-test, start cron and adhoc again, turn maintenance off.
+    - **On failure:** maintenance stays on, and the owner chooses fix-forward or restoring the dump (nothing is lost).
+12. **Error page:** Caddy `handle_errors` turns 502/504 into a branded 503 with auto-refresh. Cloudflare passes 503 through but would replace a 502 with its own page.
+13. **After deploy:** 10 minutes after the switch, count PHP fatal errors and nginx 5xx, then report or alert. No automatic rollback at this stage.
+
+## Left out on purpose (cons outweigh pros now)
+- **Blue/green slots:** they change the networks, the cause of the 12-05 outage, and need double RAM. Items 10 and 12 should make the gap about 1–3 s. Revisit only if the measured gap is still visible.
+- **Smoke-user password login:** MFA would need an exemption and a stored password. The CLI render covers the same pages.
+- **Pinning base images by digest:** app deploys never recreate those services (item 5), and pinning would delay security updates.
+- **Off-host copy of each deploy dump:** the nightly backup already goes off-host, and a deploy dump is for a rollback minutes later on the same server. Encrypting the R2 remote stays a separate existing task.
+- **Incremental nightly backup:** it runs at 02:15 UTC, so its speed doesn't affect users.
+- **Pausing monitoring, cache-purge report, forced night-slot rule, mobile-app notice:** formalities. The rehearsal already prints the upgrade time.
+- **Automatic rollback after the 30-minute watch:** rolling back while learners are on the site risks flapping between versions. A person decides.
+- **Moving image builds to GitHub Actions:** the server has no GitHub access, and `nice` covers most of the load.
+
+## Rollout order (one PR per step, tested on a prod-like dev stack first)
+- **Test bed:** `scripts/dev/prodlike.sh` runs base + server compose on the laptop with `SITE_HOST=localhost` and Caddy `local_certs`.
+- **Pass condition:** `scripts/dev/hammer.sh` hits 3 pages every 0.2 s during a deploy, and **0** of them fail.
+
+0. **Step 0:** SSH fix + VNC test; items 1–7.
+   - Tests: a red commit is refused; two deploys at once → the second refuses; a missing env key is refused; `--dry-run` changes nothing.
+1. **Step 1:** items 8, 10, 12 (no-bump path without maintenance; graceful restart; error page).
+   - Test: hammer = 0 during a no-bump deploy.
+2. **Step 2:** items 9, 11, 13 (pre-switch test, rehearsal, bump window, post-deploy check).
+   - Tests: deploy a deliberate theme TypeError → refused, live untouched; a version bump with a broken upgrade step → caught in the rehearsal; a downgrade → refused before anything changes.
+
+
+## Files
+`scripts/deploy-live.sh`, `scripts/upgrade.sh`, `scripts/backup.sh`, `scripts/restore.sh`, `scripts/smoke-test.sh`, `scripts/lib.sh`, `scripts/configure.sh`, `compose/compose.base.yml`, `compose/compose.server.yml`, `docker/caddy/Caddyfile` (+ error page), `config/config.php` (REDIS_DB); new: `scripts/dev/prodlike.sh`, `scripts/dev/hammer.sh`, `docs/runbooks/zero-downtime-deploy.md`; update `docs/runbooks/contabo.md` §9–10 and `docs/CHANGELOG.md`.

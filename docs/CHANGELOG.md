@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-07 — Plan for deploys without downtime
+
+### Added
+
+- `docs/runbooks/zero-downtime-deploy.md`: the approved plan for deploys that keep the site up and catch broken code
+  before users see it (version check with `upgrade.php --is-pending`, tests against the new containers before the
+  switch, practice upgrade on a database copy, deploy lock, CI gate, per-commit images). Plan only: no script changes.
+
 ## 2026-12-07 — factor_hikmahemail Behat test runs for real
 
 ### Fixed
