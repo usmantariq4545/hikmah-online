@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-08 — Caddy reloaded before the container switch
+
+### Fixed
+
+- `scripts/upgrade.sh` reloads the Caddyfile before it switches containers, not after. In the first live deploy
+  with the new Caddyfile (7680c88), nginx was recreated while Caddy still ran the old config, and visitors got
+  28 s of 502s. Rehearsed with the old Caddyfile loaded and nginx rebuilt: before 3 × 502, after 318/318 OK.
+  An invalid Caddyfile now stops the deploy before anything else changes.
+
 ## 2026-12-08 — Test before the switch, rehearse upgrades, watch after (zero-downtime plan, step 2)
 
 ### Added
