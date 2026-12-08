@@ -25,6 +25,24 @@
   `RELEASE_IMAGES`; pruning was tested with a stub `docker`. Not tested yet: a full deploy (with the next batch), and
   that the background job keeps holding the lock (check from a second shell during that deploy).
 
+## 2026-12-08 — Moodle 5.3.2
+
+### Changed
+
+- versions.lock: Moodle v5.3.1 → v5.3.2 (released 2026-12-07; commit 07e0b772dd71). The release has security fixes;
+  Moodle publishes the MSA details about a week after release. No PHP or PostgreSQL requirement changes.
+- Checked against the 5.3.2 upgrade notes (UPGRADING.md):
+  - theme_boost removed the `$drawer-anchor-*` / `$drawer-both-*` SCSS variables, and `$input-btn-focus-color` is no
+    longer a Sass colour (MDL-90206, MDL-89920). theme_hikmah uses none of them, so it still compiles. Course-page
+    drawers now keep a gap from the screen edge. theme_hikmah only sets `.main-inner` max-width and phone padding,
+    but the course page with drawers open still needs a visual check on staging.
+  - `core_course/completion_manual` template changed (MDL-90539): theme_hikmah does not override it.
+  - Cookie-authenticated REST API writes now need the X-Moodle-Sesskey header (MDL-90728): no Hikmah plugin calls
+    the r.php REST API.
+  - Router fixes (MDL-90681, MDL-90643, MDL-90645): r.php no longer returns 500 errors for parallel requests just
+    after a cache purge.
+- The third-party plugin pins are unchanged. Their "tested on 5.3.1" notes stay until they are tested again on staging.
+
 ## 2026-12-07 — Plan for deploys without downtime
 
 ### Added
