@@ -3,8 +3,8 @@
 
 # Moodle 5.3 LTS (security support to Oct 2029). Stay on 5.3.x until the next LTS.
 MOODLE_REPO=moodle/moodle
-MOODLE_TAG=v5.3.1
-MOODLE_COMMIT=cfe123f26fc7071981fe949cb16cd5a08a8234f1
+MOODLE_TAG=v5.3.2
+MOODLE_COMMIT=07e0b772dd712500fb508b6c0515da33f323b1f6
 
 # Third-party plugins: name|github repo|commit|path inside the Moodle tree
 #
