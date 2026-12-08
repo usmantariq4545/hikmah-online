@@ -23,3 +23,6 @@ Thumbs.db
 graphify-out/
 .claude/worktrees/
 __pycache__/
+# Written on the server by deploys (DEPLOYED_COMMIT, scripts/tag-release.sh)
+/DEPLOYED_COMMIT
+/RELEASE_IMAGES

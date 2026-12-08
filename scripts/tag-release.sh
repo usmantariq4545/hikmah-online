@@ -8,8 +8,8 @@
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-MOODLE_IMG="$(env_value MOODLE_IMAGE || true)"; MOODLE_IMG="${MOODLE_IMG:-hikmah-moodle:local}"
-NGINX_IMG="$(env_value NGINX_IMAGE || true)"; NGINX_IMG="${NGINX_IMG:-hikmah-nginx:local}"
+MOODLE_IMG="$(env_value MOODLE_IMAGE | sed "s/[[:space:]]*#.*//; s/[[:space:]]*$//" || true)"; MOODLE_IMG="${MOODLE_IMG:-hikmah-moodle:local}"
+NGINX_IMG="$(env_value NGINX_IMAGE | sed "s/[[:space:]]*#.*//; s/[[:space:]]*$//" || true)"; NGINX_IMG="${NGINX_IMG:-hikmah-nginx:local}"
 LIST="$ROOT_DIR/RELEASE_IMAGES"
 KEEP=3
 

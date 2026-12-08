@@ -110,6 +110,21 @@ Existing bugs this plan fixes:
    - Not yet run end to end: the first real deploy is a version bump (Moodle 5.3.2) and an infra change (compose,
      Caddyfile), so it takes the maintenance path with `--infra`; the no-maintenance path first runs after that.
      `configure.sh` already names each failing settings file and carries on, so it was left as it is.
+   - **Rehearsed 2026-12-08** on a prod-like local stack (server compose files, Caddy on https://localhost, project
+     `hikmahrehearsal`), installed at the live release fd136fb (Moodle 5.3.1) and deployed forward with
+     `scripts/dev/hammer.sh` running (3 pages every 0.2 s):
+
+     | Rehearsal | Result | Visitors saw |
+     | --- | --- | --- |
+     | Upgrade path (5.3.1 → 5.3.2) | Window ran; stopped at a settings file (staging needs reCAPTCHA keys, rehearsal env only) | 87 OK, 117 × 503 page, 0 failed |
+     | Deploy again after that stop | Maintenance still on → finished through the upgrade path, maintenance off, smoke OK (54 s) | 76 OK, 84 × 503 page, 0 failed |
+     | No upgrade | New PHP container beside the old one, old one stopped, smoke OK (64 s) | 166 OK, 0 × 503, 0 failed |
+     | Forced smoke failure | Rolled back to the previous images by itself | 389 OK, 0 failed |
+     | Rollback to 5.3.1 code on the 5.3.2 database | Refused ("core 2026100502 → 2026100501"), site stayed up | — |
+
+     The two gaps it found are fixed: a deploy after a stopped window took the no-maintenance path and left the
+     maintenance page up (then would have rolled back to older code), and rollback did not check that the previous
+     images match the database.
    - Found while testing: PHP-FPM cut running requests on every graceful reload/stop (`process_control_timeout`
      was 0); now 25 s. After `configure.sh` the no-upgrade path reloads PHP-FPM, as the classic path did.
      Releases that add class files must bump `version.php` (enforced by `deploy-live.sh`) until step 2 bakes
