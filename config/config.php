@@ -45,7 +45,9 @@ $CFG->session_handler_class = '\core\session\redis';
 $CFG->session_redis_host = $hikmahenv('REDIS_HOST', 'redis');
 $CFG->session_redis_port = (int) $hikmahenv('REDIS_PORT', 6379);
 $CFG->session_redis_auth = $hikmahenv('REDIS_PASSWORD', '');
-$CFG->session_redis_database = 0;
+// REDIS_DB: another Redis database for the deploy's upgrade rehearsal on a copy of the site (scripts/upgrade.sh), so
+// its sessions, and the upgrade ending all sessions, never touch the live site's.
+$CFG->session_redis_database = (int) $hikmahenv('REDIS_DB', 0);
 $CFG->session_redis_prefix = 'hikmah_' . $siteenv . '_sess_';
 $CFG->session_redis_acquire_lock_timeout = 120;
 // A lock outlives its request only if PHP died mid-request (e.g. a deploy restart); just over
@@ -72,6 +74,10 @@ if ($smtphost) {
     $CFG->smtpsecure = $hikmahenv('SMTP_SECURE', '');
     $CFG->noreplyaddress = $hikmahenv('SMTP_NOREPLY', 'no-reply@example.invalid');
 } else if ($siteenv === 'dev') {
+    $CFG->noemailever = true;
+}
+// The deploy's upgrade rehearsal on a copy of the site never sends email.
+if ($hikmahenv('HIKMAH_NOEMAIL', '0') === '1') {
     $CFG->noemailever = true;
 }
 

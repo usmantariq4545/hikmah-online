@@ -15,7 +15,8 @@ if (!isset($stores[$storename])) {
     $writer = cache_config_writer::instance();
     $writer->add_store_instance($storename, 'redis', [
         'server' => $host . ':' . hk_env('REDIS_PORT', 6379),
-        'prefix' => 'hikmah_' . hk_env('SITE_ENV', 'dev') . '_muc_',
+        // A deploy rehearsal (scripts/upgrade.sh) gets its own keys: it must never read or fill the live caches.
+        'prefix' => 'hikmah_' . hk_env('SITE_ENV', 'dev') . (hk_env('HIKMAH_REHEARSAL') === '1' ? '_rehearsal' : '') . '_muc_',
         'password' => $password,
         'serializer' => 1, // PHP serializer.
         'compressor' => 0,

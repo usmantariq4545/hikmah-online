@@ -273,6 +273,13 @@ Before anything changes it refuses when (docs/runbooks/zero-downtime-deploy.md, 
 | `--infra` | Deliberate change to compose files or the Caddyfile |
 | `--force` | Deploy during a live class anyway |
 | `--classic` | Fallback: the old server steps (full backup, recreate everything, maintenance mode on every deploy) |
+| `--no-watch` | Do not wait for the 10-minute watch after the deploy (it still runs; result in `~/deploy.log`) |
+
+Before the switch the new code is tested where visitors can't reach it (docs/runbooks/zero-downtime-deploy.md,
+step 2): key pages are rendered in a separate PHP container, and a release that needs a database upgrade first
+runs it on a copy of the database, which also gives the length of the maintenance window. Either failing refuses
+the deploy with the live site unchanged. After `DEPLOY-OK` the server watches for 10 minutes and ends with
+`WATCH-OK` or `WATCH-ALERT` (PHP fatal errors or 5xx answers); on an alert, decide whether to go back (below).
 
 Each release's images are also kept as `hikmah-moodle:<commit>` / `hikmah-nginx:<commit>` (the last three,
 listed in `~/hikmah-online/RELEASE_IMAGES`); old ones and the Docker build cache over 8 GB are cleared after a
