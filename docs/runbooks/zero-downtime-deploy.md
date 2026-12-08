@@ -167,6 +167,10 @@ Existing bugs this plan fixes:
      | Watch, 1 min, TypeError after `config.php` in the live container | Moodle answered 404 and logged nothing; the page check caught it → `WATCH-ALERT` | — |
 
      Downgrade refusal was tested in step 1; it now also puts the tags back.
+   - **First live run, 2026-12-08** (7680c88, Moodle 5.3.2, `--infra`): rehearsal on the copy 126 s, counts
+     unchanged; window, smoke test and `WATCH-OK` (all zeros). From the laptop: 1,317 OK, 185 × 503 page, 21 × 502
+     in one 28 s burst. The 502s came from Caddy reloading its new config only after nginx was recreated; it now
+     reloads first. The one-time build-cache trim (34.7 GB → 8 GB) took 22 minutes after the switch.
 
 
 ## Files

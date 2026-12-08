@@ -269,6 +269,9 @@ rollback() {
 
 no_upgrade() {
     say "No database upgrade needed: switching without maintenance mode"
+    # The new Caddyfile first (retries, "being updated" page), so it already covers the container switch; an
+    # invalid one stops the deploy here, with nothing changed.
+    reload_caddy
     "$SCRIPTS_DIR/backup.sh" --deploy
     if ! { swap_moodle && refresh_others; }; then
         echo "Switching containers failed." >&2
@@ -276,7 +279,6 @@ no_upgrade() {
         return 1
     fi
     # No clearing of session locks here: the old container stopped gracefully, and the new one holds live locks.
-    reload_caddy
     say "Applying settings"
     # configure.sh purges caches and rewrites Moodle's class list; PHP-FPM keeps compiled files without re-checking
     # (production opcache), so reload it gracefully afterwards or new classes stay "not found".
@@ -294,6 +296,9 @@ maintenance_page() {
 
 with_upgrade() {
     say "Database upgrade needed: maintenance window"
+    # The new Caddyfile first, so it covers nginx being recreated (on 2026-12-08 the old one gave 28 s of 502s);
+    # an invalid one stops the deploy here, before the window opens.
+    reload_caddy
     # Turned on by the OLD code before the new code starts, so nobody meets "upgrade pending" pages.
     maintenance_page
     trap 'echo "
@@ -313,7 +318,6 @@ DEPLOY STOPPED IN THE MAINTENANCE WINDOW: the site still shows the maintenance p
     wait_healthy moodle
     wait_healthy nginx
     clear_session_locks
-    reload_caddy
     say "Upgrading database"
     moodle_cli upgrade.php --non-interactive
     say "Applying settings"
