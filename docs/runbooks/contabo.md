@@ -246,6 +246,27 @@ server runs: backup, image rebuild, `upgrade.sh` (maintenance mode, upgrade, set
 The work runs on the server, so a dropped connection cannot stop it halfway. The deployed commit is
 recorded in `~/hikmah-online/DEPLOYED_COMMIT`; the full log is `~/deploy.log` on the server.
 
+Before anything changes it refuses when (docs/runbooks/zero-downtime-deploy.md, step 0):
+
+- the server does not answer over SSH (fallback: section 10, VNC console);
+- CI is not green: the secrets scan on the commit, and the plugin checks on the last commit that changed
+  `plugins/` or `versions.lock` (a run still going is waited for, up to 20 minutes);
+- the release changes `compose/` or `docker/caddy/` since the live one (needs `--infra`, in a quiet hour);
+- another deploy is running (`~/deploy.lock`);
+- `scripts/predeploy-check.sh` fails on the server: compose files and `.env.prod` don't fit together, less
+  than 10 GB disk free, or a live class is running, due within the hour, or ended under 15 minutes ago.
+
+| Option | Use |
+| --- | --- |
+| `--dry-run` | Run every check and stop; nothing on the server changes |
+| `--skip-ci "<reason>"` | GitHub Actions minutes ran out, or an urgent fix; the reason goes into the release tag |
+| `--infra` | Deliberate change to compose files or the Caddyfile |
+| `--force` | Deploy during a live class anyway |
+
+Each release's images are also kept as `hikmah-moodle:<commit>` / `hikmah-nginx:<commit>` (the last three,
+listed in `~/hikmah-online/RELEASE_IMAGES`); old ones and the Docker build cache over 8 GB are cleared after a
+successful deploy (`scripts/tag-release.sh`).
+
 Each successful deploy is tagged on GitHub as `live-<date>-<commit>`; the tag message names the backup
 taken just before it. List them with `git tag -n1 -l 'live-*'`.
 
@@ -262,6 +283,19 @@ taken just before it. List them with `git tag -n1 -l 'live-*'`.
 The tag's backup is kept only while backup retention keeps it (7 daily, 4 weekly, 6 monthly sets;
 off-site copies too once `BACKUP_REMOTE` is set).
 
+**Code only, no rebuild** (when the bad release changed no `version.php` and not `versions.lock`; check with
+`git diff --stat <good> <bad> -- '*version.php' versions.lock`, empty = safe). If the good release's images
+are still kept (`cat ~/hikmah-online/RELEASE_IMAGES`), on the server:
+
+```bash
+cd ~/hikmah-online && G=<good commit>
+docker tag hikmah-moodle:$G hikmah-moodle:local && docker tag hikmah-nginx:$G hikmah-nginx:local
+HIKMAH_ENV=prod scripts/dc.sh up -d --no-deps moodle nginx cron adhoc && echo $G > DEPLOYED_COMMIT
+HIKMAH_ENV=prod scripts/smoke-test.sh
+```
+
+The scripts and compose files on the server stay those of the bad release until the next deploy.
+
 ## 10. If something goes wrong
 
 | Symptom | Check |
@@ -274,6 +308,7 @@ off-site copies too once `BACKUP_REMOTE` is set).
 | Cloudflare error 525/526 | Caddy has no valid certificate for that name: `scripts/dc.sh logs caddy`; a name that is not in `SITE_HOST` (e.g. `www`) must be redirected by a Cloudflare rule |
 | ERR_CONNECTION_RESET in some browsers only (curl works) | The provider blocks Cloudflare's ECH; check ECH is still off (section 11, step 2) |
 | Some visitors still see an old site after a DNS change | Their provider's DNS still caches the old records (up to ~2 days for a nameserver change); `nslookup <host> 1.1.1.1` shows what the world sees |
+| SSH to the server times out | First check this machine's network: on 2026-12-07 SSH and github.com timed out together from the laptop and both worked the next day. If the server itself is unreachable: Contabo customer panel → VPS → **VNC console** (log in as `ubuntu`; set its password once beforehand with `sudo passwd ubuntu`, kept in the password manager), then `sudo ufw status` and `sudo systemctl status ssh` |
 
 ## 11. Moving to another domain (done 2026-11-25: online.hikmahinstitute.org.pk → hikmahonline.com)
 

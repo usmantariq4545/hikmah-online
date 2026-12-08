@@ -1,7 +1,7 @@
 # Runbook: zero-downtime deploys (plan)
 
-Status: approved plan, not built yet (2026-12-07). Nothing here changes how `scripts/deploy-live.sh` works today;
-each rollout step below lands as its own pull request and goes live only in a batch the owner calls.
+Status: step 0 built (2026-12-08; deploy safety rails, see `docs/runbooks/contabo.md` section 9); steps 1–2 not yet.
+Each rollout step lands as its own pull request and goes live only in a batch the owner calls.
 
 ## Context
 On 2026-12-05 two deploys took the site down:
@@ -93,7 +93,12 @@ Existing bugs this plan fixes:
 - **Test bed:** `scripts/dev/prodlike.sh` runs base + server compose on the laptop with `SITE_HOST=localhost` and Caddy `local_certs`.
 - **Pass condition:** `scripts/dev/hammer.sh` hits 3 pages every 0.2 s during a deploy, and **0** of them fail.
 
-0. **Step 0:** SSH fix + VNC test; items 1–7.
+0. **Step 0 (built 2026-12-08):** SSH check + VNC fallback documented; items 1–5 and 7, plus `--dry-run`.
+   - SSH: the 2026-12-07 timeout was the laptop's network (github.com failed at the same time); SSH worked next day.
+   - Deferred: `--classic` moves to step 1 (until then there is only one flow). `nice` on the build was dropped:
+     the build runs inside the Docker daemon, so it would not lower anything.
+   - Server numbers (2026-12-08): 4 vCPU, 7.8 GB RAM, 51 GB disk free, database dump 3.6 MB, moodledata 27 MB,
+     Docker build cache 34.7 GB (now trimmed to 8 GB after each deploy). `upgrade.php --is-pending` exists.
    - Tests: a red commit is refused; two deploys at once → the second refuses; a missing env key is refused; `--dry-run` changes nothing.
 1. **Step 1:** items 8, 10, 12 (no-bump path without maintenance; graceful restart; error page).
    - Test: hammer = 0 during a no-bump deploy.

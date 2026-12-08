@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-08 — Deploy safety rails (zero-downtime plan, step 0)
+
+### Added
+
+- `scripts/deploy-live.sh` refuses before changing anything when: SSH to the server fails; CI is not green (secrets
+  scan on the commit, plugin checks on the last plugin change; running checks are waited for); the release changes
+  `compose/` or `docker/caddy/` (needs `--infra`); another deploy holds `~/deploy.lock`; or the server pre-checks fail.
+  New options `--dry-run`, `--skip-ci "<reason>"` (reason goes into the release tag), `--infra`, `--force`.
+- `scripts/predeploy-check.sh`: runs on the server against the unpacked release before it replaces the live files:
+  `docker compose config` with `.env.prod`, at least 10 GB free disk, and no live class now, within the hour, or
+  ended under 15 minutes ago. Keys missing from `.env.prod` compared with `.env.example` are listed as a warning.
+- `scripts/tag-release.sh`: keeps each release's images as `hikmah-moodle:<commit>` / `hikmah-nginx:<commit>` (the
+  last three successful releases; a failed deploy's tags are removed) for a code-only rollback without a rebuild, and
+  trims the Docker build cache to 8 GB (it was 34.7 GB; the first build after that is slower).
+- `docs/runbooks/contabo.md`: the new checks and options, code-only rollback, and the VNC console when SSH fails.
+
+### Tested
+
+- Against the live server (nothing changed on the site): `--dry-run` passes for main and for the release
+  `live-2026-12-07-fd136fb` (older releases get the checks too, since they travel with `deploy-live.sh`); a held lock
+  refuses a second deploy; a commit with no CI run fails the gate at once; the class query finds the scheduled
+  classes when its window is widened. The live images got their first release tags (`fd136fb`) and the list file
+  `RELEASE_IMAGES`; pruning was tested with a stub `docker`. Not tested yet: a full deploy (with the next batch), and
+  that the background job keeps holding the lock (check from a second shell during that deploy).
+
 ## 2026-12-07 — Plan for deploys without downtime
 
 ### Added
