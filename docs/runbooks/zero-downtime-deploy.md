@@ -1,6 +1,6 @@
 # Runbook: zero-downtime deploys (plan)
 
-Status: steps 0 and 1 built (2026-12-08; see `docs/runbooks/contabo.md` section 9); step 2 not yet.
+Status: steps 0, 1 and 2 built (2026-12-08; see `docs/runbooks/contabo.md` section 9).
 Each rollout step lands as its own pull request and goes live only in a batch the owner calls.
 
 ## Context
@@ -130,8 +130,36 @@ Existing bugs this plan fixes:
      Releases that add class files must bump `version.php` (enforced by `deploy-live.sh`) until step 2 bakes
      Moodle's class list into the image (`alternative_component_cache`).
    - Test: hammer = 0 during a no-bump deploy.
-2. **Step 2:** items 9, 11, 13 (pre-switch test, rehearsal, bump window, post-deploy check).
-   - Tests: deploy a deliberate theme TypeError → refused, live untouched; a version bump with a broken upgrade step → caught in the rehearsal; a downgrade → refused before anything changes.
+2. **Step 2 (built 2026-12-08):** items 9, 11, 13 (pre-switch test, rehearsal, bump window, post-deploy check).
+   - **Pre-switch test** (`scripts/render-check.sh`): a PHP container from the new image, started with
+     `compose run` so nginx never sends visitors to it, renders home, login, catalog, FAQ, About us, certificate
+     check, theme CSS, a course page and the dashboard (expects the login redirect) over FastCGI with the headers
+     nginx would send. A 5xx, a wrong status or Moodle error markup refuses the deploy. Logged-in pages are not
+     rendered (no test user on the live site); the smoke test after the switch covers the rest.
+   - **Rehearsal on a copy** (bump deploys): the live database is copied to `<DB_NAME>_rehearsal` in the same
+     Postgres, and a candidate container runs `upgrade.php` and `configure.sh` against it with empty scratch
+     moodledata, Redis database 1 (`REDIS_DB`) and no email (`HIKMAH_NOEMAIL`), then the render check. Record
+     counts (users, courses, activities, enrolments, grades, files, attendance, BBB, payment requests, quiz
+     attempts, certificates and templates) must not drop. It prints how long the upgrade took, which is about
+     the maintenance window. The copy, container and volumes are removed afterwards, pass or fail. Skipped when a
+     stopped window is being finished (the live database may already be upgraded).
+   - **A refused deploy** (render check, rehearsal, downgrade) puts the image tags back on the live release's
+     images (`DEPLOYED_COMMIT`), so a later container restart cannot start the refused build.
+   - **Watch** (`scripts/post-deploy-watch.sh`): runs on the server for 10 minutes after `DEPLOY-OK`, outside the
+     deploy lock, and counts PHP fatal errors (moodle, cron, adhoc) and nginx 5xx answers since the switch.
+     `WATCH-ALERT` on any fatal error or 5 or more 5xx; it never rolls back. `deploy-live.sh` waits for it unless
+     `--no-watch`, and exits 2 on an alert.
+   - **Rehearsed 2026-12-08** on the `hikmahrehearsal` stack with `scripts/dev/hammer.sh` running:
+
+     | Rehearsal | Result | Visitors saw |
+     | --- | --- | --- |
+     | No upgrade | Render check passed in the candidate, switch, smoke OK | 220 OK, 0 failed |
+     | TypeError in `catalog.php` | Render check: catalog 500 → refused; live container unchanged, tags put back | — |
+     | Version bump with an upgrade step that throws | Caught on the copy (`upgrade.php failed`); live theme version unchanged; copy, container, volumes removed | 0 failed (with the next row) |
+     | Clean version bump | Rehearsal passed (27 s, counts unchanged), then the window, smoke OK | 612 OK, 94 × 503 page, 0 failed |
+     | Watch, 1 min | `WATCH-OK 0 PHP fatal errors, 0 5xx answers` | — |
+
+     Downgrade refusal was tested in step 1; it now also puts the tags back.
 
 
 ## Files

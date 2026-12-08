@@ -7,6 +7,7 @@
 #   --skip-ci "<reason>"   deploy although CI is not green; the reason goes into the release tag
 #   --infra                allow changes to compose/ or docker/caddy/ (they can recreate networks or Caddy)
 #   --force                deploy although a live class is running or due within the hour
+#   --no-watch             do not wait for the 10-minute watch after the deploy (it still runs on the server)
 #   --classic              the old server steps: full backup, recreate everything, maintenance on every deploy
 # Each successful deploy is tagged live-<date>-<commit> on GitHub, naming the backup taken just before it.
 # Refuses uncommitted or unpushed work, ships exactly that commit (git archive), then on the server: pre-checks
@@ -20,7 +21,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-DRYRUN=0 SKIPCI="" INFRA=0 FORCE=0 CLASSIC=0
+DRYRUN=0 SKIPCI="" INFRA=0 FORCE=0 CLASSIC=0 WATCH=1
 while [ $# -gt 0 ]; do
     case "$1" in
         --dry-run) DRYRUN=1 ;;
@@ -28,6 +29,7 @@ while [ $# -gt 0 ]; do
         --infra) INFRA=1 ;;
         --force) FORCE=1 ;;
         --classic) CLASSIC=1 ;;
+        --no-watch) WATCH=0 ;;
         -*) echo "Unknown option $1" >&2; exit 1 ;;
         *) break ;;
     esac
@@ -145,10 +147,10 @@ trap 'rm -rf "$TMP"' EXIT
 git archive --format=tar.gz -o "$TMP/code.tgz" "$COMMIT"
 # The checks travel with this script, not with the release: going back to an older release (which lacks them)
 # still gets them. They need only dc, env_value and ROOT_DIR from lib.sh, which every release has.
-cp scripts/predeploy-check.sh scripts/tag-release.sh "$TMP/"
+cp scripts/predeploy-check.sh scripts/tag-release.sh scripts/post-deploy-watch.sh "$TMP/"
 for attempt in 1 2 3 4 5; do
     scp -q $SSHOPTS "$TMP/code.tgz" "$HOST:code.tgz" && $SSH "$HOST" 'gzip -t code.tgz && mkdir -p deploy-tools' \
-        && scp -q $SSHOPTS "$TMP/predeploy-check.sh" "$TMP/tag-release.sh" "$HOST:deploy-tools/" && break
+        && scp -q $SSHOPTS "$TMP/predeploy-check.sh" "$TMP/tag-release.sh" "$TMP/post-deploy-watch.sh" "$HOST:deploy-tools/" && break
     [ "$attempt" = 5 ] && { echo "Upload failed." >&2; exit 1; }
     sleep 10
 done
@@ -160,16 +162,17 @@ $SSH "$HOST" "set -e
 exec 9>deploy.lock
 flock -n 9 || { echo 'Another deploy is running on the server.'; exit 75; }
 rm -rf incoming && mkdir incoming && tar -xzf code.tgz -C incoming && ln -s ~/hikmah-online/.env.prod incoming/.env.prod
-cp deploy-tools/*.sh incoming/scripts/ && chmod +x incoming/scripts/predeploy-check.sh incoming/scripts/tag-release.sh
+cp deploy-tools/*.sh incoming/scripts/ && chmod +x incoming/scripts/*.sh
 HIKMAH_ENV=prod HIKMAH_FORCE=$FORCE incoming/scripts/predeploy-check.sh || { rm -rf incoming; exit 76; }
 rm -rf incoming
 [ $DRYRUN = 0 ] || { rm -f code.tgz; exit 77; }
 rm -f deploy.log
 nohup sh -c 'cd hikmah-online && tar -xzf ~/code.tgz && rm ~/code.tgz \
-  && cp ~/deploy-tools/*.sh scripts/ && chmod +x scripts/predeploy-check.sh scripts/tag-release.sh \
+  && cp ~/deploy-tools/*.sh scripts/ && chmod +x scripts/*.sh \
   && export HIKMAH_ENV=prod HIKMAH_PURGE_JS=$PURGEJS && $STEPS \
   && echo $COMMIT > DEPLOYED_COMMIT && { scripts/tag-release.sh --prune $COMMIT || true; } \
-  && echo DEPLOY-OK $COMMIT || echo DEPLOY-FAILED $COMMIT' > deploy.log 2>&1 < /dev/null &"
+  && { echo DEPLOY-OK $COMMIT; nohup scripts/post-deploy-watch.sh 9>&- >> ~/deploy.log 2>&1 < /dev/null & } \
+  || echo DEPLOY-FAILED $COMMIT' > deploy.log 2>&1 < /dev/null &"
 rc=$?
 set -e
 case "$rc" in
@@ -192,4 +195,13 @@ if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
     [ -z "$SKIPCI" ] || MSG="$MSG. CI gate skipped: $SKIPCI"
     git tag -a "$TAG" "$COMMIT" -m "$MSG" && git push -q origin "$TAG"
     echo "Tagged $TAG (backup before it: ${BACKUP:-unknown})"
+fi
+
+# Ten minutes of watching for PHP fatal errors and 5xx answers. It runs on the server either way, without the lock.
+if [ "$WATCH" = 1 ]; then
+    echo "Watching the live site for 10 min (Ctrl-C stops waiting; the watch goes on in ~/deploy.log)..."
+    until watch="$($SSH "$HOST" 'grep -E "^WATCH-(OK|ALERT)" deploy.log' 2>/dev/null)"; do sleep 30; done
+    $SSH "$HOST" 'grep -E "^  watch |^Latest" deploy.log | tail -12' || true
+    echo "$watch"
+    [[ "$watch" == WATCH-OK* ]] || exit 2
 fi

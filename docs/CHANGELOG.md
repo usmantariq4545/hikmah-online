@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-08 — Test before the switch, rehearse upgrades, watch after (zero-downtime plan, step 2)
+
+### Added
+
+- `scripts/render-check.sh <container>`: renders the key pages inside a PHP container over FastCGI, as nginx
+  would ask for them; fails on a 5xx, a wrong status or Moodle error markup.
+- `scripts/upgrade.sh`: a deploy without a database upgrade first runs the render check in a container visitors
+  can't reach; a deploy with one first rehearses `upgrade.php` and settings on a copy of the database (scratch
+  moodledata, Redis database 1, no email), checks that key record counts did not drop, and prints how long it
+  took. A failure refuses the deploy and puts the image tags back on the live release.
+- `scripts/post-deploy-watch.sh`: 10 minutes after a deploy, counts PHP fatal errors and nginx 5xx answers and
+  ends with `WATCH-OK` or `WATCH-ALERT`. `deploy-live.sh` runs it on the server and waits for it (`--no-watch`
+  to skip waiting).
+- `config/config.php`: `REDIS_DB` (Redis database for sessions, default 0) and `HIKMAH_NOEMAIL=1` (no email),
+  used by the rehearsal. `scripts/configure.sh` can target another container (`HIKMAH_CONFIGURE_CONTAINER`).
+
 ## 2026-12-08 — Deploy rehearsal fixes (zero-downtime plan, step 1)
 
 ### Fixed

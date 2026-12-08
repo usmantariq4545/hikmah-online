@@ -9,10 +9,20 @@ set -euo pipefail
 envargs=()
 [ -n "${HIKMAH_CERT_REBUILD:-}" ] && envargs=(-e "HIKMAH_CERT_REBUILD=$HIKMAH_CERT_REBUILD")
 
+# HIKMAH_CONFIGURE_CONTAINER=<container> applies the settings inside that container instead of the moodle service
+# (scripts/upgrade.sh: the upgrade rehearsal on a copy of the site).
+in_moodle() {
+    if [ -n "${HIKMAH_CONFIGURE_CONTAINER:-}" ]; then
+        docker exec -i -u www-data -w /var/www/moodle ${envargs[@]+"${envargs[@]}"} "$HIKMAH_CONFIGURE_CONTAINER" "$@"
+    else
+        dc exec -T -u www-data -w /var/www/moodle ${envargs[@]+"${envargs[@]}"} moodle "$@"
+    fi
+}
+
 failed=0
 for file in "$ROOT_DIR"/config/settings/[0-9][0-9][0-9]-*.php; do
     name="$(basename "$file")"
-    if ! dc exec -T -u www-data -w /var/www/moodle ${envargs[@]+"${envargs[@]}"} moodle php "/opt/hikmah/settings/$name"; then
+    if ! in_moodle php "/opt/hikmah/settings/$name"; then
         echo "FAILED: $name" >&2
         failed=1
     fi
@@ -22,7 +32,7 @@ done
 # (about 750 KB), so deploy-live.sh passes HIKMAH_PURGE_JS=0 when no JavaScript changed.
 purgejs=true
 [ "${HIKMAH_PURGE_JS:-1}" = "0" ] && purgejs=false
-moodle_exec php -r "define('CLI_SCRIPT', true); require '/var/www/moodle/config.php';
+in_moodle php -r "define('CLI_SCRIPT', true); require '/var/www/moodle/config.php';
     purge_caches(['muc' => true, 'courses' => true, 'theme' => true, 'lang' => true, 'js' => $purgejs,
         'template' => true, 'filter' => true, 'other' => true]);" >/dev/null
 echo "Caches purged (JavaScript: $purgejs)."
