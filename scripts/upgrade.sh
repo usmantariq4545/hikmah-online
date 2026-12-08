@@ -11,8 +11,8 @@
 set -Eeuo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-MOODLE_IMG="$(env_value MOODLE_IMAGE || true)"; MOODLE_IMG="${MOODLE_IMG:-hikmah-moodle:local}"
-NGINX_IMG="$(env_value NGINX_IMAGE || true)"; NGINX_IMG="${NGINX_IMG:-hikmah-nginx:local}"
+MOODLE_IMG="$(env_value MOODLE_IMAGE | sed "s/[[:space:]]*#.*//; s/[[:space:]]*$//" || true)"; MOODLE_IMG="${MOODLE_IMG:-hikmah-moodle:local}"
+NGINX_IMG="$(env_value NGINX_IMAGE | sed "s/[[:space:]]*#.*//; s/[[:space:]]*$//" || true)"; NGINX_IMG="${NGINX_IMG:-hikmah-nginx:local}"
 DOWNPAGE="$ROOT_DIR/docker/caddy/errors/down.html"
 # Background workers: cron everywhere, adhoc on staging/prod only (compose.server.yml).
 WORKERS="$(dc config --services | grep -xE 'cron|adhoc' | paste -sd ' ')"
@@ -57,11 +57,12 @@ classic() {
 }
 
 # What the new image's code says about the live database: none | pending | downgrade | error. Runs in a throwaway
-# container of the cron service (no fixed addresses), so the live containers are not touched.
+# container of the cron service (no fixed addresses), so the live containers are not touched. Optional argument: another
+# image to ask instead (a value in the shell wins over the env file).
 version_state() {
     local out rc
     set +e
-    out="$(dc run --rm --no-deps -T -u www-data -w /var/www/moodle --entrypoint php cron -r '
+    out="$(MOODLE_IMAGE="${1:-$MOODLE_IMG}" dc run --rm --no-deps -T -u www-data -w /var/www/moodle --entrypoint php cron -r '
         define("CLI_SCRIPT", true);
         require "/var/www/moodle/config.php";
         require_once($CFG->libdir . "/adminlib.php");
@@ -129,6 +130,13 @@ rollback() {
     prev="$(cat "$ROOT_DIR/DEPLOYED_COMMIT" 2>/dev/null || true)"
     if [ -z "$prev" ] || ! docker image inspect "${MOODLE_IMG%:*}:$prev" "${NGINX_IMG%:*}:$prev" >/dev/null 2>&1; then
         echo "ROLLBACK NOT POSSIBLE: no kept images of the previous release. The new code stays live; fix forward." >&2
+        return 1
+    fi
+    # Never put code on a database it does not match (an upgrade earlier in a failed deploy, say).
+    local fits
+    fits="$(version_state "${MOODLE_IMG%:*}:$prev")"
+    if [ "$fits" != none ]; then
+        echo "ROLLBACK REFUSED: release $prev does not match the database ($fits). The new code stays live; fix forward." >&2
         return 1
     fi
     say "ROLLING BACK to the images of release $prev"
@@ -212,6 +220,12 @@ fi
 say "Asking the new code whether the database needs an upgrade"
 state="$(version_state)"
 echo "Database state: $state"
+# Maintenance still on means an earlier deploy stopped inside its window (the database may already be upgraded):
+# finish through the upgrade path, which turns it off at the end. The no-maintenance path would leave it on.
+if [ "$state" = none ] && moodle_exec test -f /var/moodledata/climaintenance.html; then
+    echo "Maintenance mode is still on from an earlier deploy: finishing through the maintenance path."
+    state=pending
+fi
 case "$state" in
     none) no_upgrade ;;
     pending) with_upgrade ;;

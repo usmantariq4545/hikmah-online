@@ -9,7 +9,7 @@ fail=0
 
 check() {
     label="$1"; url="$2"; expected="$3"
-    code="$(curl -k -s -o /dev/null -w '%{http_code}' --max-time 60 "$url" || echo 000)"
+    code="$(curl -k -s -o /dev/null -w "%{http_code}" --max-time 60 "$url")" || true
     if [ "$code" = "$expected" ]; then
         printf '  ok    %-34s %s\n' "$label" "$code"
     else

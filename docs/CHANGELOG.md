@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-08 — Deploy rehearsal fixes (zero-downtime plan, step 1)
+
+### Fixed
+
+- `scripts/upgrade.sh`: a deploy that finds maintenance mode still on (an earlier deploy stopped inside its window)
+  now finishes through the maintenance path and turns it off; before, it took the no-maintenance path, left the page
+  up, failed its smoke test and would have rolled back to code older than the database.
+- Automatic rollback first checks that the previous release's images match the database, and refuses otherwise.
+- `upgrade.sh` and `tag-release.sh` read `MOODLE_IMAGE` / `NGINX_IMAGE` correctly when the env file has a comment
+  after the value (as `.env.example` does).
+- `scripts/smoke-test.sh` reported a failed connection as `000000`; now `000`.
+- `.gitignore`: `DEPLOYED_COMMIT` and `RELEASE_IMAGES` (written on the server).
+
+### Added
+
+- `scripts/dev/hammer.sh <url> [seconds]`: requests three pages every 0.2 s during a deploy and reports OK, 503
+  ("being updated" page), failed and slow requests. Exit 1 if any failed.
+
+### Tested
+
+- Rehearsed on a prod-like local stack (server compose files on https://localhost), installed at the live release
+  and deployed forward: upgrade path 0 failed requests (503 page during the window); deploy again after a stopped
+  window finished it; no-upgrade deploy 166/166 OK with no maintenance; forced smoke failure rolled back by itself
+  (389/389 OK); rollback onto an older-than-database release refused. Details in the runbook's step 1.
+
 ## 2026-12-08 — Deploys without maintenance mode (zero-downtime plan, step 1)
 
 ### Changed
