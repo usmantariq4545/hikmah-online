@@ -48,7 +48,10 @@ $observers = [
     ['eventname' => '\mod_bigbluebuttonbn\event\meeting_joined', 'callback' => '\local_hikmahaccess\analytics::observe'],
     ['eventname' => '\tool_certificate\event\certificate_issued', 'callback' => '\local_hikmahaccess\analytics::observe'],
     ['eventname' => '\paygw_hikmahtransfer\event\request_rejected', 'callback' => '\local_hikmahaccess\analytics::observe'],
-    ['eventname' => '\paygw_hikmahtransfer\event\request_resubmit_requested', 'callback' => '\local_hikmahaccess\analytics::observe'],
+    [
+        'eventname' => '\paygw_hikmahtransfer\event\request_resubmit_requested',
+        'callback' => '\local_hikmahaccess\analytics::observe',
+    ],
     ['eventname' => '\core\event\user_loggedin', 'callback' => '\local_hikmahaccess\analytics::observe'],
     ['eventname' => '\core\event\course_completed', 'callback' => '\local_hikmahaccess\analytics::observe'],
     ['eventname' => '\mod_quiz\event\attempt_started', 'callback' => '\local_hikmahaccess\analytics::observe'],
