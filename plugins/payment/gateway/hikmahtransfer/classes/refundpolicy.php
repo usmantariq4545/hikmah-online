@@ -14,14 +14,13 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-
 namespace paygw_hikmahtransfer;
 
 /**
  * The Refund Policy applies to paid courses only (owner's decision, 2026-12-09): it is not asked at sign-up. A
  * learner who pays by transfer ticks "I agree to the Refund Policy" on the payment form, and the agreement is stored
- * as an acceptance of the current version in the policy tool, so it shows under Site administration > Users >
- * Privacy and policies > User agreements.
+ * as an acceptance of the current version in the policy tool (stored, exported and logged; the policy is published
+ * for the "guests" audience so it stays off the consent page, see config/settings/130-privacy.php).
  *
  * @package    paygw_hikmahtransfer
  * @copyright  2026 Hikmah Institute

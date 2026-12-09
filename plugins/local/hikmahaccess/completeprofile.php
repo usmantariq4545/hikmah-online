@@ -14,7 +14,6 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
-
 /**
  * "Complete your profile": the Hikmah profile questions a student still owes, asked once before the first enrolment
  * (owner's decision, 2026-12-09). The enrolment pages send people here (hook_callbacks::after_config).
