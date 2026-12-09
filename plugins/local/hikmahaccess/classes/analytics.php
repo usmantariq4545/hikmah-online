@@ -67,7 +67,10 @@ class analytics {
         if (get_config('theme_hikmah', 'siteenv') !== 'prod') {
             return false;
         }
-        return $userid <= 0 || !in_array(self::role_of($userid), ['admin', 'staff'], true);
+        global $USER;
+        // The browsing person's role is cached in the session; other people cost a query.
+        $role = $userid > 0 && isloggedin() && (int) $USER->id === $userid ? (self::person()['role'] ?? '') : '';
+        return $userid <= 0 || !in_array($role ?: self::role_of($userid), ['admin', 'staff'], true);
     }
 
     /**
