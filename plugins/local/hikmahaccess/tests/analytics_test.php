@@ -88,8 +88,9 @@ final class analytics_test extends \advanced_testcase {
         $managerid = $this->getDataGenerator()->create_role(['archetype' => 'manager', 'shortname' => 'hkstaff']);
         role_assign($managerid, $staff->id, \context_system::instance());
         $learner = $this->getDataGenerator()->create_user();
-        // "signed up" was queued for the staff user before the role was assigned; clear it.
+        // The staff user's "signed up" event was queued before the role was assigned; clear both queued sign-ups.
         unset_user_preference(analytics::PREFERENCE, $staff->id);
+        unset_user_preference(analytics::PREFERENCE, $learner->id);
         analytics::take();
 
         // The acting user is a learner, the target is staff: the target decides.
