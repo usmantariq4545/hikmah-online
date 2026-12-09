@@ -28,6 +28,7 @@ final class analytics_test extends \advanced_testcase {
     public function test_events_are_queued_for_the_right_person(): void {
         $this->resetAfterTest();
         set_config('posthogkey', 'phc_test', 'theme_hikmah');
+        set_config('siteenv', 'prod', 'theme_hikmah');
         $course = $this->getDataGenerator()->create_course(['fullname' => 'Foundations of Tajweed']);
         $learner = $this->getDataGenerator()->create_user();
 
@@ -53,5 +54,61 @@ final class analytics_test extends \advanced_testcase {
         set_config('posthogkey', '', 'theme_hikmah');
         \core\event\course_viewed::create(['context' => \context_course::instance($course->id)])->trigger();
         $this->assertSame([], analytics::take());
+    }
+
+    public function test_new_events_are_queued_with_method(): void {
+        $this->resetAfterTest();
+        set_config('posthogkey', 'phc_test', 'theme_hikmah');
+        set_config('siteenv', 'prod', 'theme_hikmah');
+        $course = $this->getDataGenerator()->create_course();
+        $learner = $this->getDataGenerator()->create_user();
+        $this->setUser($learner);
+        analytics::take();
+
+        $this->getDataGenerator()->enrol_user($learner->id, $course->id, 'student', 'manual');
+        $items = analytics::take();
+        $this->assertSame('enrolled', $items[0]['event']);
+        $this->assertSame('manual', $items[0]['properties']['method']);
+
+        \core\event\user_loggedin::create([
+            'userid' => $learner->id,
+            'objectid' => $learner->id,
+            'other' => ['username' => $learner->username],
+        ])->trigger();
+        $this->assertSame(['logged in'], array_column(analytics::take(), 'event'));
+    }
+
+    public function test_nothing_is_queued_for_admin_or_staff_or_outside_production(): void {
+        global $USER;
+        $this->resetAfterTest();
+        set_config('posthogkey', 'phc_test', 'theme_hikmah');
+        set_config('siteenv', 'prod', 'theme_hikmah');
+        $course = $this->getDataGenerator()->create_course();
+        $staff = $this->getDataGenerator()->create_user();
+        $managerid = $this->getDataGenerator()->create_role(['archetype' => 'manager', 'shortname' => 'hkstaff']);
+        role_assign($managerid, $staff->id, \context_system::instance());
+        $learner = $this->getDataGenerator()->create_user();
+        // The staff user's "signed up" event was queued before the role was assigned; clear both queued sign-ups.
+        unset_user_preference(analytics::PREFERENCE, $staff->id);
+        unset_user_preference(analytics::PREFERENCE, $learner->id);
+        analytics::take();
+
+        // The acting user is a learner, the target is staff: the target decides.
+        $this->setUser($learner);
+        $this->getDataGenerator()->enrol_user($staff->id, $course->id);
+        $this->setUser($staff);
+        $this->assertSame('staff', analytics::role_of((int) $USER->id));
+        $this->assertSame([], analytics::take());
+        $this->setAdminUser();
+        $this->assertFalse(analytics::enabled_for((int) $USER->id));
+        \core\event\course_viewed::create(['context' => \context_course::instance($course->id)])->trigger();
+        $this->assertSame([], analytics::take());
+
+        // Not production: nothing, even for a learner.
+        set_config('siteenv', 'staging', 'theme_hikmah');
+        $this->setUser($learner);
+        \core\event\course_viewed::create(['context' => \context_course::instance($course->id)])->trigger();
+        $this->assertSame([], analytics::take());
+        $this->assertFalse(analytics::enabled_for(0));
     }
 }

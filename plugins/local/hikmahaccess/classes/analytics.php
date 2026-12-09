@@ -36,6 +36,12 @@ class analytics {
         '\core\event\user_enrolment_created' => 'enrolled',
         '\paygw_hikmahtransfer\event\request_submitted' => 'payment submitted',
         '\paygw_hikmahtransfer\event\request_approved' => 'payment approved',
+        '\paygw_hikmahtransfer\event\request_rejected' => 'payment rejected',
+        '\paygw_hikmahtransfer\event\request_resubmit_requested' => 'payment resubmission requested',
+        '\core\event\user_loggedin' => 'logged in',
+        '\core\event\course_completed' => 'course completed',
+        '\mod_quiz\event\attempt_started' => 'quiz started',
+        '\mod_quiz\event\attempt_submitted' => 'quiz submitted',
         '\mod_bigbluebuttonbn\event\meeting_joined' => 'live class joined',
         '\tool_certificate\event\certificate_issued' => 'certificate issued',
     ];
@@ -50,6 +56,24 @@ class analytics {
     private const MAXQUEUE = 20;
 
     /**
+     * Whether analytics runs for a person: only on the production site (SITE_ENV=prod, which config.php forces into
+     * theme_hikmah siteenv; unset means dev there, so not prod), and never for admins or staff (internal traffic).
+     * Teachers and students are tracked. Pass 0 for a visitor who is not logged in (production check only).
+     *
+     * @param int $userid
+     * @return bool
+     */
+    public static function enabled_for(int $userid = 0): bool {
+        if (get_config('theme_hikmah', 'siteenv') !== 'prod') {
+            return false;
+        }
+        global $USER;
+        // The browsing person's role is cached in the session; other people cost a query.
+        $role = $userid > 0 && isloggedin() && (int) $USER->id === $userid ? (self::person()['role'] ?? '') : '';
+        return $userid <= 0 || !in_array($role ?: self::role_of($userid), ['admin', 'staff'], true);
+    }
+
+    /**
      * Event observer (db/events.php): queues the PostHog event for the person it is about.
      *
      * @param \core\event\base $event
@@ -61,7 +85,7 @@ class analytics {
             return;
         }
         $userid = (int) ($event->relateduserid ?: $event->userid);
-        if ($userid <= 0 || isguestuser($userid)) {
+        if ($userid <= 0 || isguestuser($userid) || !self::enabled_for($userid)) {
             return;
         }
         if ($name === 'profile completed' && !self::profile_just_completed($userid)) {
@@ -76,6 +100,12 @@ class analytics {
             $course = get_course($event->courseid);
             $coursename = format_string($course->fullname, true, ['context' => \context_course::instance($course->id)]);
             $properties['course_name'] = \core_text::substr($coursename, 0, 60);
+        }
+        if ($name === 'enrolled' && !empty($event->other['enrol'])) {
+            $properties['method'] = (string) $event->other['enrol'];
+        }
+        if (str_starts_with($name, 'quiz ') && !empty($event->contextinstanceid)) {
+            $properties['quiz_cmid'] = (int) $event->contextinstanceid;
         }
         $item = ['event' => $name, 'properties' => $properties];
 
@@ -111,26 +141,12 @@ class analytics {
      * @return array
      */
     public static function person(): array {
-        global $DB, $SESSION, $USER;
+        global $SESSION, $USER;
         if (!isloggedin() || isguestuser()) {
             return [];
         }
         if (!isset($SESSION->hkanalyticsperson)) {
-            if (is_siteadmin()) {
-                $role = 'admin';
-            } else if ($DB->record_exists('role_assignments', ['userid' => $USER->id, 'contextid' => SYSCONTEXTID])) {
-                $role = 'staff';
-            } else if (
-                $DB->record_exists_sql(
-                    "SELECT 1 FROM {role_assignments} ra JOIN {role} r ON r.id = ra.roleid
-                      WHERE ra.userid = ? AND r.archetype IN ('editingteacher', 'teacher')",
-                    [$USER->id]
-                )
-            ) {
-                $role = 'teacher';
-            } else {
-                $role = 'student';
-            }
+            $role = self::role_of((int) $USER->id);
             $SESSION->hkanalyticsperson = [
                 'role' => $role,
                 'country' => (string) $USER->country,
@@ -138,6 +154,28 @@ class analytics {
             ];
         }
         return $SESSION->hkanalyticsperson;
+    }
+
+    /**
+     * Role used in analytics: admin, staff (site-level role), teacher or student.
+     *
+     * @param int $userid
+     * @return string
+     */
+    public static function role_of(int $userid): string {
+        global $DB;
+        if (is_siteadmin($userid)) {
+            return 'admin';
+        }
+        if ($DB->record_exists('role_assignments', ['userid' => $userid, 'contextid' => SYSCONTEXTID])) {
+            return 'staff';
+        }
+        $teacher = $DB->record_exists_sql(
+            "SELECT 1 FROM {role_assignments} ra JOIN {role} r ON r.id = ra.roleid
+              WHERE ra.userid = ? AND r.archetype IN ('editingteacher', 'teacher')",
+            [$userid]
+        );
+        return $teacher ? 'teacher' : 'student';
     }
 
     /**
