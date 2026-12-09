@@ -115,6 +115,17 @@ class hook_callbacks {
     }
 
     /**
+     * Whether analytics may run for this visitor: production only, and not for admins or staff.
+     *
+     * @return bool
+     */
+    public static function analytics_allowed(): bool {
+        global $USER;
+        return class_exists('\local_hikmahaccess\analytics') &&
+            \local_hikmahaccess\analytics::enabled_for(isloggedin() && !isguestuser() ? (int) $USER->id : 0);
+    }
+
+    /**
      * PostHog analytics (US cloud): page views, clicks and session recordings with every input masked. Signed-in
      * people are identified only by "u" + their user id, never by name or email. Off while the key is empty
      * (POSTHOG_KEY in the env file, set by config/settings/140-analytics.php). Nothing loads until the visitor
@@ -126,13 +137,16 @@ class hook_callbacks {
     public static function posthog(): string {
         global $USER;
         $key = (string) get_config('theme_hikmah', 'posthogkey');
-        if ($key === '' || during_initial_install()) {
+        if ($key === '' || during_initial_install() || !self::analytics_allowed()) {
             return '';
         }
         // Everything printed into the inline script is encoded so that "</script>", quotes or "&" in a value
         // (a country, a course name in an event) cannot end the script early.
         $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
         $identify = '';
+        $me = isloggedin() && !isguestuser() ? json_encode('u' . $USER->id, $flags) : 'null';
+        // A browser still holding the previous person's PostHog id (logout, user switch) starts fresh first.
+        $reset = 'var d=posthog.get_distinct_id(),m=' . $me . ';if(/^u\d+$/.test(d)&&d!==m){posthog.reset();}';
         if (isloggedin() && !isguestuser()) {
             // Person details (role, country, number of courses) and the key events queued by local_hikmahaccess.
             $hasanalytics = class_exists('\local_hikmahaccess\analytics');
@@ -159,7 +173,8 @@ class hook_callbacks {
             'getActiveMatchingSurveys getSurveys onSessionId".split(" "),n=0;n<o.length;n++)g(u,o[n]);' .
             'e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);' .
             'posthog.init(' . json_encode($key, $flags) . ',{api_host:"https://us.i.posthog.com",' .
-            'person_profiles:"identified_only",session_recording:{maskAllInputs:true}});' . $identify . '};' .
+            'person_profiles:"identified_only",session_recording:{maskAllInputs:true},loaded:function(posthog){' .
+            $reset . $identify . '}});};' .
             'if(/(?:^|; )hk_consent=all(?:;|$)/.test(document.cookie)){window.hkAnalytics();}</script>';
     }
 
@@ -260,7 +275,8 @@ class hook_callbacks {
      */
     public static function before_footer(\core\hook\output\before_footer_html_generation $hook): void {
         global $PAGE, $DB;
-        if (self::is_active() && (string) get_config('theme_hikmah', 'posthogkey') !== '' && !during_initial_install()) {
+        if (self::is_active() && (string) get_config('theme_hikmah', 'posthogkey') !== '' && !during_initial_install()
+            && self::analytics_allowed()) {
             // Cookie choice (Accept / Essential only); PostHog starts only after Accept (see posthog()).
             $hook->add_html($hook->renderer->render_from_template('theme_hikmah/cookiebanner', [
                 'privacyurl' => \theme_hikmah\local\policypage::url('privacy')->out(false),

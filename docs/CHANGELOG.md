@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-09 — PostHog gaps: reset on logout, no internal traffic, more events
+
+- Snippet: in `posthog.init`'s `loaded` callback, `posthog.reset()` when the stored id is a Hikmah id (`u<number>`)
+  that is not the person on this page (logged out or another user), then identify and captures.
+- `analytics::enabled_for()`: analytics only when `SITE_ENV=prod` (config.php forces it into `theme_hikmah` `siteenv`,
+  default dev) and never for admin or staff (site-level role) users. Used by the snippet, the cookie banner and
+  `analytics::observe` (checks the person the event is about, not the actor). Teachers and students stay tracked.
+- New events: logged in, course completed, quiz started, quiz submitted, payment rejected, payment resubmission
+  requested; "enrolled" now carries `method`. Not added: enrolment requested (`enrol_apply` has no events).
+- `local_hikmahaccess` 2026120901.
+
 ## 2026-12-09 — Shorter sign-up: profile at first enrolment, Refund Policy at checkout
 
 Owner's decision 2026-12-09, from the student UX audit (section O; none of 6 self-signups got past the profile form).
