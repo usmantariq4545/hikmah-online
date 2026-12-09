@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-09 — Demo accounts locked unless unlocked for a demo
+
+### Security
+
+- New `scripts/server/demo-accounts.sh` (`unlock [hours]`, `lock`, `status`). The 12 `demo.*` accounts on the live
+  site, which shared one password and include site-wide staff roles, are suspended by default. `unlock` gives each
+  its own random password in `~/demo-logins.txt` (mode 600, never printed) and a crontab `autolock` job locks
+  them again after the chosen time; `lock` suspends them, ends their sessions, sets unknown passwords and deletes
+  the file. Owner's decision, recorded in PRD section 15.
+- Run on the live site 2026-12-09: all 12 locked; unlock (12 logins, file 600, crontab line added) and relock
+  tested. The old shared demo password no longer works.
+
 ## 2026-12-08 — Caddy reloaded before the container switch
 
 ### Fixed
