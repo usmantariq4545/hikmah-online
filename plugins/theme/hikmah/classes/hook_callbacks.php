@@ -275,8 +275,10 @@ class hook_callbacks {
      */
     public static function before_footer(\core\hook\output\before_footer_html_generation $hook): void {
         global $PAGE, $DB;
-        if (self::is_active() && (string) get_config('theme_hikmah', 'posthogkey') !== '' && !during_initial_install()
-            && self::analytics_allowed()) {
+        if (
+            self::is_active() && (string) get_config('theme_hikmah', 'posthogkey') !== '' && !during_initial_install()
+            && self::analytics_allowed()
+        ) {
             // Cookie choice (Accept / Essential only); PostHog starts only after Accept (see posthog()).
             $hook->add_html($hook->renderer->render_from_template('theme_hikmah/cookiebanner', [
                 'privacyurl' => \theme_hikmah\local\policypage::url('privacy')->out(false),
