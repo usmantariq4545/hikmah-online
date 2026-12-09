@@ -152,7 +152,7 @@ class analytics {
             return false;
         }
         $user = $DB->get_record('user', ['id' => $userid, 'deleted' => 0]);
-        if (!$user || user_not_fully_set_up($user, true)) {
+        if (!$user || user_not_fully_set_up($user, true) || profilegate::missing_fields($userid)) {
             return false;
         }
         set_user_preference(self::PROFILEDONE, time(), $userid);

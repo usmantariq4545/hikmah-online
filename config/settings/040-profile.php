@@ -1,6 +1,8 @@
 <?php
-// 040 — Custom profile fields in the category "Hikmah profile" (AUTH-03). Required fields are
-// asked at sign-up and Moodle blocks users with an incomplete profile until they fill them in.
+// 040 — Custom profile fields in the category "Hikmah profile" (AUTH-03). Decision 2026-12-09 (owner): these are
+// asked at the student's FIRST ENROLMENT, not at first sign-in. So no field is "required" in Moodle's sense (that
+// would make require_login() block every page until they are filled in); local_hikmahaccess\profilegate sends a
+// student with missing fields to /local/hikmahaccess/completeprofile.php from the enrolment pages instead.
 // Final field list is an open decision in the PRD; change it here, not in the admin UI.
 require(__DIR__ . '/lib.php');
 
@@ -19,17 +21,17 @@ if (!$category) {
 }
 
 // Shortname => [name, datatype, required, on sign-up form, extra]. None is on the sign-up form: sign-up asks only
-// the basics and Moodle asks the required ones after the first sign-in (owner's decision, 2026-11-20). Decision
-// 2026-11-30: all Hikmah fields stay required and Organization and Institute are added; sortorder follows this array
-// order on every run, so fields that already exist are moved into place too.
+// the basics. "Required" is 0 for all (2026-12-09, see above); profilegate::FIELDS lists the ones asked at first
+// enrolment (2026-11-30: Organization and Institute added). Sortorder follows this array order on every run, so
+// fields that already exist are moved into place too.
 $fields = [
-    'hkgender' => ['Gender', 'menu', 1, 0, ['param1' => "Male\nFemale", 'defaultdata' => '']],
-    'hkdob' => ['Date of birth', 'datetime', 1, 0, ['param1' => 1930, 'param2' => (int) date('Y'), 'param3' => 0]],
-    'hkphone' => ['Mobile / WhatsApp number', 'text', 1, 0, ['param1' => 30, 'param2' => 30, 'param3' => 0]],
-    'hkprofession' => ['Profession', 'text', 1, 0, ['param1' => 30, 'param2' => 100, 'param3' => 0]],
-    'hkorganization' => ['Organization', 'text', 1, 0, ['param1' => 30, 'param2' => 100, 'param3' => 0]],
-    'hkqualification' => ['Highest qualification', 'text', 1, 0, ['param1' => 30, 'param2' => 100, 'param3' => 0]],
-    'hkinstitute' => ['Institute', 'text', 1, 0, ['param1' => 30, 'param2' => 100, 'param3' => 0]],
+    'hkgender' => ['Gender', 'menu', 0, 0, ['param1' => "Male\nFemale", 'defaultdata' => '']],
+    'hkdob' => ['Date of birth', 'datetime', 0, 0, ['param1' => 1930, 'param2' => (int) date('Y'), 'param3' => 0]],
+    'hkphone' => ['Mobile / WhatsApp number', 'text', 0, 0, ['param1' => 30, 'param2' => 30, 'param3' => 0]],
+    'hkprofession' => ['Profession', 'text', 0, 0, ['param1' => 30, 'param2' => 100, 'param3' => 0]],
+    'hkorganization' => ['Organization', 'text', 0, 0, ['param1' => 30, 'param2' => 100, 'param3' => 0]],
+    'hkqualification' => ['Highest qualification', 'text', 0, 0, ['param1' => 30, 'param2' => 100, 'param3' => 0]],
+    'hkinstitute' => ['Institute', 'text', 0, 0, ['param1' => 30, 'param2' => 100, 'param3' => 0]],
     'hkguardian' => ['Guardian contact (for learners under 18)', 'text', 0, 0, ['param1' => 40, 'param2' => 100,
         'param3' => 0]],
     'hkconsentcomms' => ['Send me news about new courses and offers by email', 'checkbox', 0, 0, ['defaultdata' => 0]],
@@ -47,10 +49,14 @@ $fields = [
 $sort = 0;
 foreach ($fields as $shortname => [$name, $datatype, $required, $signup, $extra]) {
     $sort++;
-    if ($existing = $DB->get_record('user_info_field', ['shortname' => $shortname], 'id, name, signup, sortorder')) {
+    if ($existing = $DB->get_record('user_info_field', ['shortname' => $shortname], 'id, name, signup, sortorder, required')) {
         if ((int) $existing->sortorder !== $sort) {
             $DB->set_field('user_info_field', 'sortorder', $sort, ['id' => $existing->id]);
             hk_changed("profile field $shortname moved to position $sort");
+        }
+        if ((int) $existing->required !== $required) {
+            $DB->set_field('user_info_field', 'required', $required, ['id' => $existing->id]);
+            hk_changed("profile field $shortname " . ($required ? 'required' : 'no longer required'));
         }
         if ($existing->name !== $name) {
             $DB->set_field('user_info_field', 'name', $name, ['id' => $existing->id]);
