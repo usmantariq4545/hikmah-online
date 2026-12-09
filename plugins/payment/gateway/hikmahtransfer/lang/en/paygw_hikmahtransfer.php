@@ -24,6 +24,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['agreerefund'] = 'I agree to the {$a}';
 $string['allmypayments'] = 'All my payments';
 $string['alreadypaid'] = 'Your payment for this course is already approved.';
 $string['amountdue'] = 'Amount';
@@ -58,6 +59,7 @@ $string['decision_resubmit'] = 'The learner has been asked to resubmit.';
 $string['decision_stale'] = 'This request was already decided, so nothing was changed.';
 $string['details'] = 'Payment details';
 $string['download'] = 'Download';
+$string['error:agreerefund'] = 'Tick the box to agree to the Refund Policy before you send your receipt.';
 $string['error:alreadyenrolled'] = 'You are already enrolled in this course, so there is nothing to pay.';
 $string['error:alreadyenrolled_review'] = 'This learner is already enrolled in the course another way, so approving would enrol them twice. Reject the request instead (and refund it if they paid).';
 $string['error:amount'] = 'Enter the amount you transferred.';
@@ -170,6 +172,7 @@ $string['receipt_none'] = 'No receipt file is stored for this request.';
 $string['receipt_nopermission'] = 'You do not have permission to open receipts.';
 $string['reference'] = 'Payment reference';
 $string['reference_hint'] = 'Put this reference in the transfer description or remarks so we can match your payment.';
+$string['refundpolicy'] = 'Refund Policy';
 $string['reject'] = 'Reject';
 $string['remarks'] = 'Remarks for the learner';
 $string['remarks_hint'] = 'Optional when approving. Required when rejecting or asking to resubmit.';

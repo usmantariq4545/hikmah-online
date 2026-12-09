@@ -27,6 +27,7 @@ require_once(__DIR__ . '/../../../config.php');
 
 use core_payment\helper as payment_helper;
 use paygw_hikmahtransfer\gateway;
+use paygw_hikmahtransfer\refundpolicy;
 use paygw_hikmahtransfer\request;
 
 $component = required_param('component', PARAM_COMPONENT);
@@ -97,6 +98,8 @@ $form = new \paygw_hikmahtransfer\form\submission($pageurl->out(false), $params 
     'methods' => $methods,
     'amount' => (float) $request->amount,
     'currency' => $request->currency,
+    // Only a learner who has not agreed to the current Refund Policy is asked (it applies to paid courses only).
+    'refundurl' => refundpolicy::needs_agreement((int) $USER->id) ? refundpolicy::url()->out(false) : '',
 ]);
 
 if ($form->is_cancelled()) {
@@ -108,7 +111,10 @@ if ($form->is_cancelled()) {
 $error = '';
 if ($data = $form->get_data()) {
     try {
-        request::submit((int) $request->id, $data, (int) $data->receipt, (int) $USER->id);
+        $submitted = request::submit((int) $request->id, $data, (int) $data->receipt, (int) $USER->id);
+        if ($submitted && !empty($data->agreerefund)) {
+            refundpolicy::accept((int) $USER->id);
+        }
         redirect(
             $statusurl,
             get_string('submitted_ok', 'paygw_hikmahtransfer'),

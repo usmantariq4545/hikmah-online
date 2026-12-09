@@ -15,7 +15,15 @@ hk_set('showdataretentionsummary', 1, 'tool_dataprivacy');
 // ---- Policies -------------------------------------------------------------------------------------
 // The approved texts (owner, 2026-11-27) live in policies/*.html. To publish a change, edit the file AND raise
 // its revision: a new revision becomes the current version and everyone accepts it again at their next sign-in.
-// One policy per type; the Refund Policy is the only "other" one. The first run replaces the drafts of
+// One policy per type; the Refund Policy is the only "other" one. Decision 2026-12-09 (owner): the Refund Policy
+// concerns paid courses only, so nobody is asked for it at sign-up or on the consent page; it is agreed on the
+// payment form (paygw_hikmahtransfer, recorded as a normal tool_policy acceptance). Moodle's only way to keep a
+// policy off the consent page is its audience: "optional" policies still have to be answered (policyagreed stays 0
+// until then), so the Refund Policy has audience GUESTS. This site has no guest sessions (autologinguests off), and
+// acceptances of it are still stored and exported with the rest, but the policy tool's own agreements screens
+// (policies list counts, a user's "Policies and agreements") skip GUESTS-audience versions, so the payment form's
+// acceptance event (tool_policy acceptance_created, in the logs) and the stored row are the audit trail.
+// The first run replaces the drafts of
 // 2026-11-20 ("Privacy notice (draft)", "Terms of use (draft)") with new versions of the same policies.
 $policies = [
     'Privacy Policy' => [\tool_policy\policy_version::TYPE_PRIVACY, '1.2', 'privacy.html',
@@ -25,6 +33,8 @@ $policies = [
     'Refund Policy' => [\tool_policy\policy_version::TYPE_OTHER, '1.0', 'refund.html',
         'When and how you can get a refund for a paid course.'],
 ];
+// Audience per policy; anything not listed is for everyone who signs in.
+$audiences = ['Refund Policy' => \tool_policy\policy_version::AUDIENCE_GUESTS];
 foreach ($policies as $name => [$type, $revision, $file, $summary]) {
     $current = $DB->get_record_sql(
         'SELECT p.id AS policyid, v.name, v.revision
@@ -41,7 +51,7 @@ foreach ($policies as $name => [$type, $revision, $file, $summary]) {
     $form = (object) [
         'name' => $name,
         'type' => $type,
-        'audience' => \tool_policy\policy_version::AUDIENCE_ALL,
+        'audience' => $audiences[$name] ?? \tool_policy\policy_version::AUDIENCE_ALL,
         'revision' => $revision,
         'summary_editor' => ['text' => "<p>$summary</p>", 'format' => FORMAT_HTML, 'itemid' => 0],
         'content_editor' => ['text' => file_get_contents(__DIR__ . "/policies/$file"), 'format' => FORMAT_HTML,
@@ -57,6 +67,22 @@ foreach ($policies as $name => [$type, $revision, $file, $summary]) {
     }
     \tool_policy\api::make_current($version->get('id'));
     hk_changed("policy \"$name\" revision $revision published");
+}
+
+// The Refund Policy version published before 2026-12-09 is for everyone and compulsory: move it to the paid-checkout
+// audience in place. Editing the same version (no new one) means nobody is asked to agree again; learners who were
+// only waiting on it get "agreed to the policies" set so they stop being sent to the consent page.
+$refund = $DB->get_record_sql(
+    'SELECT v.id, v.audience FROM {tool_policy} p JOIN {tool_policy_versions} v ON v.id = p.currentversionid
+      WHERE v.name = ? AND v.type = ?',
+    ['Refund Policy', \tool_policy\policy_version::TYPE_OTHER]
+);
+if ($refund && (int) $refund->audience !== \tool_policy\policy_version::AUDIENCE_GUESTS) {
+    $DB->set_field('tool_policy_versions', 'audience', \tool_policy\policy_version::AUDIENCE_GUESTS, ['id' => $refund->id]);
+    foreach ($DB->get_fieldset_select('user', 'id', 'deleted = 0 AND policyagreed = 0 AND id > 1') as $userid) {
+        \tool_policy\api::update_policyagreed((int) $userid);
+    }
+    hk_changed('Refund Policy moved to the paid-checkout audience (not on the consent page)');
 }
 
 // Activity logs are kept 2 years (Privacy Policy, section 3).

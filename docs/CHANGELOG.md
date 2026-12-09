@@ -1,5 +1,43 @@
 # Changelog
 
+## 2026-12-09 — Shorter sign-up: profile at first enrolment, Refund Policy at checkout
+
+Owner's decision 2026-12-09, from the student UX audit (section O; none of 6 self-signups got past the profile form).
+
+### Changed
+
+- **Profile questions at first enrolment, not first sign-in.** The seven Hikmah fields (gender, date of birth, mobile,
+  profession, organization, qualification, institute) are no longer "required" in Moodle's sense
+  (`040-profile.php`, existing fields updated too), so Moodle stops blocking every page. New
+  `local_hikmahaccess\profilegate` and page `/local/hikmahaccess/completeprofile.php` (one form, only the fields still
+  missing, all required, then back to the enrolment page). The `after_config` hook sends a signed-in non-admin student
+  with missing answers there from `/enrol/index.php` and the payment page; the theme's one-click free enrolment
+  (`theme/hikmah/course.php`) checks too. The blank-date-of-birth guard covers the new page. "Profile completed"
+  analytics now also needs the Hikmah fields.
+- **Refund Policy only for paid courses.** `130-privacy.php`: the current Refund Policy version is edited in place
+  (no new version, so nobody is asked again) to audience "guests", the only way to keep it off the consent page and
+  out of `policyagreed` (an "optional" policy must still be answered). Terms and Privacy stay compulsory.
+  `paygw_hikmahtransfer`: the payment form has "I agree to the Refund Policy" (link `/refund-policy`), asked only
+  while the current version is not accepted; the tick is stored with `\tool_policy\api::accept_policies` after a
+  successful submit. Trade-off: the policy tool's own agreements screens skip guest-audience versions; the rows are in
+  `tool_policy_acceptances`, exported by the Privacy API, and each acceptance fires a logged event.
+- **Welcome tour 7 -> 3 steps** (welcome; Find a course, now pointing at the real Courses menu link
+  `.../theme/hikmah/catalog.php`; account menu and help). Re-imported once because the file changed.
+- **Email confirmation goes to the dashboard.** The `after_config` hook gives `login/confirm.php` a `redirect` (the page
+  the person was heading to when they signed up, else `/my/`), so the "registration confirmed" page and button are skipped.
+
+### Found
+
+- Consent page for self-signups (audit item 3): sign-up acceptances are recorded correctly (hidden `policyagreed` plus
+  `create_acceptances_user_created`; Google sign-ups since 2026-12-04). Publishing new revisions on 2026-11-27 made
+  those older acceptances stale and set `policyagreed = 0` for everyone, so the audit saw 0 of 6 on the current versions.
+
+### Tests
+
+- PHPUnit: `local_hikmahaccess\profilegate_test` (missing fields, redirect decision for student, complete, admin, guest;
+  confirmation redirect), `paygw_hikmahtransfer\refundpolicy_test`. Plugin versions bumped (local_hikmahaccess 0.3.0,
+  paygw_hikmahtransfer 0.1.1, theme_hikmah 0.1.1). Not run against the live site; no deploy.
+
 ## 2026-12-09 — Demo accounts locked unless unlocked for a demo
 
 ### Security

@@ -97,6 +97,14 @@ class submission extends \moodleform {
             display_size(receipt::maxbytes())
         ));
 
+        if (!empty($custom['refundurl'])) {
+            // Refund Policy: paid courses only, so it is agreed here and not at sign-up (2026-12-09).
+            $link = \html_writer::link($custom['refundurl'], get_string('refundpolicy', 'paygw_hikmahtransfer'), [
+                'target' => '_blank', 'rel' => 'noopener',
+            ]);
+            $mform->addElement('checkbox', 'agreerefund', '', get_string('agreerefund', 'paygw_hikmahtransfer', $link));
+        }
+
         $this->add_action_buttons(true, get_string('submitreceipt', 'paygw_hikmahtransfer'));
     }
 
@@ -129,6 +137,9 @@ class submission extends \moodleform {
         }
         if (count(receipt::draft_files((int) $data['receipt'], (int) $USER->id)) !== 1) {
             $errors['receipt'] = get_string('error:receiptrequired', 'paygw_hikmahtransfer');
+        }
+        if (!empty($this->_customdata['refundurl']) && empty($data['agreerefund'])) {
+            $errors['agreerefund'] = get_string('error:agreerefund', 'paygw_hikmahtransfer');
         }
         return $errors;
     }

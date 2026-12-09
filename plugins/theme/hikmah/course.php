@@ -66,6 +66,10 @@ $PAGE->add_body_class('hk-coursepage');
 if ($enrolnow && data_submitted()) {
     require_login(null, false);
     require_sesskey();
+    // First enrolment: the Hikmah profile questions come first (local_hikmahaccess, 2026-12-09); then back to this page.
+    if (class_exists('\local_hikmahaccess\profilegate')) {
+        \local_hikmahaccess\profilegate::redirect_if_needed($pageurl);
+    }
     $info = catalog::get_enrol_info([$course->id])[$course->id] ?? null;
     if ($info && $info->type === 'free' && $info->state === 'open' && !is_enrolled($context, $USER, '', true)) {
         $plugin = enrol_get_plugin('self');
