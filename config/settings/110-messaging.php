@@ -5,7 +5,8 @@ require(__DIR__ . '/lib.php');
 
 global $CFG, $DB;
 
-hk_set('emailfromvia', 1);
+// 0 = EMAIL_VIA_NEVER: the sender reads "Hikmah Online", without "(via Hikmah)" (owner, 2026-12-14).
+hk_set('emailfromvia', 0);
 hk_set('allowedemaildomains', '');
 hk_set('emailsubjectprefix', '');
 hk_set('mailnewline', 'LF');

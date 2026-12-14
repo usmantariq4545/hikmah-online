@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-14 — Email sender name without "(via Hikmah)"
+
+- `110-messaging.php`: `emailfromvia` 1 → 0 (owner's decision after a class email landed in Gmail's spam folder).
+  Site emails now come from "Hikmah Online"; emails sent on a person's behalf, such as a teacher's announcement, show
+  that person's name alone. The address stays the no-reply one. Already set on the live site.
+
 ## 2026-12-09 — PostHog gaps: reset on logout, no internal traffic, more events
 
 - Snippet: in `posthog.init`'s `loaded` callback, `posthog.reset()` when the stored id is a Hikmah id (`u<number>`)
