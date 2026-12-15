@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15 — Recordings: phone cards and Urdu/Arabic-safe text
+
+- On phones (under 768px) each recording is a card: name, date and length, a full-width Watch button, a small Slides link
+  and, for teachers, the toolbar icons at 44px. Desktop keeps the table. CSS only, logical properties (RTL safe).
+- The recordings date, duration and "No recordings yet." message are no longer English in code or CSS: the date uses
+  Intl.DateTimeFormat in the page language, the duration and empty message come from theme_hikmah strings
+  (live_dur_*, new live_norecordings) via live_classes::table_script(). The CSS " min" suffix and the CSS empty message
+  are removed. Retargets onto feat/recordings-formats until that is in main. No version bump (purge caches).
+
 ## 2026-12-15 — Recording page: dark all the way round
 
 - The in-portal classroom page (live class and recording) is dark behind and around the player: page wrapper, stage and

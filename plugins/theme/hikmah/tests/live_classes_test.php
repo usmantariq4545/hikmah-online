@@ -81,6 +81,21 @@ final class live_classes_test extends \advanced_testcase {
         $this->assertStringEndsWith('Tue 15 Dec 2026', live_classes::recording_name('Class', $start));
     }
 
+    /**
+     * The recordings table script carries lang strings, not hardcoded English.
+     */
+    public function test_table_script_uses_lang_strings(): void {
+        $this->resetAfterTest();
+        $script = live_classes::table_script();
+        $this->assertStringContainsString('"empty":"No recordings yet."', $script);
+        $this->assertStringContainsString('"h":"{h}h"', $script);
+        $this->assertStringContainsString('"hm":"{h}h {m}m"', $script);
+        // The page language drives the date, and nothing English is appended by the script.
+        $this->assertStringContainsString('Intl.DateTimeFormat(lang()', $script);
+        $this->assertStringContainsString('yui3-datatable-message-content', $script);
+        $this->assertStringNotContainsString(' min"', $script);
+    }
+
     public function test_view_script_targets_live_markup(): void {
         global $PAGE;
         $this->resetAfterTest();
