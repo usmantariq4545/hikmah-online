@@ -80,4 +80,25 @@ final class live_classes_test extends \advanced_testcase {
         $this->setTimezone('Pacific/Auckland');
         $this->assertStringEndsWith('Tue 15 Dec 2026', live_classes::recording_name('Class', $start));
     }
+
+    public function test_view_script_targets_live_markup(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        set_config('embedclassroom', 1, 'theme_hikmah');
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        $start = time() - 7200;
+        $mod = $gen->create_module('bigbluebuttonbn', ['course' => $course->id, 'type' => 0, 'name' => 'Live class',
+            'openingtime' => $start, 'closingtime' => $start + 3600]);
+        $cm = get_coursemodule_from_instance('bigbluebuttonbn', $mod->id);
+        $PAGE->set_cm($cm, $course);
+        $script = live_classes::view_script($PAGE);
+        $this->assertStringContainsString('yui3-datatable-col-recording', $script);
+        $this->assertStringContainsString('bigbluebuttonbn-room-view-action-buttons', $script);
+        // Ended, no recording row yet, inside the 6 hour grace: "being prepared", not Watch now.
+        $this->assertStringContainsString('Recording is being prepared', $script);
+        // Still running: nothing changes.
+        $this->assertSame('', live_classes::view_script($PAGE, $start + 60));
+    }
 }

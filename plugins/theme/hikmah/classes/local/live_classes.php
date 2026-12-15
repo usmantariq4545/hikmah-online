@@ -245,14 +245,8 @@ class live_classes {
             'name' => self::recording_name(format_string($room->name), self::start($room)),
             'min' => ['h' => get_string('live_dur_h', 'theme_hikmah', '{h}'), 'm' => get_string('live_dur_m', 'theme_hikmah', '{m}'),
                 'hm' => get_string('live_dur_hm', 'theme_hikmah', ['h' => '{h}', 'm' => '{m}'])],
-            'headers' => [],
             'cta' => null,
         ];
-        foreach (['view_recording_list_recording', 'view_recording_list_description'] as $id) {
-            if (get_string_manager()->string_exists($id, 'mod_bigbluebuttonbn')) {
-                $cfg['headers'][] = core_text::strtolower(get_string($id, 'mod_bigbluebuttonbn'));
-            }
-        }
         if ($embed && in_array($choice['state'], ['ready', 'preparing', 'none'], true)) {
             $keepjoin = has_capability('mod/bigbluebuttonbn:addinstance', $page->context);
             $cfg['cta'] = [
@@ -264,27 +258,31 @@ class live_classes {
                 'label' => get_string($choice['state'] === 'ready' ? 'live_watchnow' : 'live_processing', 'theme_hikmah'),
             ];
         }
+        // Markup (captured from the live page): the YUI datatable renders after load, its cells carry
+        // yui3-datatable-col-<recording|duration|...>; the Join button sits in #bigbluebuttonbn-room-view-action-buttons.
         $js = <<<'JS'
 (function(d,c){
 var done='data-hk-rec';
 function human(t){var m=/^\s*(\d+)\s*min/i.exec(t);if(!m){return null;}var n=+m[1],h=Math.floor(n/60),r=n%60;
 var f=h===0?c.min.m:(r===0?c.min.h:c.min.hm);return f.replace('{h}',h).replace('{m}',r);}
-function rows(){var root=d.querySelector('.mod_bigbluebuttonbn_recordings_table');if(!root){return;}
-var table=root.tagName==='TABLE'?root:root.querySelector('table');if(!table){return;}
-var col=-1;table.querySelectorAll('th').forEach(function(th,i){if(col<0&&c.headers.indexOf(th.textContent.trim().toLowerCase())>-1){col=i;}});
-table.querySelectorAll('tbody tr').forEach(function(tr){if(tr.hasAttribute(done)){return;}
-var tds=tr.querySelectorAll('td');if(!tds.length){return;}
-tds.forEach(function(td){var h=human(td.textContent);if(h!==null&&td.children.length===0){td.textContent=h;}});
-if(col>-1&&tds[col]){
-var w=d.createTreeWalker(tds[col],NodeFilter.SHOW_TEXT);var n;while((n=w.nextNode())){if(n.nodeValue.trim()){n.nodeValue=c.name;break;}}}
+function setText(td,text){var w=d.createTreeWalker(td,NodeFilter.SHOW_TEXT);var n;
+while((n=w.nextNode())){if(n.nodeValue.trim()){n.nodeValue=text;return;}}}
+function rows(){d.querySelectorAll('table.yui3-datatable-table tbody tr').forEach(function(tr){
+if(tr.hasAttribute(done)){return;}var name=tr.querySelector('td.yui3-datatable-col-recording');
+var dur=tr.querySelector('td.yui3-datatable-col-duration');if(!name&&!dur){return;}
+if(name){setText(name,c.name);}
+if(dur){var h=human(dur.textContent);if(h!==null){setText(dur,h);}}
 tr.setAttribute(done,'1');});}
 function cta(){var k=c.cta;if(!k||d.querySelector('[data-hk-watchnow]')){return;}
+var box=d.getElementById('bigbluebuttonbn-room-view-action-buttons');
 var joins=d.querySelectorAll('a[data-action="join"]');var el;
-if(k.url){el=d.createElement('a');el.className='btn btn-primary';el.href=k.url;}else{el=d.createElement('p');el.className='hk-livecta__note';}
+if(k.url){el=d.createElement('a');el.className='btn btn-primary bbb-btn-action m-1';el.href=k.url;}
+else{el=d.createElement('p');el.className='hk-livecta__note m-1';}
 el.setAttribute('data-hk-watchnow','1');el.textContent=k.label;
-if(joins.length){joins[0].parentNode.insertBefore(el,joins[0]);
-if(!k.keepjoin){joins.forEach(function(x){x.style.display='none';});}else if(!k.url){el.remove();}}
-else if(!k.keepjoin||k.url){var m=d.querySelector('#region-main [role="main"]')||d.querySelector('#region-main');
+if(!k.keepjoin){joins.forEach(function(x){x.style.display='none';});}
+else if(!k.url){return;}
+if(box){box.insertBefore(el,box.firstChild);return;}
+if(!k.keepjoin||k.url){var m=d.querySelector('#region-main [role="main"]')||d.querySelector('#region-main');
 if(m){var h=m.querySelector('.activity-header');m.insertBefore(el,h?h.nextSibling:m.firstChild);}}}
 function run(){rows();cta();}
 new MutationObserver(run).observe(d.body,{childList:true,subtree:true});run();})(document,
