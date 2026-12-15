@@ -192,6 +192,7 @@ final class live_classes_test extends \advanced_testcase {
 
     public function test_session_numbers(): void {
         $this->resetAfterTest();
+        $this->setAdminUser();
         $gen = $this->getDataGenerator();
         $course = $gen->create_course();
         $other = $gen->create_course();
