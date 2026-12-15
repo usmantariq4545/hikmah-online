@@ -243,8 +243,11 @@ class live_classes {
         $embed = (bool) get_config('theme_hikmah', 'embedclassroom');
         $cfg = [
             'name' => self::recording_name(format_string($room->name), self::start($room)),
-            'min' => ['h' => get_string('live_dur_h', 'theme_hikmah', '{h}'), 'm' => get_string('live_dur_m', 'theme_hikmah', '{m}'),
-                'hm' => get_string('live_dur_hm', 'theme_hikmah', ['h' => '{h}', 'm' => '{m}'])],
+            'min' => [
+                'h' => get_string('live_dur_h', 'theme_hikmah', '{h}'),
+                'm' => get_string('live_dur_m', 'theme_hikmah', '{m}'),
+                'hm' => get_string('live_dur_hm', 'theme_hikmah', ['h' => '{h}', 'm' => '{m}']),
+            ],
             'cta' => null,
             'fmt' => null,
         ];
@@ -253,7 +256,9 @@ class live_classes {
             // Learners: Video is the main button, Slides a small link, extra formats only when the teacher allows them.
             $cfg['fmt'] = [
                 'hide' => \bbbext_hikmah\local\formats::hidden_for_learners(\bbbext_hikmah\local\formats::enabled((int) $room->id)),
-                'url' => $embed ? (new moodle_url('/theme/hikmah/classroom.php', ['id' => $page->cm->id, 'rtype' => 'video']))->out(false) : '',
+                'url' => $embed
+                    ? (new moodle_url('/theme/hikmah/classroom.php', ['id' => $page->cm->id, 'rtype' => 'video']))->out(false)
+                    : '',
                 'watch' => get_string('live_recwatch', 'theme_hikmah'),
                 'slides' => get_string('live_recslides', 'theme_hikmah'),
             ];
