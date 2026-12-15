@@ -1,6 +1,6 @@
 <?php
-// Creates or updates the course "The World Behind an Islamic Ruling": three live classes on 7, 8 and 9 December 2026,
-// 8:00 to 9:30 PM Pakistan time, PKR 1,500 by bank transfer. Idempotent: running it again changes only what differs
+// Creates or updates the course "The World Behind an Islamic Ruling": three live classes on 14, 15 and 16 December 2026,
+// 8:00 to 9:00 PM Pakistan time, PKR 1,500 by bank transfer. Idempotent: running it again changes only what differs
 // and never duplicates anything (the course is found by its idnumber, activities by their name and section).
 //
 // The Hikmah image does not contain scripts/, so feed the file on stdin (inside the moodle container, as www-data):
@@ -37,15 +37,15 @@ $say = static function (string $what): void {
 
 // ---- Content (from the homepage promo; TODO items are for the teacher) --------------------------------------
 $days = [
-    1 => ['date' => '2026-12-07', 'title' => 'Ontology & Sources of Islamic Law',
+    1 => ['date' => '2026-12-14', 'title' => 'Ontology & Sources of Islamic Law',
         'about' => 'The foundations of Fiqh and the sources rulings are derived from.'],
-    2 => ['date' => '2026-12-08', 'title' => 'Historical Evolution & the Four Schools',
+    2 => ['date' => '2026-12-15', 'title' => 'Historical Evolution & the Four Schools',
         'about' => 'Taqlid, Ijtihad, authority, and the question of following a school.'],
-    3 => ['date' => '2026-12-09', 'title' => 'How Does Islamic Law Function Today?',
+    3 => ['date' => '2026-12-16', 'title' => 'How Does Islamic Law Function Today?',
         'about' => 'Applying Fiqh in the contemporary world.'],
 ];
 $start = '20:00';
-$end = '21:30';
+$end = '21:00';
 $summary = '<p>Ever wondered how scholars arrive at a ruling? This three-part live course explains how Islamic law is '
     . 'derived, how it evolved, and how its principles are understood and applied today.</p>'
     . '<p>Subject: Sharia &amp; Ethics. Taught by Maulana Khizer Khalid, Co-Founder, Hikmah Institute. Taught in English and Urdu.</p>';
@@ -53,7 +53,7 @@ $fields = [
     'mode' => 'Live',
     'language' => 'English and Urdu',
     'length' => '3 live sessions of 90 minutes',
-    'schedule' => 'Taught in English and Urdu. Mon 7, Tue 8 and Wed 9 December 2026, 8:00-9:30 PM Pakistan time (PKT, Asia/Karachi). '
+    'schedule' => 'Taught in English and Urdu. Mon 14, Tue 15 and Wed 16 December 2026, 8:00-9:00 PM Pakistan time (PKT, Asia/Karachi). '
         . 'Saudi Arabia 6:00-7:30 PM, UAE 7:00-8:30 PM, USA Eastern 10:00-11:30 AM.',
     'price' => '1500',
     'currency' => 'PKR',
@@ -219,7 +219,7 @@ try {
         $room = $find('bigbluebuttonbn', $n, 'Live class');
         if (!$room) {
             $add('bigbluebuttonbn', $n, $track + ['name' => 'Live class', 'type' => 0, 'wait' => 1, 'record' => 1,
-                'intro' => '<p>' . s($day['title']) . ' is live here on ' . $label . ', 8:00-9:30 PM (Pakistan time). '
+                'intro' => '<p>' . s($day['title']) . ' is live here on ' . $label . ', 8:00-9:00 PM (Pakistan time). '
                     . 'The recording appears here a few hours after the class.</p>',
                 'openingtime' => $opens, 'closingtime' => $closes]);
             $room = $find('bigbluebuttonbn', $n, 'Live class');
