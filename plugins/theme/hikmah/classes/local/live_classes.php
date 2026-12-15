@@ -243,11 +243,6 @@ class live_classes {
         $embed = (bool) get_config('theme_hikmah', 'embedclassroom');
         $cfg = [
             'name' => self::recording_name(format_string($room->name), self::start($room)),
-            'min' => [
-                'h' => get_string('live_dur_h', 'theme_hikmah', '{h}'),
-                'm' => get_string('live_dur_m', 'theme_hikmah', '{m}'),
-                'hm' => get_string('live_dur_hm', 'theme_hikmah', ['h' => '{h}', 'm' => '{m}']),
-            ],
             'cta' => null,
             'fmt' => null,
         ];
@@ -279,15 +274,12 @@ class live_classes {
         $js = <<<'JS'
 (function(d,c){
 var done='data-hk-rec';
-function human(t){var m=/^\s*(\d+)\s*min/i.exec(t);if(!m){return null;}var n=+m[1],h=Math.floor(n/60),r=n%60;
-var f=h===0?c.min.m:(r===0?c.min.h:c.min.hm);return f.replace('{h}',h).replace('{m}',r);}
 function setText(td,text){var w=d.createTreeWalker(td,NodeFilter.SHOW_TEXT);var n;
 while((n=w.nextNode())){if(n.nodeValue.trim()){n.nodeValue=text;return;}}}
 function rows(){d.querySelectorAll('table.yui3-datatable-table tbody tr').forEach(function(tr){
 if(tr.hasAttribute(done)){return;}var name=tr.querySelector('td.yui3-datatable-col-recording');
-var dur=tr.querySelector('td.yui3-datatable-col-duration');if(!name&&!dur){return;}
-if(name){setText(name,c.name);}
-if(dur){var h=human(dur.textContent);if(h!==null){setText(dur,h);}}
+if(!name){return;}
+setText(name,c.name);
 tr.setAttribute(done,'1');});}
 function link(tr,t){var a=tr.querySelector('a[id^="recording-play-'+t+'-"]');return a||null;}
 function fmts(){var f=c.fmt;if(!f){return;}d.querySelectorAll('td.yui3-datatable-col-playback').forEach(function(td){
@@ -313,6 +305,45 @@ if(!k.keepjoin||k.url){var m=d.querySelector('#region-main [role="main"]')||d.qu
 if(m){var h=m.querySelector('.activity-header');m.insertBefore(el,h?h.nextSibling:m.firstChild);}}}
 function run(){rows();fmts();cta();}
 new MutationObserver(run).observe(d.body,{childList:true,subtree:true});run();})(document,
+JS;
+        return '<script>' . $js . json_encode($cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ');</script>';
+    }
+
+    /**
+     * Script for the recordings table on a live class page (any page of the activity, any time of the class).
+     * Core draws the table in the browser with English text, so this re-words it in the page language: the date
+     * (Intl, from the html lang), the duration (theme strings) and the "No recordings yet." message. The only
+     * English it reads is core's own date format, to turn it back into a date.
+     *
+     * @return string A script element.
+     */
+    public static function table_script(): string {
+        $cfg = [
+            'min' => [
+                'h' => get_string('live_dur_h', 'theme_hikmah', '{h}'),
+                'm' => get_string('live_dur_m', 'theme_hikmah', '{m}'),
+                'hm' => get_string('live_dur_hm', 'theme_hikmah', ['h' => '{h}', 'm' => '{m}']),
+            ],
+            'empty' => get_string('live_norecordings', 'theme_hikmah'),
+        ];
+        $js = <<<'JS'
+(function(d,c){
+var mon={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+var re=/^(\w+), (\w+) (\d{1,2}), (\d{4})$/;
+function lang(){return (d.documentElement.lang||'en').replace(/_/g,'-');}
+function setText(td,text){var w=d.createTreeWalker(td,NodeFilter.SHOW_TEXT);var n;
+while((n=w.nextNode())){if(n.nodeValue.trim()){n.nodeValue=text;return;}}}
+function date(td){var m=re.exec(td.textContent.trim());if(!m){return;}var i=mon[m[2].slice(0,3).toLowerCase()];
+if(i===undefined){return;}try{td.textContent=new Intl.DateTimeFormat(lang(),{weekday:'short',day:'numeric',
+month:'short',year:'numeric'}).format(new Date(+m[4],i,+m[3]));}catch(e){}}
+function human(td){var m=/^\s*(\d+)\s*(min\w*)?\s*$/i.exec(td.textContent);if(!m){return;}
+var n=+m[1],h=Math.floor(n/60),r=n%60;var f=h===0?c.min.m:(r===0?c.min.h:c.min.hm);
+setText(td,f.replace('{h}',h).replace('{m}',r));}
+function f(){var t='.mod_bigbluebuttonbn_recordings_table ';d.querySelectorAll(t+'td').forEach(date);
+d.querySelectorAll(t+'td.yui3-datatable-col-duration').forEach(human);
+d.querySelectorAll(t+'.yui3-datatable-message-visible .yui3-datatable-message-content').forEach(function(x){
+if(x.textContent.trim()!==c.empty){x.textContent=c.empty;}x.setAttribute('data-hk-empty','1');});}
+new MutationObserver(f).observe(d.body,{childList:true,subtree:true});f();})(document,
 JS;
         return '<script>' . $js . json_encode($cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ');</script>';
     }

@@ -1698,12 +1698,11 @@
             padding: 0;
             border: 0;
             background: transparent;
-            font-size: 0; // YUI's own "No data to display" cannot be changed through Moodle strings.
-            &::after {
-                content: "No recordings yet.";
-                font-size: .95rem;
-                white-space: normal;
-                color: $hk-muted;
+            font-size: .95rem;
+            color: $hk-muted;
+            // The text is set by the page script (live_classes::table_script) in the page language.
+            &:not([data-hk-empty]) {
+                visibility: hidden;
             }
         }
     }
@@ -1736,8 +1735,93 @@
         display: none;
     }
 }
-.mod_bigbluebuttonbn_recordings_table .yui3-datatable-cell.yui3-datatable-col-duration::after {
-    content: " min";
+// Phones: each recording is a card (name, date and length, a big Watch button, a small Slides link and,
+// for teachers, the toolbar icons at 44px) instead of a table that scrolls sideways.
+@include media-breakpoint-down(md) {
+    .mod_bigbluebuttonbn_recordings_table {
+        .yui3-datatable-table,
+        .yui3-datatable-table tbody {
+            display: block;
+            border: 0;
+        }
+        .yui3-datatable-columns {
+            display: none;
+        }
+        .yui3-datatable-data tr {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: .25rem .5rem;
+            margin-block-end: .75rem;
+            padding: .85rem 1rem;
+            border: 1px solid $hk-line;
+            border-radius: $hk-radius;
+            background: #fff;
+        }
+        td.yui3-datatable-cell {
+            display: block;
+            padding: 0;
+            border: 0;
+            text-align: start;
+        }
+        td.yui3-datatable-col-recording {
+            display: block;
+            order: 1;
+            flex: 1 0 100%;
+            font-weight: 600;
+        }
+        td.yui3-datatable-col-description {
+            display: none;
+        }
+        td.yui3-datatable-col-date {
+            order: 2;
+            color: $hk-muted;
+        }
+        td.yui3-datatable-col-duration {
+            order: 3;
+            color: $hk-muted;
+            &::before {
+                content: "\00b7";
+                margin-inline-end: .5rem;
+            }
+        }
+        td.yui3-datatable-col-playback {
+            order: 4;
+            flex: 1 0 100%;
+            margin-block-start: .35rem;
+            // The button is the main thing on the card.
+            a[id^="recording-play-video-"] {
+                display: flex !important; // stylelint-disable-line declaration-no-important
+                align-items: center;
+                justify-content: center;
+                min-height: 44px;
+                margin: 0 !important; // stylelint-disable-line declaration-no-important
+                font-size: 1rem;
+            }
+            a[id^="recording-play-presentation-"] {
+                display: inline-flex;
+                align-items: center;
+                min-height: 44px;
+                margin-inline: 0;
+            }
+        }
+        td.yui3-datatable-col-actionbar {
+            order: 5;
+            flex: 1 0 100%;
+            display: flex;
+            flex-wrap: wrap;
+            gap: .25rem;
+            a,
+            button,
+            .action-icon {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                min-width: 44px;
+                min-height: 44px;
+            }
+        }
+    }
 }
 // Paging controls only when there is more than one page.
 .yui3-datatable-paginator:has(.yui3-datatable-paginator-control-first:disabled) {
