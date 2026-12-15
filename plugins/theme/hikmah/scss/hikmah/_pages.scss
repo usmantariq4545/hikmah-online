@@ -2234,3 +2234,14 @@
 #page-local-hikmahaccess-users .reportbuilder-report td {
     white-space: nowrap;
 }
+
+// Live class page: the previous/next bar must sit below the recordings, not float over them.
+#page-mod-bigbluebuttonbn-view {
+    #sticky-footer {
+        position: static;
+        margin-top: 1.5rem;
+    }
+    .drawers.hasstickyfooter {
+        padding-bottom: 0;
+    }
+}
