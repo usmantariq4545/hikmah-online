@@ -59,11 +59,15 @@ class live_classes {
         [$insql, $params] = $DB->get_in_or_equal(array_keys($cms));
         $rooms = $DB->get_records_select(
             'bigbluebuttonbn',
-            "id $insql AND openingtime > 0 AND closingtime > 0",
+            "id $insql AND openingtime > 0",
             $params,
             '',
             'id, openingtime, closingtime'
         );
+        foreach ($rooms as $room) {
+            // A class with no end time counts as open-ended, so every path agrees with the class page.
+            $room->closingtime = self::end((int) $room->openingtime, (int) $room->closingtime);
+        }
         if (!$rooms) {
             return [];
         }
@@ -165,11 +169,22 @@ class live_classes {
     }
 
     /**
-     * The time span whose recordings belong to a class, or null when the room has no schedule.
+     * When a class ends: its closing time, or WINDOW_OPEN_ENDED after it opens when none is set.
      *
-     * @param int $opening room opening time (0 = not scheduled)
+     * @param int $opening room opening time
      * @param int $closing room closing time (0 = none set)
-     * @return int[]|null [from, to]
+     * @return int
+     */
+    public static function end(int $opening, int $closing): int {
+        return $closing > $opening ? $closing : $opening + self::WINDOW_OPEN_ENDED;
+    }
+
+    /**
+     * The window in which a recording belongs to a class, or null without a schedule.
+     *
+     * @param int $opening
+     * @param int $closing
+     * @return array|null [from, to]
      */
     public static function window(int $opening, int $closing): ?array {
         if ($opening <= 0) {
@@ -283,9 +298,7 @@ class live_classes {
             return '';
         }
         // A class with no end time counts as open-ended: it ends WINDOW_OPEN_ENDED after it opens.
-        $closing = $room->closingtime > $room->openingtime
-            ? (int) $room->closingtime
-            : (int) $room->openingtime + self::WINDOW_OPEN_ENDED;
+        $closing = self::end((int) $room->openingtime, (int) $room->closingtime);
         if ($now <= $closing) {
             return '';
         }
@@ -479,7 +492,8 @@ JS;
             return null;
         }
         $room = $DB->get_record('bigbluebuttonbn', ['id' => $page->cm->instance], 'openingtime, closingtime');
-        $held = $room && $room->openingtime > 0 && $room->closingtime > 0 && time() > $room->closingtime;
+        $held = $room && $room->openingtime > 0
+            && time() > self::end((int) $room->openingtime, (int) $room->closingtime);
         return $held ? get_string('live_recordingtitle', 'theme_hikmah') : null;
     }
 }
