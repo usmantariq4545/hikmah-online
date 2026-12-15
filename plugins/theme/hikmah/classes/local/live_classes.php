@@ -243,8 +243,11 @@ class live_classes {
         $embed = (bool) get_config('theme_hikmah', 'embedclassroom');
         $cfg = [
             'name' => self::recording_name(format_string($room->name), self::start($room)),
-            'min' => ['h' => get_string('live_dur_h', 'theme_hikmah', '{h}'), 'm' => get_string('live_dur_m', 'theme_hikmah', '{m}'),
-                'hm' => get_string('live_dur_hm', 'theme_hikmah', ['h' => '{h}', 'm' => '{m}'])],
+            'min' => [
+                'h' => get_string('live_dur_h', 'theme_hikmah', '{h}'),
+                'm' => get_string('live_dur_m', 'theme_hikmah', '{m}'),
+                'hm' => get_string('live_dur_hm', 'theme_hikmah', ['h' => '{h}', 'm' => '{m}']),
+            ],
             'cta' => null,
             'fmt' => null,
         ];
