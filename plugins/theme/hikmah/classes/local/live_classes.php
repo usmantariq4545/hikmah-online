@@ -412,7 +412,9 @@ var re=/^(\w+), (\w+) (\d{1,2}), (\d{4})$/;
 function lang(){return (d.documentElement.lang||'en').replace(/_/g,'-');}
 function setText(td,text){var w=d.createTreeWalker(td,NodeFilter.SHOW_TEXT);var n;
 while((n=w.nextNode())){if(n.nodeValue.trim()){n.nodeValue=text;return;}}}
-function date(td){if(td.hasAttribute('data-hk-date')){return;}var m=re.exec(td.textContent.trim());if(!m){return;}td.setAttribute('data-hk-date','1');var i=mon[m[2].slice(0,3).toLowerCase()];
+function date(td){if(td.hasAttribute('data-hk-date')){return;}
+var m=re.exec(td.textContent.trim());if(!m){return;}td.setAttribute('data-hk-date','1');
+var i=mon[m[2].slice(0,3).toLowerCase()];
 if(i===undefined){return;}try{td.textContent=new Intl.DateTimeFormat(lang(),{weekday:'short',day:'numeric',
 month:'short',year:'numeric'}).format(new Date(+m[4],i,+m[3]));}catch(e){}}
 function human(td){var m=/^\s*(\d+)\s*(min\w*)?\s*$/i.exec(td.textContent);if(!m){return;}
