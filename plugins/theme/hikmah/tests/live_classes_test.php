@@ -93,6 +93,7 @@ final class live_classes_test extends \advanced_testcase {
     public function test_table_script_allow_list(): void {
         global $DB, $PAGE;
         $this->resetAfterTest();
+        $this->setAdminUser();
         $gen = $this->getDataGenerator();
         $course = $gen->create_course();
         $start = time() - 200000;
