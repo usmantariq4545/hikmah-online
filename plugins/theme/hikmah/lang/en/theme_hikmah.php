@@ -502,6 +502,7 @@ $string['live_join'] = 'Join class';
 $string['live_joinnow'] = 'Join now';
 $string['live_norecording'] = 'No recording for this class';
 $string['live_norecordings'] = 'No recordings yet.';
+$string['live_othersession'] = 'Other session';
 $string['live_processing'] = 'Recording is being prepared';
 $string['live_recdateformat'] = '%a %d %b %Y';
 $string['live_recname'] = '{$a->name} – {$a->date}';

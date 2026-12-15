@@ -60,6 +60,62 @@ final class live_classes_test extends \advanced_testcase {
         $this->assertSame('none', live_classes::choose(1000, 2000, [], 2000 + 3600, 3600)['state']);
     }
 
+    public function test_window_and_in_window(): void {
+        $this->assertNull(live_classes::window(0, 0));
+        $this->assertSame([10000 - 3600, 20000 + 10800], live_classes::window(10000, 20000));
+        // No closing time: the window ends WINDOW_OPEN_ENDED after opening.
+        $this->assertSame([10000 - 3600, 10000 + 43200 + 10800], live_classes::window(10000, 0));
+
+        $rec = fn(int $id, int $created) => (object) ['id' => $id, 'status' => 2, 'timecreated' => $created];
+        $recs = [
+            3 => $rec(3, 20000 + 86400),
+            2 => $rec(2, 20000 + 10800),
+            1 => $rec(1, 10000 - 3600),
+            0 => $rec(9, 10000 - 3601),
+        ];
+        // Same-day class and the day-after reuse of the room: only the class's own recordings stay, keys kept.
+        $this->assertSame([2, 1], array_keys(live_classes::in_window($recs, 10000, 20000)));
+        // Not scheduled: nothing is filtered.
+        $this->assertCount(4, live_classes::in_window($recs, 0, 0));
+    }
+
+    public function test_watch_choice_ignores_other_days(): void {
+        $rec = fn(int $id, int $status, int $created) => (object) ['id' => $id, 'status' => $status, 'timecreated' => $created];
+        // Newest first: a playable recording from the next day must not beat the class's own recording.
+        $recs = [$rec(16, 2, 20000 + 86400), $rec(13, 2, 10500), $rec(12, 2, 1000)];
+        $inside = live_classes::in_window($recs, 10000, 20000);
+        $this->assertSame(['state' => 'ready', 'rid' => 13], live_classes::choose(10000, 20000, $inside, 30000));
+        // Only other days have recordings: nothing to watch for this class.
+        $none = live_classes::in_window([$rec(16, 2, 20000 + 86400)], 10000, 20000);
+        $this->assertSame('none', live_classes::choose(10000, 20000, $none, 30000)['state']);
+    }
+
+    public function test_table_script_allow_list(): void {
+        global $DB, $PAGE;
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        $start = time() - 200000;
+        $mod = $gen->create_module('bigbluebuttonbn', ['course' => $course->id, 'type' => 0,
+            'openingtime' => $start, 'closingtime' => $start + 3600]);
+        $cm = get_coursemodule_from_instance('bigbluebuttonbn', $mod->id);
+        $own = $DB->insert_record('bigbluebuttonbn_recordings', (object) ['courseid' => $course->id,
+            'bigbluebuttonbnid' => $mod->id, 'recordingid' => 'a', 'timecreated' => $start + 60]);
+        $other = $DB->insert_record('bigbluebuttonbn_recordings', (object) ['courseid' => $course->id,
+            'bigbluebuttonbnid' => $mod->id, 'recordingid' => 'b', 'timecreated' => $start + 86400]);
+        $PAGE->set_cm($cm, $course);
+        $student = $gen->create_and_enrol($course);
+        $this->setUser($student);
+        $script = live_classes::table_script($PAGE);
+        $this->assertStringContainsString('"allow":[' . $own . ']', $script);
+        $this->assertStringContainsString('"teacher":false', $script);
+        $this->assertStringNotContainsString((string) $other . ']', $script);
+        $this->setAdminUser();
+        $this->assertStringContainsString('"teacher":true', live_classes::table_script($PAGE));
+        // No page: no filtering.
+        $this->assertStringContainsString('"allow":null', live_classes::table_script());
+    }
+
     public function test_duration_label(): void {
         $this->assertSame('1h 49m', live_classes::duration_label(109));
         $this->assertSame('2h', live_classes::duration_label(120));
