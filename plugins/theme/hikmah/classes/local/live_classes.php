@@ -256,7 +256,9 @@ class live_classes {
             // Learners: Video is the main button, Slides a small link, extra formats only when the teacher allows them.
             $cfg['fmt'] = [
                 'hide' => \bbbext_hikmah\local\formats::hidden_for_learners(\bbbext_hikmah\local\formats::enabled((int) $room->id)),
-                'url' => $embed ? (new moodle_url('/theme/hikmah/classroom.php', ['id' => $page->cm->id, 'rtype' => 'video']))->out(false) : '',
+                'url' => $embed
+                    ? (new moodle_url('/theme/hikmah/classroom.php', ['id' => $page->cm->id, 'rtype' => 'video']))->out(false)
+                    : '',
                 'watch' => get_string('live_recwatch', 'theme_hikmah'),
                 'slides' => get_string('live_recslides', 'theme_hikmah'),
             ];
