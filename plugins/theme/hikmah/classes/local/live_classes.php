@@ -279,7 +279,14 @@ class live_classes {
             return '';
         }
         $room = $DB->get_record('bigbluebuttonbn', ['id' => $page->cm->instance], 'id, name, openingtime, closingtime');
-        if (!$room || $room->openingtime <= 0 || $room->closingtime <= $room->openingtime || $now <= $room->closingtime) {
+        if (!$room || $room->openingtime <= 0) {
+            return '';
+        }
+        // A class with no end time counts as open-ended: it ends WINDOW_OPEN_ENDED after it opens.
+        $closing = $room->closingtime > $room->openingtime
+            ? (int) $room->closingtime
+            : (int) $room->openingtime + self::WINDOW_OPEN_ENDED;
+        if ($now <= $closing) {
             return '';
         }
         $recordings = array_values($DB->get_records(
@@ -289,7 +296,7 @@ class live_classes {
             'id, status, timecreated'
         ));
         $recordings = array_values(self::in_window($recordings, (int) $room->openingtime, (int) $room->closingtime));
-        $choice = self::choose($room->openingtime, $room->closingtime, $recordings, $now, 6 * HOURSECS);
+        $choice = self::choose((int) $room->openingtime, $closing, $recordings, $now, 6 * HOURSECS);
         $embed = (bool) get_config('theme_hikmah', 'embedclassroom');
         $cfg = [
             'name' => self::recording_name(format_string($room->name), self::start($room)),
@@ -309,7 +316,8 @@ class live_classes {
             ];
         }
         if ($embed && in_array($choice['state'], ['ready', 'preparing', 'none'], true)) {
-            $keepjoin = $editor;
+            // Once the recording is ready, Watch now replaces Join for everyone, teachers included.
+            $keepjoin = $editor && $choice['state'] !== 'ready';
             $cfg['cta'] = [
                 'keepjoin' => $keepjoin,
                 'url' => $choice['state'] === 'ready' ? (new moodle_url(
@@ -404,7 +412,7 @@ var re=/^(\w+), (\w+) (\d{1,2}), (\d{4})$/;
 function lang(){return (d.documentElement.lang||'en').replace(/_/g,'-');}
 function setText(td,text){var w=d.createTreeWalker(td,NodeFilter.SHOW_TEXT);var n;
 while((n=w.nextNode())){if(n.nodeValue.trim()){n.nodeValue=text;return;}}}
-function date(td){var m=re.exec(td.textContent.trim());if(!m){return;}var i=mon[m[2].slice(0,3).toLowerCase()];
+function date(td){if(td.hasAttribute('data-hk-date')){return;}var m=re.exec(td.textContent.trim());if(!m){return;}td.setAttribute('data-hk-date','1');var i=mon[m[2].slice(0,3).toLowerCase()];
 if(i===undefined){return;}try{td.textContent=new Intl.DateTimeFormat(lang(),{weekday:'short',day:'numeric',
 month:'short',year:'numeric'}).format(new Date(+m[4],i,+m[3]));}catch(e){}}
 function human(td){var m=/^\s*(\d+)\s*(min\w*)?\s*$/i.exec(td.textContent);if(!m){return;}
