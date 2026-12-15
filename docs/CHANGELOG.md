@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-15 — Recording page: dark all the way round
+
+- The in-portal classroom page (live class and recording) is dark behind and around the player: page wrapper, stage and
+  frame now use the same ink colour as the waiting screen, and the frame declares a dark colour scheme.
+- On phones the top bar wraps (logo and buttons on the first row, title below) and the buttons become icon-only at a 44px
+  touch size (names stay for screen readers). Focus rings and logical properties are kept (RTL safe).
+- Not changeable from here: the recording's own page (title strip, player background) comes from the BigBlueButton
+  server in a cross-origin frame. SCSS only; no version bump (purge caches after deploy).
+
 ## 2026-12-15 — Recordings: learners get Video first, extra formats are opt-in per class
 
 - Learners see one main button per recording, "Watch recording" (the Video format, opened in the in-portal classroom),
