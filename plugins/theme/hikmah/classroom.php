@@ -127,8 +127,12 @@ $allowlist = implode(' ', array_unique($origins));
 $features = ['camera', 'microphone', 'display-capture', 'fullscreen', 'autoplay', 'clipboard-write', 'speaker-selection'];
 $frameallow = implode('; ', array_map(fn($f) => $f . ' ' . $allowlist, $features));
 
+// Classes are named by their order in the course: "Session 1".
+$session = \theme_hikmah\local\live_classes::session_number((int) $course->id, (int) $cm->id);
+$classname = $session ? \theme_hikmah\local\live_classes::session_label($session)
+    : format_string($instance->get_meeting_name());
 $data = [
-    'classname' => format_string($instance->get_meeting_name()),
+    'classname' => $classname,
     'coursename' => format_string($course->fullname, true, ['context' => context_course::instance($course->id)]),
     'backurl' => $viewurl->out(false),
     'dashboardurl' => (new moodle_url('/my/'))->out(false),

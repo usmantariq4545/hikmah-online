@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-15 — Live classes are named "Session N"
+
+- Every class that has an opening time is numbered by date within its course (`live_classes::session_numbers()`, one
+  query; ties go to the lower activity id; rooms without an opening time get no number; numbers follow the dates, so
+  moving a class renumbers).
+- Shown as "Session N" in the course index and next-up label, the course page's class cards and timetable, the class
+  page heading ("Session N · Class recording" once held), recording titles ("Session N – Mon 14 Dec 2026"), the
+  in-portal player bar and the dashboard's upcoming list. Teachers in edit mode keep the real activity name; classes
+  without a number keep their old names.
+- New string `live_session`; `theme_hikmah` version bump. PHPUnit: ordering, ties, no opening time, course isolation.
+
 ## 2026-12-15 — Recordings: each class page shows only its own recordings
 
 - One live room is often reused on other days, and core lists every recording of the room. A recording now belongs to a

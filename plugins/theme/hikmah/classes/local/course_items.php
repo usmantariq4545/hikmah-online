@@ -74,6 +74,7 @@ class course_items {
             'DISTINCT quiz, quiz AS q'
         ) : [];
         $completion = new \completion_info($course);
+        $numbers = \theme_hikmah\local\live_classes::session_numbers((int) $course->id);
 
         $items = [];
         $done = [];
@@ -93,6 +94,9 @@ class course_items {
                 \core_text::strtolower($cm->name),
                 \core_text::strtolower($type)
             ) !== false ? [] : [$type];
+            if ($cm->modname === 'bigbluebuttonbn' && isset($numbers[$cm->id])) {
+                $parts[] = \theme_hikmah\local\live_classes::session_label($numbers[$cm->id]);
+            }
             if ($cm->modname === 'assign' && isset($submitted[$cm->instance])) {
                 $parts[] = get_string('item_submitted', 'theme_hikmah');
             } else if ($cm->modname === 'assign' && !$isdone && !empty($assigns[$cm->instance]->duedate)) {

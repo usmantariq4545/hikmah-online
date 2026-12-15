@@ -103,8 +103,15 @@ class dashboard {
             );
             foreach ($rooms as $room) {
                 $start = live_classes::start($room);
+                $session = live_classes::session_numbers((int) $room->course);
+                $number = null;
+                foreach (get_fast_modinfo($room->course)->get_instances_of('bigbluebuttonbn') as $roomcm) {
+                    if ((int) $roomcm->instance === (int) $room->id) {
+                        $number = $session[$roomcm->id] ?? null;
+                    }
+                }
                 $events[] = [
-                    'name' => get_string('dash_liveclass', 'theme_hikmah'),
+                    'name' => $number ? live_classes::session_label($number) : get_string('dash_liveclass', 'theme_hikmah'),
                     'course' => format_string($eventcourses[$room->course]->fullname),
                     'day' => userdate($start, '%d'),
                     'month' => userdate($start, '%b'),
@@ -154,6 +161,9 @@ class dashboard {
                     if ($cm = reset($rooms)) {
                         $url = new moodle_url('/mod/bigbluebuttonbn/view.php', ['id' => $cm->id]);
                         $islive = true;
+                        if ($number = live_classes::session_number((int) $event->courseid, (int) $cm->id)) {
+                            $name = live_classes::session_label($number);
+                        }
                     }
                 }
                 $key = $event->courseid . '-' . $event->timestart;

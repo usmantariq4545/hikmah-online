@@ -509,6 +509,7 @@ $string['live_recname'] = '{$a->name} – {$a->date}';
 $string['live_recordingtitle'] = 'Class recording';
 $string['live_recslides'] = 'Slides';
 $string['live_recwatch'] = 'Watch recording';
+$string['live_session'] = 'Session {$a}';
 $string['live_started'] = 'Started: {$a}';
 $string['live_starts'] = 'Starts: {$a}';
 $string['live_upcoming'] = 'Upcoming';

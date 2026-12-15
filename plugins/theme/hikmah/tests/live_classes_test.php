@@ -189,4 +189,32 @@ final class live_classes_test extends \advanced_testcase {
         \bbbext_hikmah\local\formats::save((int) $mod->id, ['quiz']);
         $this->assertStringContainsString('"hide":["podcast","summary"]', live_classes::view_script($PAGE));
     }
+
+    public function test_session_numbers(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        $other = $gen->create_course();
+        $make = function ($c, int $open) use ($gen) {
+            $mod = $gen->create_module('bigbluebuttonbn', ['course' => $c->id, 'type' => 0, 'openingtime' => $open,
+                'closingtime' => $open > 0 ? $open + 3600 : 0]);
+            return (int) $mod->cmid;
+        };
+        $late = $make($course, 3000000);
+        $early = $make($course, 1000000);
+        $tie1 = $make($course, 2000000);
+        $tie2 = $make($course, 2000000);
+        $none = $make($course, 0);
+        $elsewhere = $make($other, 9000000);
+        $this->assertSame([$early => 1, $tie1 => 2, $tie2 => 3, $late => 4], live_classes::session_numbers($course->id));
+        $this->assertSame(1, live_classes::session_number($course->id, $early));
+        $this->assertNull(live_classes::session_number($course->id, $none));
+        $this->assertSame(1, live_classes::session_number($other->id, $elsewhere));
+        $this->assertSame('Session 2', live_classes::session_label(2));
+        $this->assertSame('Session 2 · Class recording', live_classes::session_label(2, 'Class recording'));
+        $this->assertSame(
+            'Session 3 – Mon 14 Dec 2026',
+            live_classes::recording_name('Live class', gmmktime(9, 0, 0, 12, 14, 2026), 3)
+        );
+    }
 }
