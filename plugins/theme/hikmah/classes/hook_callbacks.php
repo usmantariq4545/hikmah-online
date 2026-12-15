@@ -324,6 +324,9 @@ class hook_callbacks {
                         JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
                     ) . ');</script>');
             }
+            if ($PAGE->pagetype === 'mod-bigbluebuttonbn-view') {
+                $hook->add_html(\theme_hikmah\local\live_classes::view_script($PAGE));
+            }
             return;
         }
         if (!self::is_active() || !str_starts_with($PAGE->pagetype, 'course-view-') || !isloggedin()) {

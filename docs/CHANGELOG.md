@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-15 — Live class page: "Watch now" after the class, readable recording names
+
+- Class page (`/mod/bigbluebuttonbn/view.php`), every live class with a start and end time, no setting: once the
+  class has ended, "Join session" becomes "Watch now" (newest playable recording, opened in
+  `/theme/hikmah/classroom.php`, same as the course page's "Watch recording"). Ended but no playable recording yet
+  (or none and under 6 hours since the end): "Recording is being prepared". Upcoming and running classes unchanged.
+  Teachers and editors (`mod/bigbluebuttonbn:addinstance`) keep "Join session" and also get "Watch now".
+  Applies only while "In-portal classroom" (`embedclassroom`) is on.
+- Recordings table: each name shows as "<class title> – Mon 14 Dec 2026" (date via `userdate()`), durations as
+  "1h 49m" instead of "109 min". Done by a script from the theme's page-end hook (no core edits); pure logic is
+  `live_classes::choose()`, `duration_label()`, `recording_name()`, tested in `live_classes_test.php`.
+- Not run: PHPUnit and the browser check (no PHP or Moodle here). Selectors follow the markup captured from the live page.
+
 ## 2026-12-14 — Email sender name without "(via Hikmah)"
 
 - `110-messaging.php`: `emailfromvia` 1 → 0 (owner's decision after a class email landed in Gmail's spam folder).
@@ -577,7 +590,7 @@ Owner's decision 2026-12-09, from the student UX audit (section O; none of 6 sel
   site, and Cancel is hidden while required profile questions are open (it only reloaded the form).
 - Preferences: "Message preferences" is removed while site messaging is off (`messaging` = 0 in 010-site.php), in
   `local_hikmahaccess\preferences::trim()`; before it opened an empty page.
-- Not run: PHPUnit/browser (no PHP locally).
+- Not run: PHPUnit and the browser check (no PHP or Moodle here). Selectors follow the markup captured from the live page.
 
 ## 2026-12-01 — Payment receipts: store exactly the checked file, serve only images and PDFs
 
