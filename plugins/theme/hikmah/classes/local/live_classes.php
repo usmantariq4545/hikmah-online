@@ -16,6 +16,7 @@
 
 namespace theme_hikmah\local;
 
+use core_text;
 use moodle_url;
 use stdClass;
 
@@ -90,21 +91,20 @@ class live_classes {
                         . self::button($joinurl, get_string('live_joinnow', 'theme_hikmah'), 'hk-btn--sun')];
                 continue;
             }
-            $playable = array_values(array_filter(
-                $recordings[$room->id] ?? [],
-                fn($r) => in_array((int) $r->status, self::PLAYABLE, true)
-            ));
-            if ($playable) {
+            $choice = self::choose($room->openingtime, $room->closingtime, $recordings[$room->id] ?? [], $now);
+            if ($choice['state'] === 'ready') {
                 $playurl = $embed
                     ? new moodle_url(
                         '/theme/hikmah/classroom.php',
-                        ['id' => $cm->id, 'rid' => $playable[0]->id, 'rtype' => 'presentation']
+                        ['id' => $cm->id, 'rid' => $choice['rid'], 'rtype' => 'presentation']
                     )
                     : new moodle_url('/mod/bigbluebuttonbn/view.php', ['id' => $cm->id]);
                 $html = self::button($playurl, get_string('live_watch', 'theme_hikmah'), '');
             } else {
-                $html = '<span class="hk-livecta__note">' . get_string(empty($recordings[$room->id])
-                    ? 'live_norecording' : 'live_processing', 'theme_hikmah') . '</span>';
+                $html = '<span class="hk-livecta__note">' . get_string(
+                    $choice['state'] === 'none' ? 'live_norecording' : 'live_processing',
+                    'theme_hikmah'
+                ) . '</span>';
             }
             $out[$cm->id] = ['state' => 'done', 'dates' => $dates,
                 'title' => get_string('live_recordingtitle', 'theme_hikmah'),
@@ -148,6 +148,148 @@ class live_classes {
      */
     public static function start(stdClass $room): int {
         return (int) $room->openingtime > 0 ? (int) $room->openingtime + self::early() : 0;
+    }
+
+    /**
+     * Which stage a scheduled class is in, and which recording to open once it is over.
+     *
+     * "upcoming" and "live" keep the Join button. After the class: "ready" (rid = newest playable
+     * recording), "preparing" (recordings exist but none can be played yet) or "none" (no recording).
+     * With $grace seconds, a class that ended less than that long ago and has no recording yet is
+     * "preparing" rather than "none", because BigBlueButton adds the recording some time after the end.
+     *
+     * @param int $opening room opening time
+     * @param int $closing room closing time
+     * @param stdClass[] $recordings recordings of the room, newest first, each with id and status
+     * @param int $now current time
+     * @param int $grace seconds after the end during which a missing recording still counts as being prepared
+     * @return array{state: string, rid: int}
+     */
+    public static function choose(int $opening, int $closing, array $recordings, int $now, int $grace = 0): array {
+        if ($now < $opening) {
+            return ['state' => 'upcoming', 'rid' => 0];
+        }
+        if ($now <= $closing) {
+            return ['state' => 'live', 'rid' => 0];
+        }
+        foreach ($recordings as $recording) {
+            if (in_array((int) $recording->status, self::PLAYABLE, true)) {
+                return ['state' => 'ready', 'rid' => (int) $recording->id];
+            }
+        }
+        $preparing = $recordings || $now - $closing < $grace;
+        return ['state' => $preparing ? 'preparing' : 'none', 'rid' => 0];
+    }
+
+    /**
+     * A recording's length the way learners read it: "1h 49m", "2h", "45m".
+     *
+     * @param int $minutes
+     * @return string
+     */
+    public static function duration_label(int $minutes): string {
+        $minutes = max(0, $minutes);
+        $h = intdiv($minutes, 60);
+        $m = $minutes % 60;
+        if ($h === 0) {
+            return get_string('live_dur_m', 'theme_hikmah', $m);
+        }
+        return $m === 0 ? get_string('live_dur_h', 'theme_hikmah', $h)
+            : get_string('live_dur_hm', 'theme_hikmah', ['h' => $h, 'm' => $m]);
+    }
+
+    /**
+     * A recording's readable name: "The World Behind an Islamic Ruling – Mon 14 Dec 2026".
+     *
+     * @param string $classname the class title
+     * @param int $start when the class started
+     * @return string
+     */
+    public static function recording_name(string $classname, int $start): string {
+        return get_string('live_recname', 'theme_hikmah', [
+            'name' => $classname,
+            'date' => userdate($start, get_string('live_recdateformat', 'theme_hikmah')),
+        ]);
+    }
+
+    /**
+     * Script for a class's own page (mod/bigbluebuttonbn/view.php): after the class, "Join session"
+     * becomes "Watch now" (newest playable recording, in the classroom page) or "Recording is being
+     * prepared"; recordings get readable names and durations. Empty when nothing applies.
+     *
+     * People who can edit the activity keep the Join button and get Watch now beside it.
+     *
+     * @param \moodle_page $page
+     * @param int|null $now for tests
+     * @return string a <script> element, or ''
+     */
+    public static function view_script(\moodle_page $page, ?int $now = null): string {
+        global $DB;
+        $now = $now ?? time();
+        if (!$page->cm) {
+            return '';
+        }
+        $room = $DB->get_record('bigbluebuttonbn', ['id' => $page->cm->instance], 'id, name, openingtime, closingtime');
+        if (!$room || $room->openingtime <= 0 || $room->closingtime <= $room->openingtime || $now <= $room->closingtime) {
+            return '';
+        }
+        $recordings = array_values($DB->get_records(
+            'bigbluebuttonbn_recordings',
+            ['bigbluebuttonbnid' => $room->id],
+            'timecreated DESC',
+            'id, status'
+        ));
+        $choice = self::choose($room->openingtime, $room->closingtime, $recordings, $now, 6 * HOURSECS);
+        $embed = (bool) get_config('theme_hikmah', 'embedclassroom');
+        $cfg = [
+            'name' => self::recording_name(format_string($room->name), self::start($room)),
+            'min' => ['h' => get_string('live_dur_h', 'theme_hikmah', '{h}'), 'm' => get_string('live_dur_m', 'theme_hikmah', '{m}'),
+                'hm' => get_string('live_dur_hm', 'theme_hikmah', ['h' => '{h}', 'm' => '{m}'])],
+            'headers' => [],
+            'cta' => null,
+        ];
+        foreach (['view_recording_list_recording', 'view_recording_list_description'] as $id) {
+            if (get_string_manager()->string_exists($id, 'mod_bigbluebuttonbn')) {
+                $cfg['headers'][] = core_text::strtolower(get_string($id, 'mod_bigbluebuttonbn'));
+            }
+        }
+        if ($embed && in_array($choice['state'], ['ready', 'preparing', 'none'], true)) {
+            $keepjoin = has_capability('mod/bigbluebuttonbn:addinstance', $page->context);
+            $cfg['cta'] = [
+                'keepjoin' => $keepjoin,
+                'url' => $choice['state'] === 'ready' ? (new moodle_url(
+                    '/theme/hikmah/classroom.php',
+                    ['id' => $page->cm->id, 'rid' => $choice['rid'], 'rtype' => 'presentation']
+                ))->out(false) : '',
+                'label' => get_string($choice['state'] === 'ready' ? 'live_watchnow' : 'live_processing', 'theme_hikmah'),
+            ];
+        }
+        $js = <<<'JS'
+(function(d,c){
+var done='data-hk-rec';
+function human(t){var m=/^\s*(\d+)\s*min/i.exec(t);if(!m){return null;}var n=+m[1],h=Math.floor(n/60),r=n%60;
+var f=h===0?c.min.m:(r===0?c.min.h:c.min.hm);return f.replace('{h}',h).replace('{m}',r);}
+function rows(){var root=d.querySelector('.mod_bigbluebuttonbn_recordings_table');if(!root){return;}
+var table=root.tagName==='TABLE'?root:root.querySelector('table');if(!table){return;}
+var col=-1;table.querySelectorAll('th').forEach(function(th,i){if(col<0&&c.headers.indexOf(th.textContent.trim().toLowerCase())>-1){col=i;}});
+table.querySelectorAll('tbody tr').forEach(function(tr){if(tr.hasAttribute(done)){return;}
+var tds=tr.querySelectorAll('td');if(!tds.length){return;}
+tds.forEach(function(td){var h=human(td.textContent);if(h!==null&&td.children.length===0){td.textContent=h;}});
+if(col>-1&&tds[col]){
+var w=d.createTreeWalker(tds[col],NodeFilter.SHOW_TEXT);var n;while((n=w.nextNode())){if(n.nodeValue.trim()){n.nodeValue=c.name;break;}}}
+tr.setAttribute(done,'1');});}
+function cta(){var k=c.cta;if(!k||d.querySelector('[data-hk-watchnow]')){return;}
+var joins=d.querySelectorAll('a[data-action="join"]');var el;
+if(k.url){el=d.createElement('a');el.className='btn btn-primary';el.href=k.url;}else{el=d.createElement('p');el.className='hk-livecta__note';}
+el.setAttribute('data-hk-watchnow','1');el.textContent=k.label;
+if(joins.length){joins[0].parentNode.insertBefore(el,joins[0]);
+if(!k.keepjoin){joins.forEach(function(x){x.style.display='none';});}else if(!k.url){el.remove();}}
+else if(!k.keepjoin||k.url){var m=d.querySelector('#region-main [role="main"]')||d.querySelector('#region-main');
+if(m){var h=m.querySelector('.activity-header');m.insertBefore(el,h?h.nextSibling:m.firstChild);}}}
+function run(){rows();cta();}
+new MutationObserver(run).observe(d.body,{childList:true,subtree:true});run();})(document,
+JS;
+        return '<script>' . $js . json_encode($cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ');</script>';
     }
 
     /**
