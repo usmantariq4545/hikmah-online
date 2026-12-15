@@ -42,5 +42,20 @@ function xmldb_bbbext_hikmah_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112800, 'bbbext', 'hikmah');
     }
 
+    if ($oldversion < 2026121500) {
+        // Per class choice of the extra recording formats learners see (Podcast, Summary, Quiz): default none.
+        $dbman = $DB->get_manager();
+        $table = new xmldb_table('bbbext_hikmah');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('bigbluebuttonbnid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('extraformats', XMLDB_TYPE_CHAR, '64', null, null, null, null);
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('bigbluebuttonbnid', XMLDB_KEY_FOREIGN_UNIQUE, ['bigbluebuttonbnid'], 'bigbluebuttonbn', ['id']);
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026121500, 'bbbext', 'hikmah');
+    }
+
     return true;
 }

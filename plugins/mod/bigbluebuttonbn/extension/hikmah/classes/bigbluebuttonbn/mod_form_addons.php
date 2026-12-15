@@ -16,11 +16,13 @@
 
 namespace bbbext_hikmah\bigbluebuttonbn;
 
+use bbbext_hikmah\local\formats;
 use bbbext_hikmah\local\schedule;
 use stdClass;
 
 /**
- * The activity form shows the class start, not the earlier time the room opens (see mod_instance_helper).
+ * The activity form shows the class start, not the earlier time the room opens (see mod_instance_helper), and lets
+ * a teacher choose which extra recording formats learners may see (see local\formats).
  *
  * @package    bbbext_hikmah
  * @copyright  2026 Hikmah Institute
@@ -28,9 +30,20 @@ use stdClass;
  */
 class mod_form_addons extends \mod_bigbluebuttonbn\local\extension\mod_form_addons {
     /**
-     * No fields of its own.
+     * "Show extra recording formats to learners": one checkbox per format, all off by default.
      */
     public function add_fields(): void {
+        $this->mform->addElement('header', 'hikmahrecordings', get_string('recformats', 'bbbext_hikmah'));
+        foreach (formats::EXTRA as $format) {
+            $this->mform->addElement(
+                'advcheckbox',
+                'hikmah_fmt_' . $format,
+                $format === 'podcast' ? get_string('recformats_extra', 'bbbext_hikmah') : '',
+                get_string('recformat_' . $format, 'bbbext_hikmah')
+            );
+            $this->mform->setDefault('hikmah_fmt_' . $format, 0);
+        }
+        $this->mform->addHelpButton('hikmah_fmt_podcast', 'recformats_extra', 'bbbext_hikmah');
     }
 
     /**
@@ -39,6 +52,11 @@ class mod_form_addons extends \mod_bigbluebuttonbn\local\extension\mod_form_addo
      * @param array|null $defaultvalues
      */
     public function data_preprocessing(?array &$defaultvalues): void {
+        if (!empty($this->bigbluebuttonbndata->id)) {
+            foreach (formats::enabled((int) $this->bigbluebuttonbndata->id) as $format) {
+                $defaultvalues['hikmah_fmt_' . $format] = 1;
+            }
+        }
         if (!empty($defaultvalues['openingtime'])) {
             $defaultvalues['openingtime'] = schedule::start((int) $defaultvalues['openingtime']);
         }

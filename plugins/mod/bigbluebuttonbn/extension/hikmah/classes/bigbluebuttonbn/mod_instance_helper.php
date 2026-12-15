@@ -16,6 +16,7 @@
 
 namespace bbbext_hikmah\bigbluebuttonbn;
 
+use bbbext_hikmah\local\formats;
 use bbbext_hikmah\local\schedule;
 use stdClass;
 
@@ -35,6 +36,7 @@ class mod_instance_helper extends \mod_bigbluebuttonbn\local\extension\mod_insta
      */
     public function add_instance(stdClass $bigbluebuttonbn) {
         schedule::store_opening((int) $bigbluebuttonbn->id, (int) ($bigbluebuttonbn->openingtime ?? 0));
+        self::save_formats($bigbluebuttonbn);
     }
 
     /**
@@ -44,5 +46,31 @@ class mod_instance_helper extends \mod_bigbluebuttonbn\local\extension\mod_insta
      */
     public function update_instance(stdClass $bigbluebuttonbn): void {
         schedule::store_opening((int) $bigbluebuttonbn->id, (int) ($bigbluebuttonbn->openingtime ?? 0));
+        self::save_formats($bigbluebuttonbn);
+    }
+
+    /**
+     * Activity deleted: its recording format choice goes with it.
+     *
+     * @param int $id activity instance id
+     */
+    public function delete_instance(int $id): void {
+        global $DB;
+        $DB->delete_records('bbbext_hikmah', ['bigbluebuttonbnid' => $id]);
+    }
+
+    /**
+     * Stores the extra recording formats ticked on the form.
+     *
+     * @param stdClass $data form data, with its id
+     */
+    private static function save_formats(stdClass $data): void {
+        $chosen = [];
+        foreach (formats::EXTRA as $format) {
+            if (!empty($data->{'hikmah_fmt_' . $format})) {
+                $chosen[] = $format;
+            }
+        }
+        formats::save((int) $data->id, $chosen);
     }
 }
