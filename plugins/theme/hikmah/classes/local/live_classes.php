@@ -33,6 +33,15 @@ class live_classes {
     /** @var int[] Recording statuses that can be played (processed, notified). */
     private const PLAYABLE = [2, 3];
 
+    /** @var int A recording belongs to a class if it started this long before the room opens (seconds). */
+    public const WINDOW_BEFORE = HOURSECS;
+
+    /** @var int ... and up to this long after the room closes (seconds). */
+    public const WINDOW_AFTER = 3 * HOURSECS;
+
+    /** @var int Room with an opening time but no closing time: the window ends this long after opening (seconds). */
+    public const WINDOW_OPEN_ENDED = 12 * HOURSECS;
+
     /**
      * Button HTML per course module id, for the live classes the user can see.
      *
@@ -66,7 +75,7 @@ class live_classes {
                 "bigbluebuttonbnid $insql",
                 $params,
                 'timecreated DESC',
-                'id, bigbluebuttonbnid, status'
+                'id, bigbluebuttonbnid, status, timecreated'
             ) as $recording
         ) {
             $recordings[$recording->bigbluebuttonbnid][] = $recording;
@@ -91,7 +100,12 @@ class live_classes {
                         . self::button($joinurl, get_string('live_joinnow', 'theme_hikmah'), 'hk-btn--sun')];
                 continue;
             }
-            $choice = self::choose($room->openingtime, $room->closingtime, $recordings[$room->id] ?? [], $now);
+            $choice = self::choose(
+                $room->openingtime,
+                $room->closingtime,
+                self::in_window($recordings[$room->id] ?? [], (int) $room->openingtime, (int) $room->closingtime),
+                $now
+            );
             if ($choice['state'] === 'ready') {
                 $playurl = $embed
                     ? new moodle_url(
@@ -148,6 +162,41 @@ class live_classes {
      */
     public static function start(stdClass $room): int {
         return (int) $room->openingtime > 0 ? (int) $room->openingtime + self::early() : 0;
+    }
+
+    /**
+     * The time span whose recordings belong to a class, or null when the room has no schedule.
+     *
+     * @param int $opening room opening time (0 = not scheduled)
+     * @param int $closing room closing time (0 = none set)
+     * @return int[]|null [from, to]
+     */
+    public static function window(int $opening, int $closing): ?array {
+        if ($opening <= 0) {
+            return null;
+        }
+        $end = $closing > $opening ? $closing : $opening + self::WINDOW_OPEN_ENDED;
+        return [$opening - self::WINDOW_BEFORE, $end + self::WINDOW_AFTER];
+    }
+
+    /**
+     * Only the recordings that started inside the class's window (a room is reused on other days).
+     * Everything is kept when the room has no schedule.
+     *
+     * @param stdClass[] $recordings rows with id and timecreated
+     * @param int $opening room opening time
+     * @param int $closing room closing time
+     * @return stdClass[] same order, same keys
+     */
+    public static function in_window(array $recordings, int $opening, int $closing): array {
+        $window = self::window($opening, $closing);
+        if ($window === null) {
+            return $recordings;
+        }
+        return array_filter(
+            $recordings,
+            fn($r) => (int) $r->timecreated >= $window[0] && (int) $r->timecreated <= $window[1]
+        );
     }
 
     /**
@@ -237,8 +286,9 @@ class live_classes {
             'bigbluebuttonbn_recordings',
             ['bigbluebuttonbnid' => $room->id],
             'timecreated DESC',
-            'id, status'
+            'id, status, timecreated'
         ));
+        $recordings = array_values(self::in_window($recordings, (int) $room->openingtime, (int) $room->closingtime));
         $choice = self::choose($room->openingtime, $room->closingtime, $recordings, $now, 6 * HOURSECS);
         $embed = (bool) get_config('theme_hikmah', 'embedclassroom');
         $cfg = [
@@ -315,10 +365,31 @@ JS;
      * (Intl, from the html lang), the duration (theme strings) and the "No recordings yet." message. The only
      * English it reads is core's own date format, to turn it back into a date.
      *
+     * It also shows only this class's recordings: a room reused on other days lists them all, so rows outside the
+     * class window (in_window()) and 0-minute recordings are hidden from learners. Teachers keep every row; the
+     * ones from other sessions get an "Other session" label. Rows are matched by the recording id in their
+     * playback links (recording-play-<format>-<id>). Without a schedule nothing is hidden.
+     *
+     * @param \moodle_page|null $page the class page (null: no row filtering)
      * @return string A script element.
      */
-    public static function table_script(): string {
+    public static function table_script(?\moodle_page $page = null): string {
+        global $DB;
+        $allow = null;
+        $teacher = false;
+        if ($page && $page->cm) {
+            $room = $DB->get_record('bigbluebuttonbn', ['id' => $page->cm->instance], 'id, openingtime, closingtime');
+            if ($room && self::window((int) $room->openingtime, (int) $room->closingtime) !== null) {
+                $rows = $DB->get_records('bigbluebuttonbn_recordings', ['bigbluebuttonbnid' => $room->id], '', 'id, timecreated');
+                $inside = self::in_window($rows, (int) $room->openingtime, (int) $room->closingtime);
+                $allow = array_map('intval', array_keys($inside));
+                $teacher = has_capability('mod/bigbluebuttonbn:addinstance', $page->context);
+            }
+        }
         $cfg = [
+            'allow' => $allow,
+            'teacher' => $teacher,
+            'other' => get_string('live_othersession', 'theme_hikmah'),
             'min' => [
                 'h' => get_string('live_dur_h', 'theme_hikmah', '{h}'),
                 'm' => get_string('live_dur_m', 'theme_hikmah', '{m}'),
@@ -337,10 +408,25 @@ function date(td){var m=re.exec(td.textContent.trim());if(!m){return;}var i=mon[
 if(i===undefined){return;}try{td.textContent=new Intl.DateTimeFormat(lang(),{weekday:'short',day:'numeric',
 month:'short',year:'numeric'}).format(new Date(+m[4],i,+m[3]));}catch(e){}}
 function human(td){var m=/^\s*(\d+)\s*(min\w*)?\s*$/i.exec(td.textContent);if(!m){return;}
-var n=+m[1],h=Math.floor(n/60),r=n%60;var f=h===0?c.min.m:(r===0?c.min.h:c.min.hm);
+td.setAttribute('data-hk-min',m[1]);var n=+m[1],h=Math.floor(n/60),r=n%60;var f=h===0?c.min.m:(r===0?c.min.h:c.min.hm);
 setText(td,f.replace('{h}',h).replace('{m}',r));}
+function rid(tr){var a=tr.querySelector('a[id^="recording-play-"]');
+return a?+a.id.replace(/^.*-/,''):0;}
+function mine(){var t='.mod_bigbluebuttonbn_recordings_table ';var w=d.querySelector('.mod_bigbluebuttonbn_recordings_table');
+if(!w||c.allow===null){return;}var hid=0,vis=0;
+d.querySelectorAll(t+'tbody.yui3-datatable-data tr').forEach(function(tr){var id=rid(tr);if(!id){return;}
+var dur=tr.querySelector('td.yui3-datatable-col-duration');var zero=dur&&dur.getAttribute('data-hk-min')==='0';
+var out=c.allow.indexOf(id)<0;
+if(c.teacher){if(out&&!tr.hasAttribute('data-hk-other')){tr.setAttribute('data-hk-other','1');tr.style.opacity='.6';
+var n=tr.querySelector('td.yui3-datatable-col-recording');if(n){var b=d.createElement('span');b.className='badge bg-secondary ms-2';
+b.textContent=c.other;n.appendChild(b);}}return;}
+if(out||zero){tr.style.display='none';hid++;}else{vis++;}});
+var p=w.parentNode.querySelector('[data-hk-none]');var pg=w.querySelectorAll('.yui3-paginator,.yui3-datatable-paginator');
+if(hid&&!vis){if(!p){p=d.createElement('p');p.setAttribute('data-hk-none','1');p.className='text-muted my-3';
+p.textContent=c.empty;w.parentNode.insertBefore(p,w.nextSibling);}
+w.querySelectorAll('table').forEach(function(x){x.style.display='none';});pg.forEach(function(x){x.style.display='none';});}}
 function f(){var t='.mod_bigbluebuttonbn_recordings_table ';d.querySelectorAll(t+'td').forEach(date);
-d.querySelectorAll(t+'td.yui3-datatable-col-duration').forEach(human);
+d.querySelectorAll(t+'td.yui3-datatable-col-duration').forEach(human);mine();
 d.querySelectorAll(t+'.yui3-datatable-message-visible .yui3-datatable-message-content').forEach(function(x){
 if(x.textContent.trim()!==c.empty){x.textContent=c.empty;}x.setAttribute('data-hk-empty','1');});}
 new MutationObserver(f).observe(d.body,{childList:true,subtree:true});f();})(document,

@@ -308,7 +308,7 @@ class hook_callbacks {
         }
         if (self::is_active() && str_starts_with($PAGE->pagetype, 'mod-bigbluebuttonbn-')) {
             // The recordings table: date, duration and "No recordings yet." in the page language.
-            $hook->add_html(\theme_hikmah\local\live_classes::table_script());
+            $hook->add_html(\theme_hikmah\local\live_classes::table_script($PAGE));
             // The class's own page says "Starts … · Duration …" like the course page, not "Opened / Closed".
             $room = $PAGE->cm ? $DB->get_record('bigbluebuttonbn', ['id' => $PAGE->cm->instance], 'id, openingtime, closingtime')
                 : null;

@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-15 — Recordings: each class page shows only its own recordings
+
+- One live room is often reused on other days, and core lists every recording of the room. A recording now belongs to a
+  class when it started (`bigbluebuttonbn_recordings.timecreated`) between 1 hour before the room opens and 3 hours after
+  it closes (`live_classes::WINDOW_BEFORE` / `WINDOW_AFTER`). A room with an opening time but no closing time uses
+  opening + 12 hours as the end (`WINDOW_OPEN_ENDED`). A room with no schedule is unchanged.
+- The class page's recordings table (page script, matched by recording id from the playback links) hides, for learners,
+  recordings outside that window and 0-minute recordings, and shows "No recordings yet." if nothing is left. Teachers
+  (`mod/bigbluebuttonbn:addinstance`) see every row; other-session rows are dimmed with an "Other session" label.
+- "Watch now" and the course page's "Watch recording" pick the newest playable recording inside the window.
+- New string `live_othersession`; `theme_hikmah` version bump. PHPUnit: window, selection, allow-list.
+- Based on feat/recordings-mobile-i18n (PRs #130/#131); includes their commits until they merge.
+
 ## 2026-12-15 — Recordings: phone cards and Urdu/Arabic-safe text
 
 - On phones (under 768px) each recording is a card: name, date and length, a full-width Watch button, a small Slides link
