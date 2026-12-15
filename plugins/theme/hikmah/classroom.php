@@ -52,9 +52,11 @@ $isrecording = $rid !== '';
 require_login($course, true, $cm);
 
 // Learners only get the formats the teacher allows (Video and Slides always); anything else opens the Video.
-if ($rid !== '' && !has_capability('mod/bigbluebuttonbn:addinstance', $context) && class_exists(\bbbext_hikmah\local\formats::class)
-        && !\bbbext_hikmah\local\formats::learner_may($rtype, \bbbext_hikmah\local\formats::enabled((int) $cm->instance))) {
-    $rtype = 'video';
+$formats = \bbbext_hikmah\local\formats::class;
+if ($rid !== '' && !has_capability('mod/bigbluebuttonbn:addinstance', $context) && class_exists($formats)) {
+    if (!$formats::learner_may($rtype, $formats::enabled((int) $cm->instance))) {
+        $rtype = 'video';
+    }
 }
 
 $pageparams = ['id' => $cm->id];

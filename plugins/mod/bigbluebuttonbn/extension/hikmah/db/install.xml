@@ -7,7 +7,7 @@
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="bigbluebuttonbnid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Live class (bigbluebuttonbn instance)"/>
-        <FIELD NAME="extraformats" TYPE="char" LENGTH="64" NOTNULL="true" DEFAULT="" SEQUENCE="false" COMMENT="Comma list of extra recording formats learners may see: podcast, summary, quiz"/>
+        <FIELD NAME="extraformats" TYPE="char" LENGTH="64" NOTNULL="false" SEQUENCE="false" COMMENT="Comma list of extra recording formats learners may see: podcast, summary, quiz"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>

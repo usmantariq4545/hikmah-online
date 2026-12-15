@@ -49,7 +49,7 @@ function xmldb_bbbext_hikmah_upgrade($oldversion) {
         if (!$dbman->table_exists($table)) {
             $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
             $table->add_field('bigbluebuttonbnid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
-            $table->add_field('extraformats', XMLDB_TYPE_CHAR, '64', null, XMLDB_NOTNULL, null, '');
+            $table->add_field('extraformats', XMLDB_TYPE_CHAR, '64', null, null, null, null);
             $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
             $table->add_key('bigbluebuttonbnid', XMLDB_KEY_FOREIGN_UNIQUE, ['bigbluebuttonbnid'], 'bigbluebuttonbn', ['id']);
             $dbman->create_table($table);
