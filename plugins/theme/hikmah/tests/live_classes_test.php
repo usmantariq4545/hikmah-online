@@ -98,6 +98,15 @@ final class live_classes_test extends \advanced_testcase {
         $this->assertStringContainsString('bigbluebuttonbn-room-view-action-buttons', $script);
         // Ended, no recording row yet, inside the 6 hour grace: "being prepared", not Watch now.
         $this->assertStringContainsString('Recording is being prepared', $script);
+        // Teachers and admins: nothing hidden.
+        $this->setAdminUser();
+        $this->assertStringContainsString('"fmt":null', live_classes::view_script($PAGE));
+        // Still running: nothing changes.
+        $this->assertSame('', live_classes::view_script($PAGE, $start + 60));
+        // The learner formats need the bbbext_hikmah plugin, which is not installed in every site.
+        if (!class_exists(\bbbext_hikmah\local\formats::class)) {
+            return;
+        }
         // A learner gets the Video-first recordings config with every extra format hidden by default.
         $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
         $this->setUser($student);
@@ -107,10 +116,5 @@ final class live_classes_test extends \advanced_testcase {
         $this->assertStringContainsString('rtype=video', $learner);
         \bbbext_hikmah\local\formats::save((int) $mod->id, ['quiz']);
         $this->assertStringContainsString('"hide":["podcast","summary"]', live_classes::view_script($PAGE));
-        // Teachers and admins: nothing hidden.
-        $this->setAdminUser();
-        $this->assertStringContainsString('"fmt":null', live_classes::view_script($PAGE));
-        // Still running: nothing changes.
-        $this->assertSame('', live_classes::view_script($PAGE, $start + 60));
     }
 }
