@@ -35,7 +35,7 @@ require_once(__DIR__ . '/../../config.php');
 $id = optional_param('id', 0, PARAM_INT);
 $bn = optional_param('bn', 0, PARAM_INT);
 $rid = optional_param('rid', '', PARAM_TEXT);
-$rtype = optional_param('rtype', 'presentation', PARAM_ALPHANUMEXT);
+$rtype = optional_param('rtype', 'video', PARAM_ALPHANUMEXT);
 $group = optional_param('group', -1, PARAM_INT);
 
 $instance = $id ? instance::get_from_cmid($id) : ($bn ? instance::get_from_instanceid($bn) : null);
@@ -50,6 +50,12 @@ $viewurl = $instance->get_view_url();
 $isrecording = $rid !== '';
 
 require_login($course, true, $cm);
+
+// Learners only get the formats the teacher allows (Video and Slides always); anything else opens the Video.
+if ($rid !== '' && !has_capability('mod/bigbluebuttonbn:addinstance', $context) && class_exists(\bbbext_hikmah\local\formats::class)
+        && !\bbbext_hikmah\local\formats::learner_may($rtype, \bbbext_hikmah\local\formats::enabled((int) $cm->instance))) {
+    $rtype = 'video';
+}
 
 $pageparams = ['id' => $cm->id];
 $frameparams = ['id' => $cm->id];

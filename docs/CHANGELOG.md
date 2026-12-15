@@ -1,5 +1,23 @@
 # Changelog
 
+## 2026-12-15 — Recordings: learners get Video first, extra formats are opt-in per class
+
+- Learners see one main button per recording, "Watch recording" (the Video format, opened in the in-portal classroom),
+  with the Presentation as a small "Slides" link under it. Podcast, Summary and Quiz are hidden unless the teacher
+  ticks them in the class settings, section "Recordings" ("Show extra recording formats to learners", all off by
+  default). Teachers and admins (`mod/bigbluebuttonbn:addinstance`) still see every format.
+- Storage: new table `bbbext_hikmah` (`bigbluebuttonbnid`, `extraformats`), saved by `mod_instance_helper`, read by
+  `bbbext_hikmah\local\formats`; `bbbext_hikmah` 0.3.0 (upgrade step creates the table) and a `theme_hikmah` version
+  bump (new lang strings). No personal data, so the privacy provider is unchanged.
+- "Watch now" and the course page's "Watch recording" now open the Video format instead of Presentation.
+- Enforcement: `classroom.php` turns a learner's request for a format that is not allowed (podcast/summary/quiz, or an
+  unknown one) into the Video. NOT enforced on core's own `/mod/bigbluebuttonbn/bbb_view.php?action=play&rtype=...`:
+  Moodle has no hook there without editing core, so a learner who types that address (or uses the class page with
+  scripts off) can still open Podcast, Summary or Quiz. It is display-only hiding on the class page.
+- Not run: PHPUnit (`formats_test.php`, `live_classes_test.php`) and the browser check (no PHP or Moodle here).
+  Link ids follow the markup captured from the live page; if a recording has no Video format the main button shows
+  but BigBlueButton cannot play it.
+
 ## 2026-12-15 — Live class page: "Watch now" after the class, readable recording names
 
 - Class page (`/mod/bigbluebuttonbn/view.php`), every live class with a start and end time, no setting: once the

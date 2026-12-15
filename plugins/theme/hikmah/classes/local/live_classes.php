@@ -96,7 +96,7 @@ class live_classes {
                 $playurl = $embed
                     ? new moodle_url(
                         '/theme/hikmah/classroom.php',
-                        ['id' => $cm->id, 'rid' => $choice['rid'], 'rtype' => 'presentation']
+                        ['id' => $cm->id, 'rid' => $choice['rid'], 'rtype' => 'video']
                     )
                     : new moodle_url('/mod/bigbluebuttonbn/view.php', ['id' => $cm->id]);
                 $html = self::button($playurl, get_string('live_watch', 'theme_hikmah'), '');
@@ -246,14 +246,25 @@ class live_classes {
             'min' => ['h' => get_string('live_dur_h', 'theme_hikmah', '{h}'), 'm' => get_string('live_dur_m', 'theme_hikmah', '{m}'),
                 'hm' => get_string('live_dur_hm', 'theme_hikmah', ['h' => '{h}', 'm' => '{m}'])],
             'cta' => null,
+            'fmt' => null,
         ];
+        $editor = has_capability('mod/bigbluebuttonbn:addinstance', $page->context);
+        if (!$editor && class_exists(\bbbext_hikmah\local\formats::class)) {
+            // Learners: Video is the main button, Slides a small link, extra formats only when the teacher allows them.
+            $cfg['fmt'] = [
+                'hide' => \bbbext_hikmah\local\formats::hidden_for_learners(\bbbext_hikmah\local\formats::enabled((int) $room->id)),
+                'url' => $embed ? (new moodle_url('/theme/hikmah/classroom.php', ['id' => $page->cm->id, 'rtype' => 'video']))->out(false) : '',
+                'watch' => get_string('live_recwatch', 'theme_hikmah'),
+                'slides' => get_string('live_recslides', 'theme_hikmah'),
+            ];
+        }
         if ($embed && in_array($choice['state'], ['ready', 'preparing', 'none'], true)) {
-            $keepjoin = has_capability('mod/bigbluebuttonbn:addinstance', $page->context);
+            $keepjoin = $editor;
             $cfg['cta'] = [
                 'keepjoin' => $keepjoin,
                 'url' => $choice['state'] === 'ready' ? (new moodle_url(
                     '/theme/hikmah/classroom.php',
-                    ['id' => $page->cm->id, 'rid' => $choice['rid'], 'rtype' => 'presentation']
+                    ['id' => $page->cm->id, 'rid' => $choice['rid'], 'rtype' => 'video']
                 ))->out(false) : '',
                 'label' => get_string($choice['state'] === 'ready' ? 'live_watchnow' : 'live_processing', 'theme_hikmah'),
             ];
@@ -273,6 +284,17 @@ var dur=tr.querySelector('td.yui3-datatable-col-duration');if(!name&&!dur){retur
 if(name){setText(name,c.name);}
 if(dur){var h=human(dur.textContent);if(h!==null){setText(dur,h);}}
 tr.setAttribute(done,'1');});}
+function link(tr,t){var a=tr.querySelector('a[id^="recording-play-'+t+'-"]');return a||null;}
+function fmts(){var f=c.fmt;if(!f){return;}d.querySelectorAll('td.yui3-datatable-col-playback').forEach(function(td){
+if(td.hasAttribute('data-hk-fmt')){return;}var vid=link(td,'video'),pre=link(td,'presentation');
+if(!vid&&!pre){return;}td.setAttribute('data-hk-fmt','1');
+f.hide.forEach(function(t){td.querySelectorAll('a[id^="recording-play-'+t+'-"]').forEach(function(x){x.style.display='none';});});
+function go(a,rid,label,cls){a.textContent=label;a.className=cls;a.title=label;
+if(f.url){var u=f.url+'&rid='+rid+'&rtype='+a.id.replace(/^recording-play-([a-z]+)-.*$/,'$1');a.href=u;
+a.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();location.href=u;},true);}}
+function rid(a){return a.id.replace(/^.*-/,'');}
+if(vid){go(vid,rid(vid),f.watch,'btn btn-primary btn-sm m-1');vid.style.display='inline-block';
+if(pre){go(pre,rid(pre),f.slides,'small d-block ms-1');vid.parentNode.insertBefore(pre,vid.nextSibling);}}});}
 function cta(){var k=c.cta;if(!k||d.querySelector('[data-hk-watchnow]')){return;}
 var box=d.getElementById('bigbluebuttonbn-room-view-action-buttons');
 var joins=d.querySelectorAll('a[data-action="join"]');var el;
@@ -284,7 +306,7 @@ else if(!k.url){return;}
 if(box){box.insertBefore(el,box.firstChild);return;}
 if(!k.keepjoin||k.url){var m=d.querySelector('#region-main [role="main"]')||d.querySelector('#region-main');
 if(m){var h=m.querySelector('.activity-header');m.insertBefore(el,h?h.nextSibling:m.firstChild);}}}
-function run(){rows();cta();}
+function run(){rows();fmts();cta();}
 new MutationObserver(run).observe(d.body,{childList:true,subtree:true});run();})(document,
 JS;
         return '<script>' . $js . json_encode($cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ');</script>';
