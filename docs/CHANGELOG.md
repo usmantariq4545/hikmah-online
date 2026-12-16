@@ -25,6 +25,14 @@
   without a number keep their old names.
 - New string `live_session`; `theme_hikmah` version bump. PHPUnit: ordering, ties, no opening time, course isolation.
 
+## 2026-12-15 — Script: fix live-class data (closing time, stale recording sentence)
+
+- New `scripts/courses/fix-live-classes.php`: for every live class with an opening time and a missing or not-later closing
+  time, sets closing = opening + 90 minutes; removes only the exact sentence "The recording appears here a few hours
+  after the class." from intros (typed days and times are never touched). Idempotent. Dry run by default; `--apply`
+  writes and rebuilds the course cache of changed courses.
+
+
 ## 2026-12-15 — Recordings: each class page shows only its own recordings
 
 - One live room is often reused on other days, and core lists every recording of the room. A recording now belongs to a
