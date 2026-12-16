@@ -170,24 +170,35 @@ final class live_classes_test extends \advanced_testcase {
         $this->assertStringContainsString('bigbluebuttonbn-room-view-action-buttons', $script);
         // Ended, no recording row yet, inside the 6 hour grace: "being prepared", not Watch now.
         $this->assertStringContainsString('Recording is being prepared', $script);
-        // Teachers and admins: nothing hidden.
-        $this->setAdminUser();
-        $this->assertStringContainsString('"fmt":null', live_classes::view_script($PAGE));
+        // Teachers keep core's table renamed; learners get their own list, so the script leaves the rows alone.
+        $this->assertStringContainsString('"rows":true', live_classes::view_script($PAGE));
         // Still running: nothing changes.
         $this->assertSame('', live_classes::view_script($PAGE, $start + 60));
-        // The learner formats need the bbbext_hikmah plugin, which is not installed in every site.
-        if (!class_exists(\bbbext_hikmah\local\formats::class)) {
-            return;
-        }
-        // A learner gets the Video-first recordings config with every extra format hidden by default.
         $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
         $this->setUser($student);
-        $learner = live_classes::view_script($PAGE);
-        $this->assertStringContainsString('"hide":["podcast","summary","quiz"]', $learner);
-        $this->assertStringContainsString('Watch recording', $learner);
-        $this->assertStringContainsString('rtype=video', $learner);
-        \bbbext_hikmah\local\formats::save((int) $mod->id, ['quiz']);
-        $this->assertStringContainsString('"hide":["podcast","summary"]', live_classes::view_script($PAGE));
+        $this->assertStringContainsString('"rows":false', live_classes::view_script($PAGE));
+    }
+
+    public function test_page_scripts_and_schedule_line(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course();
+        $start = gmmktime(15, 0, 0, 12, 14, 2026);
+        $mod = $gen->create_module('bigbluebuttonbn', ['course' => $course->id, 'type' => 0,
+            'openingtime' => $start, 'closingtime' => $start + 4800]);
+        $cm = get_coursemodule_from_instance('bigbluebuttonbn', $mod->id);
+        $PAGE->set_cm($cm, $course);
+        $this->setTimezone('UTC');
+        set_config('earlyopen', 0, 'bbbext_hikmah');
+        $room = (object) ['openingtime' => $start, 'closingtime' => $start + 4800];
+        $this->assertSame('Mon 14 Dec 2026 · 3:00 PM–4:20 PM', live_classes::schedule_line($room));
+        $intro = live_classes::intro_script();
+        $this->assertStringContainsString('The recording appears here a few hours after the class.', $intro);
+        $this->assertStringContainsString('live here on', $intro);
+        // Teachers: no learner list (core's table stays).
+        $this->assertSame('', live_classes::learner_list($PAGE));
     }
 
     public function test_session_numbers(): void {

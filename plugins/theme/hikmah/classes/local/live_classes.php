@@ -332,6 +332,179 @@ class live_classes {
     }
 
     /**
+     * The one-line schedule for a class's own page: "Mon 14 Dec 2026 · 07:55 PM–09:00 PM" in the viewer's time zone.
+     *
+     * @param stdClass $room with openingtime and closingtime
+     * @return string
+     */
+    public static function schedule_line(stdClass $room): string {
+        $start = self::start($room);
+        $time = get_string('strftimetime', 'langconfig');
+        return get_string('live_schedule', 'theme_hikmah', [
+            'date' => userdate($start, get_string('live_recdateformat', 'theme_hikmah')),
+            'from' => userdate($start, $time),
+            'to' => userdate((int) $room->closingtime, $time),
+        ]);
+    }
+
+    /**
+     * Script that tidies a class's description: it drops the stale "The recording appears here a few hours after
+     * the class." and any typed "... is live here on <date> ..." sentence (the schedule line says it). Display only,
+     * nothing is saved; works on text nodes, once.
+     *
+     * @return string A script element.
+     */
+    public static function intro_script(): string {
+        $cfg = ['stale' => get_string('live_staleintro', 'theme_hikmah')];
+        $js = <<<'JS'
+(function(d,c){
+var e=d.querySelector('#intro,.activity-description');
+if(!e||e.hasAttribute('data-hk-intro')){return;}e.setAttribute('data-hk-intro','1');
+var live=/\s*[^.!?]*\blive here on\b[^.!?]*[.!?]?/i;
+var w=d.createTreeWalker(e,NodeFilter.SHOW_TEXT),n,list=[];
+while((n=w.nextNode())){list.push(n);}
+list.forEach(function(t){var v=t.nodeValue;if(v.indexOf(c.stale)>-1){v=v.split(c.stale).join('');}
+v=v.replace(live,'');if(v!==t.nodeValue){t.nodeValue=v;}});
+if(!e.textContent.trim()&&!e.querySelector('img,video,iframe,audio')){e.style.display='none';}})(document,
+JS;
+        return '<script>' . $js . json_encode($cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ');</script>';
+    }
+
+    /**
+     * The recordings list learners see on a class's page, built here instead of patching core's table:
+     * one row per playable recording of this class (inside the class window, longer than 0 minutes) with
+     * "Session N – date" linking to the video, a small Slides link, the date and the length.
+     *
+     * Returns '' for people who can edit the activity, and when the list cannot be built (core's table then stays).
+     * A script puts the list in front of core's table and hides that table.
+     *
+     * @param \moodle_page $page the class page
+     * @return string HTML with a small script, or ''
+     */
+    public static function learner_list(\moodle_page $page): string {
+        global $DB;
+        if (!$page->cm || has_capability('mod/bigbluebuttonbn:addinstance', $page->context)) {
+            return '';
+        }
+        try {
+            $room = $DB->get_record('bigbluebuttonbn', ['id' => $page->cm->instance], 'id, name, openingtime, closingtime');
+            if (!$room || $room->openingtime <= 0) {
+                return '';
+            }
+            $rows = $DB->get_records(
+                'bigbluebuttonbn_recordings',
+                ['bigbluebuttonbnid' => $room->id],
+                '',
+                'id, status, timecreated'
+            );
+            $inside = self::in_window($rows, (int) $room->openingtime, (int) $room->closingtime);
+            $instance = \mod_bigbluebuttonbn\instance::get_from_cmid((int) $page->cm->id);
+            $recordings = \mod_bigbluebuttonbn\recording::get_recordings_for_instance($instance);
+            if (!$recordings && $inside) {
+                // The server did not answer (or lists nothing) although the site knows of recordings: core's table decides.
+                return '';
+            }
+            $items = self::list_items($recordings, $inside, $page, $room);
+        } catch (\Throwable $e) {
+            debugging('Hikmah recordings list failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            return '';
+        }
+        $html = self::list_html($items);
+        $js = '(function(d,h){if(d.querySelector("[data-hk-reclist]")){return;}var t=d.createElement("template");'
+            . 't.innerHTML=h;var el=t.content.firstElementChild;var o=d.querySelector(".mod_bigbluebuttonbn_recordings_table");'
+            . 'var m=d.querySelector("#region-main [role=main]")||d.getElementById("region-main");'
+            . 'if(o&&o.parentNode){o.parentNode.insertBefore(el,o);}else if(m){m.appendChild(el);}else{return;}'
+            . 'd.body.classList.add("hk-reclist-on");})(document,';
+        return '<script>' . $js . json_encode($html, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ');</script>';
+    }
+
+    /**
+     * The rows of the learner list, newest class first.
+     *
+     * @param \mod_bigbluebuttonbn\recording[] $recordings core's recordings of the room
+     * @param array $inside recording rows inside the class window (by id)
+     * @param \moodle_page $page
+     * @param stdClass $room
+     * @return array list of [title, date, length, video, slides] (urls as strings, '' when none)
+     */
+    private static function list_items(array $recordings, array $inside, \moodle_page $page, stdClass $room): array {
+        $embed = (bool) get_config('theme_hikmah', 'embedclassroom');
+        $hidden = class_exists(\bbbext_hikmah\local\formats::class)
+            ? \bbbext_hikmah\local\formats::hidden_for_learners(\bbbext_hikmah\local\formats::enabled((int) $room->id)) : [];
+        $session = self::session_number((int) $page->course->id, (int) $page->cm->id);
+        $items = [];
+        foreach ($recordings as $recording) {
+            $id = (int) $recording->get('id');
+            if (
+                !isset($inside[$id]) || !in_array((int) $inside[$id]->status, self::PLAYABLE, true)
+                    || !$recording->get('published')
+            ) {
+                continue;
+            }
+            $urls = [];
+            $minutes = 0;
+            foreach ((array) $recording->get('playbacks') as $key => $playback) {
+                $type = (string) ($playback['type'] ?? $key);
+                $url = $playback['url'] ?? '';
+                $urls[$type] = $url instanceof moodle_url ? $url->out(false) : (string) $url;
+                $minutes = max($minutes, (int) ($playback['length'] ?? 0));
+            }
+            if ($minutes <= 0) {
+                continue;
+            }
+            $link = static function (string $type) use ($embed, $page, $id, $urls, $hidden): string {
+                if (!isset($urls[$type]) || in_array($type, $hidden, true)) {
+                    return '';
+                }
+                return $embed
+                    ? (new moodle_url('/theme/hikmah/classroom.php', ['id' => $page->cm->id, 'rid' => $id, 'rtype' => $type]))
+                        ->out(false)
+                    : $urls[$type];
+            };
+            $started = (int) $recording->get('starttime');
+            $started = $started > 100000000000 ? intdiv($started, 1000) : $started; // BigBlueButton counts milliseconds.
+            $started = $started > 0 ? $started : (int) $inside[$id]->timecreated;
+            $items[] = [
+                'time' => $started,
+                'title' => self::recording_name(format_string($room->name), $started, $session),
+                'date' => userdate($started, get_string('live_recdateformat', 'theme_hikmah')),
+                'length' => self::duration_label($minutes),
+                'video' => $link('video') ?: $link('presentation'),
+                'slides' => $link('video') !== '' ? $link('presentation') : '',
+            ];
+        }
+        usort($items, static fn(array $a, array $b): int => $b['time'] <=> $a['time']);
+        return $items;
+    }
+
+    /**
+     * The learner list's markup.
+     *
+     * @param array $items from list_items()
+     * @return string
+     */
+    private static function list_html(array $items): string {
+        $out = '<div class="hk-reclist" data-hk-reclist="1"><h4 class="hk-reclist__heading">'
+            . s(get_string('live_recordings', 'theme_hikmah')) . '</h4>';
+        if (!$items) {
+            return $out . '<p class="hk-reclist__empty">' . s(get_string('live_norecordings', 'theme_hikmah')) . '</p></div>';
+        }
+        $out .= '<table class="hk-reclist__table"><thead><tr><th scope="col">' . s(get_string('live_col_title', 'theme_hikmah'))
+            . '</th><th scope="col">' . s(get_string('live_col_date', 'theme_hikmah'))
+            . '</th><th scope="col">' . s(get_string('live_col_length', 'theme_hikmah')) . '</th></tr></thead><tbody>';
+        foreach ($items as $item) {
+            $title = s($item['title']);
+            $title = $item['video'] !== '' ? '<a href="' . s($item['video']) . '">' . $title . '</a>' : $title;
+            $slides = $item['slides'] !== ''
+                ? '<a class="hk-reclist__slides" href="' . s($item['slides']) . '">'
+                    . s(get_string('live_recslides', 'theme_hikmah')) . '</a>' : '';
+            $out .= '<tr><td class="hk-reclist__title">' . $title . $slides . '</td><td class="hk-reclist__date">'
+                . s($item['date']) . '</td><td class="hk-reclist__length">' . s($item['length']) . '</td></tr>';
+        }
+        return $out . '</tbody></table></div>';
+    }
+
+    /**
      * Script for a class's own page (mod/bigbluebuttonbn/view.php): after the class, "Join session"
      * becomes "Watch now" (newest playable recording, in the classroom page) or "Recording is being
      * prepared"; recordings get readable names and durations. Empty when nothing applies.
@@ -366,6 +539,7 @@ class live_classes {
         $recordings = array_values(self::in_window($recordings, (int) $room->openingtime, (int) $room->closingtime));
         $choice = self::choose((int) $room->openingtime, $closing, $recordings, $now, 6 * HOURSECS);
         $embed = (bool) get_config('theme_hikmah', 'embedclassroom');
+        $editor = has_capability('mod/bigbluebuttonbn:addinstance', $page->context);
         $cfg = [
             'name' => self::recording_name(
                 format_string($room->name),
@@ -373,20 +547,9 @@ class live_classes {
                 self::session_number((int) $page->course->id, (int) $page->cm->id)
             ),
             'cta' => null,
-            'fmt' => null,
+            // Teachers get readable names in core's table; learners get their own list (learner_list()).
+            'rows' => $editor,
         ];
-        $editor = has_capability('mod/bigbluebuttonbn:addinstance', $page->context);
-        if (!$editor && class_exists(\bbbext_hikmah\local\formats::class)) {
-            // Learners: Video is the main button, Slides a small link, extra formats only when the teacher allows them.
-            $cfg['fmt'] = [
-                'hide' => \bbbext_hikmah\local\formats::hidden_for_learners(\bbbext_hikmah\local\formats::enabled((int) $room->id)),
-                'url' => $embed
-                    ? (new moodle_url('/theme/hikmah/classroom.php', ['id' => $page->cm->id, 'rtype' => 'video']))->out(false)
-                    : '',
-                'watch' => get_string('live_recwatch', 'theme_hikmah'),
-                'slides' => get_string('live_recslides', 'theme_hikmah'),
-            ];
-        }
         if ($embed && in_array($choice['state'], ['ready', 'preparing', 'none'], true)) {
             // Once the recording is ready, Watch now replaces Join for everyone, teachers included.
             $keepjoin = $editor && $choice['state'] !== 'ready';
@@ -411,17 +574,6 @@ if(tr.hasAttribute(done)){return;}var name=tr.querySelector('td.yui3-datatable-c
 if(!name){return;}
 setText(name,c.name);
 tr.setAttribute(done,'1');});}
-function link(tr,t){var a=tr.querySelector('a[id^="recording-play-'+t+'-"]');return a||null;}
-function fmts(){var f=c.fmt;if(!f){return;}d.querySelectorAll('td.yui3-datatable-col-playback').forEach(function(td){
-if(td.hasAttribute('data-hk-fmt')){return;}var vid=link(td,'video'),pre=link(td,'presentation');
-if(!vid&&!pre){return;}td.setAttribute('data-hk-fmt','1');
-f.hide.forEach(function(t){td.querySelectorAll('a[id^="recording-play-'+t+'-"]').forEach(function(x){x.style.display='none';});});
-function go(a,rid,label,cls){a.textContent=label;a.className=cls;a.title=label;
-if(f.url){var u=f.url+'&rid='+rid+'&rtype='+a.id.replace(/^recording-play-([a-z]+)-.*$/,'$1');a.href=u;
-a.addEventListener('click',function(e){e.preventDefault();e.stopImmediatePropagation();location.href=u;},true);}}
-function rid(a){return a.id.replace(/^.*-/,'');}
-if(vid){go(vid,rid(vid),f.watch,'btn btn-primary btn-sm m-1');vid.style.display='inline-block';
-if(pre){go(pre,rid(pre),f.slides,'small d-block ms-1');vid.parentNode.insertBefore(pre,vid.nextSibling);}}});}
 function cta(){var k=c.cta;if(!k||d.querySelector('[data-hk-watchnow]')){return;}
 var box=d.getElementById('bigbluebuttonbn-room-view-action-buttons');
 var joins=d.querySelectorAll('a[data-action="join"]');var el;
@@ -433,7 +585,7 @@ else if(!k.url){return;}
 if(box){box.insertBefore(el,box.firstChild);return;}
 if(!k.keepjoin||k.url){var m=d.querySelector('#region-main [role="main"]')||d.querySelector('#region-main');
 if(m){var h=m.querySelector('.activity-header');m.insertBefore(el,h?h.nextSibling:m.firstChild);}}}
-function run(){rows();fmts();cta();}
+function run(){if(c.rows){rows();}cta();}
 new MutationObserver(run).observe(d.body,{childList:true,subtree:true});run();})(document,
 JS;
         return '<script>' . $js . json_encode($cfg, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ');</script>';

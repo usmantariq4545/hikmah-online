@@ -1708,6 +1708,179 @@
     }
 }
 
+// Site fonts for core's recordings table (it ships Arial) and its paging; teachers' rows stay tidy.
+.mod_bigbluebuttonbn_recordings_table {
+    &,
+    .yui3-datatable,
+    .yui3-datatable-table,
+    .yui3-datatable-paginator,
+    .yui3-datatable-cell,
+    .yui3-datatable-header,
+    .yui3-datatable-liner,
+    button,
+    input,
+    select,
+    a {
+        font-family: inherit;
+    }
+    .yui3-datatable-header {
+        font-size: .8125rem;
+        font-weight: 500;
+        text-transform: none;
+        letter-spacing: 0;
+        white-space: nowrap;
+    }
+    .yui3-datatable-cell {
+        font-size: 1rem;
+        vertical-align: middle;
+        padding: .8rem 1rem;
+    }
+    td.yui3-datatable-col-date,
+    td.yui3-datatable-col-duration {
+        white-space: nowrap;
+    }
+    td.yui3-datatable-col-playback a {
+        font-weight: 500;
+    }
+    td.yui3-datatable-col-actionbar {
+        white-space: nowrap;
+        text-align: end;
+        .yui3-datatable-liner,
+        .yui3-datatable-liner > div {
+            display: inline-flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            gap: .25rem;
+        }
+    }
+}
+// Learners see our own list (live_classes::learner_list()); core's table is hidden once it is in place.
+.hk-reclist-on .mod_bigbluebuttonbn_recordings_table {
+    display: none;
+}
+.hk-reclist {
+    margin-block: 1.25rem;
+    &__heading {
+        margin-block-end: .75rem;
+    }
+    &__empty {
+        color: $hk-muted;
+        margin: 0;
+    }
+    &__table {
+        width: 100%;
+        border: 1px solid $hk-line;
+        border-radius: $hk-radius;
+        border-collapse: separate;
+        border-spacing: 0;
+        overflow: hidden;
+        font-family: inherit;
+        font-size: 1rem;
+        th {
+            padding: .7rem 1rem;
+            background: $hk-paper-2;
+            color: $hk-muted;
+            font-size: .8125rem;
+            font-weight: 500;
+            text-align: start;
+            white-space: nowrap;
+        }
+        td {
+            padding: .85rem 1rem;
+            border-top: 1px solid $hk-line;
+            vertical-align: middle;
+        }
+    }
+    &__title a:first-child {
+        color: $hk-ink;
+        font-weight: 600;
+        text-decoration: none;
+        &:hover,
+        &:focus-visible {
+            text-decoration: underline;
+        }
+    }
+    &__slides {
+        display: block;
+        margin-block-start: .15rem;
+        color: $hk-muted;
+        font-size: .85rem;
+    }
+    &__date,
+    &__length {
+        white-space: nowrap;
+    }
+}
+
+@include media-breakpoint-down(md) {
+    .hk-reclist__table {
+        display: block;
+        border: 0;
+        thead {
+            display: none;
+        }
+        tbody {
+            display: block;
+        }
+        tr {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: .15rem .5rem;
+            margin-block-end: .75rem;
+            padding: .85rem 1rem;
+            border: 1px solid $hk-line;
+            border-radius: $hk-radius;
+            background: #fff;
+        }
+        td {
+            display: block;
+            padding: 0;
+            border: 0;
+        }
+        .hk-reclist__title {
+            flex: 1 0 100%;
+        }
+        .hk-reclist__date,
+        .hk-reclist__length {
+            color: $hk-muted;
+            font-size: .9rem;
+        }
+        .hk-reclist__length::before {
+            content: "\00b7";
+            margin-inline-end: .5rem;
+        }
+        .hk-reclist__title a:first-child,
+        .hk-reclist__slides {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+        }
+    }
+}
+// Live class page: the schedule line, the description and the Watch now row line up on the start edge.
+#page-mod-bigbluebuttonbn-view {
+    .hk-livedates {
+        margin-block: .25rem .75rem;
+    }
+    .activity-description {
+        margin-block-end: 1rem;
+    }
+    #bigbluebuttonbn-room-view-action-buttons {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-start;
+        gap: .5rem;
+        margin-block: .5rem 1.25rem;
+        text-align: start;
+        .btn,
+        .hk-livecta__note {
+            margin: 0 !important; // stylelint-disable-line declaration-no-important
+        }
+    }
+}
+
 // Wide Moodle tables on phones scroll inside themselves instead of pushing the page sideways.
 @include media-breakpoint-down(md) {
     #region-main table.generaltable,
