@@ -152,7 +152,8 @@ class rules {
         }
         // A course minimum grade of 0 means no grade check at all (learners with no grade yet still qualify).
         $courseitem = \grade_item::fetch_course_item($courseid);
-        $gradepass = $rules['grade'] > 0 && $courseitem && $courseitem->grademax > 0 ? round($courseitem->grademax * $rules['grade'] / 100, 5) : null;
+        $gradepass = $rules['grade'] > 0 && $courseitem && $courseitem->grademax > 0
+            ? round($courseitem->grademax * $rules['grade'] / 100, 5) : null;
         $changes = array_merge($changes, self::completion_criteria($course, $required, $gradepass));
 
         // The certificate opens only when the rules are met.
