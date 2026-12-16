@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 — Course creators join new courses as Manager
+
+- `creatornewroleid` = Manager (`050-roles.php`): the site admin is in every new course without showing as its
+  instructor. Live: set with cfg.php; the admin was also added as Manager to the existing courses (17–20) and the
+  Teacher role in the hidden test course 19 removed.
+
 ## 2026-12-16 — Class page leftovers
 
 - Watch now sits on the left under the status text, on desktop and phones. Core's "This room is ready" line is hidden

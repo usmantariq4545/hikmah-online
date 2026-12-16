@@ -174,5 +174,9 @@ if (is_dir($exportdir) && is_writable($exportdir)) {
     }
 }
 
+// Whoever creates a course is enrolled in it as Manager, not Teacher: the site admin then has every new course,
+// and course pages (which list teachers only) do not show them as an instructor (owner, 2026-12-16).
+hk_set('creatornewroleid', $manager);
+
 accesslib_clear_all_caches(true);
 hk_done(__FILE__);
