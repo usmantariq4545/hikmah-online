@@ -227,12 +227,17 @@ class featured {
             $byinstance[$cm->instance] = $cm;
         }
         $rooms = [];
+        $numbers = live_classes::session_numbers((int) $course->id);
         foreach ($records as $record) {
             $cm = $byinstance[$record->id];
             $section = $cm->get_section_info();
-            $name = $section && trim((string) $section->name) !== '' ? $section->name : $cm->name;
+            $topic = $section && trim((string) $section->name) !== '' ? format_string($section->name) : '';
+            $title = $topic !== '' ? $topic : format_string($cm->name);
+            if (isset($numbers[$cm->id])) {
+                $title = live_classes::session_label($numbers[$cm->id], $topic);
+            }
             $rooms[] = [
-                'title' => format_string($name),
+                'title' => $title,
                 'start' => class_exists('\bbbext_hikmah\local\schedule')
                     ? \bbbext_hikmah\local\schedule::start((int) $record->openingtime) : (int) $record->openingtime,
                 'end' => (int) $record->closingtime,

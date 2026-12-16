@@ -43,6 +43,56 @@ class live_classes {
     public const WINDOW_OPEN_ENDED = 12 * HOURSECS;
 
     /**
+     * Each live class of a course numbered by its opening time: course module id => 1, 2, 3...
+     *
+     * Rooms without an opening time get no number. A tie goes to the lower course module id. The numbers
+     * follow the dates, so moving a class renumbers the course. One query: lists call this once.
+     *
+     * @param int $courseid
+     * @return array<int, int> cm id => session number
+     */
+    public static function session_numbers(int $courseid): array {
+        global $DB;
+        $rows = $DB->get_records_sql(
+            'SELECT cm.id AS cmid, b.openingtime
+               FROM {bigbluebuttonbn} b
+               JOIN {course_modules} cm ON cm.instance = b.id
+               JOIN {modules} m ON m.id = cm.module AND m.name = :mod
+              WHERE b.course = :course AND b.openingtime > 0 AND cm.deletioninprogress = 0
+           ORDER BY b.openingtime ASC, cm.id ASC',
+            ['mod' => 'bigbluebuttonbn', 'course' => $courseid]
+        );
+        $numbers = [];
+        foreach (array_keys($rows) as $cmid) {
+            $numbers[(int) $cmid] = count($numbers) + 1;
+        }
+        return $numbers;
+    }
+
+    /**
+     * The number of one live class in its course (1 = earliest), or null when it has no opening time.
+     *
+     * @param int $courseid
+     * @param int $cmid
+     * @return int|null
+     */
+    public static function session_number(int $courseid, int $cmid): ?int {
+        return self::session_numbers($courseid)[$cmid] ?? null;
+    }
+
+    /**
+     * "Session 2", or "Session 2 · $suffix" when a suffix is given.
+     *
+     * @param int $number
+     * @param string $suffix
+     * @return string
+     */
+    public static function session_label(int $number, string $suffix = ''): string {
+        $label = get_string('live_session', 'theme_hikmah', $number);
+        return $suffix === '' ? $label : $label . ' · ' . $suffix;
+    }
+
+    /**
      * Button HTML per course module id, for the live classes the user can see.
      *
      * @param stdClass $course
@@ -85,21 +135,24 @@ class live_classes {
             $recordings[$recording->bigbluebuttonbnid][] = $recording;
         }
         $embed = (bool) get_config('theme_hikmah', 'embedclassroom');
+        $numbers = self::session_numbers((int) $course->id);
 
         $out = [];
         foreach ($rooms as $room) {
             $cm = $cms[$room->id];
+            $session = $numbers[$cm->id] ?? null;
+            $named = $session ? ['title' => self::session_label($session)] : [];
             $joinurl = $embed ? new moodle_url('/theme/hikmah/classroom.php', ['id' => $cm->id])
                 : new moodle_url('/mod/bigbluebuttonbn/view.php', ['id' => $cm->id]);
             $dates = self::dates($room, $now);
             if ($now < $room->openingtime) {
-                $out[$cm->id] = ['state' => 'upcoming', 'dates' => $dates,
+                $out[$cm->id] = $named + ['state' => 'upcoming', 'dates' => $dates,
                     'html' => self::chip('upcoming', get_string('live_upcoming', 'theme_hikmah'))
                         . self::button($joinurl, get_string('live_join', 'theme_hikmah'), 'hk-btn--ghost')];
                 continue;
             }
             if ($now <= $room->closingtime) {
-                $out[$cm->id] = ['state' => 'live', 'dates' => $dates,
+                $out[$cm->id] = $named + ['state' => 'live', 'dates' => $dates,
                     'html' => self::chip('live', get_string('dash_livenow', 'theme_hikmah'))
                         . self::button($joinurl, get_string('live_joinnow', 'theme_hikmah'), 'hk-btn--sun')];
                 continue;
@@ -125,7 +178,8 @@ class live_classes {
                 ) . '</span>';
             }
             $out[$cm->id] = ['state' => 'done', 'dates' => $dates,
-                'title' => get_string('live_recordingtitle', 'theme_hikmah'),
+                'title' => $session ? self::session_label($session, get_string('live_recordingtitle', 'theme_hikmah'))
+                    : get_string('live_recordingtitle', 'theme_hikmah'),
                 'html' => self::chip('done', get_string('live_held', 'theme_hikmah')) . $html];
         }
         return $out;
@@ -267,11 +321,12 @@ class live_classes {
      *
      * @param string $classname the class title
      * @param int $start when the class started
+     * @param int|null $session the class's session number: "Session 1 – Mon 14 Dec 2026"
      * @return string
      */
-    public static function recording_name(string $classname, int $start): string {
+    public static function recording_name(string $classname, int $start, ?int $session = null): string {
         return get_string('live_recname', 'theme_hikmah', [
-            'name' => $classname,
+            'name' => $session ? self::session_label($session) : $classname,
             'date' => userdate($start, get_string('live_recdateformat', 'theme_hikmah')),
         ]);
     }
@@ -312,7 +367,11 @@ class live_classes {
         $choice = self::choose((int) $room->openingtime, $closing, $recordings, $now, 6 * HOURSECS);
         $embed = (bool) get_config('theme_hikmah', 'embedclassroom');
         $cfg = [
-            'name' => self::recording_name(format_string($room->name), self::start($room)),
+            'name' => self::recording_name(
+                format_string($room->name),
+                self::start($room),
+                self::session_number((int) $page->course->id, (int) $page->cm->id)
+            ),
             'cta' => null,
             'fmt' => null,
         ];
@@ -481,7 +540,8 @@ JS;
     }
 
     /**
-     * "Class recording" on a held live class's own page (editors keep the real name), else null.
+     * The heading of a live class's own page (editors keep the real name): "Session 1 · Class recording" once held,
+     * "Session 1" before, and plain "Class recording" for a held class without a number. Otherwise null.
      *
      * @param \moodle_page $page
      * @return string|null
@@ -492,8 +552,15 @@ JS;
             return null;
         }
         $room = $DB->get_record('bigbluebuttonbn', ['id' => $page->cm->instance], 'openingtime, closingtime');
-        $held = $room && $room->openingtime > 0
-            && time() > self::end((int) $room->openingtime, (int) $room->closingtime);
-        return $held ? get_string('live_recordingtitle', 'theme_hikmah') : null;
+        if (!$room || $room->openingtime <= 0) {
+            return null;
+        }
+        $session = self::session_number((int) $page->course->id, (int) $page->cm->id);
+        $held = time() > self::end((int) $room->openingtime, (int) $room->closingtime);
+        $rec = get_string('live_recordingtitle', 'theme_hikmah');
+        if ($session) {
+            return $held ? self::session_label($session, $rec) : self::session_label($session);
+        }
+        return $held ? $rec : null;
     }
 }
