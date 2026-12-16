@@ -1836,10 +1836,13 @@
         td {
             display: block;
             padding: 0;
-            border: 0;
+            border: 0 !important; // stylelint-disable-line declaration-no-important
         }
         .hk-reclist__title {
+            display: flex;
             flex: 1 0 100%;
+            flex-direction: column;
+            align-items: flex-start;
         }
         .hk-reclist__date,
         .hk-reclist__length {
@@ -1866,11 +1869,23 @@
     .activity-description {
         margin-block-end: 1rem;
     }
+    // Core puts the button box beside the status text (right on wide screens, centred on phones): stack them.
+    #bigbluebuttonbn-room-view {
+        flex-direction: column !important; // stylelint-disable-line declaration-no-important
+        align-items: flex-start;
+    }
+    #bigbluebuttonbn-view-action-button-box {
+        margin: 0 !important; // stylelint-disable-line declaration-no-important
+    }
+    // Once Watch now is there, "This room is ready. You can join the session now." is wrong.
+    #bigbluebuttonbn-room-view:has(a[data-hk-watchnow]) #bigbluebuttonbn-status-bar {
+        display: none;
+    }
     #bigbluebuttonbn-room-view-action-buttons {
         display: flex;
         flex-wrap: wrap;
-        align-items: center;
         justify-content: flex-start;
+        align-items: flex-start;
         gap: .5rem;
         margin-block: .5rem 1.25rem;
         text-align: start;
