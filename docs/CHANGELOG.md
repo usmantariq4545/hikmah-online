@@ -9,6 +9,12 @@
   Background re-rendered (`scripts/dev/make_certificate_bg.py`); layout `2026-12-16.1`.
 - Live data: the Islamic Ruling certificate's description read "Test coursecertificate 1" (test-data default);
   replaced, and the course script now sets it.
+## 2026-12-16 — Certificate rules: 0 means "no check" (recorded courses)
+
+- A course's minimum attendance of 0 leaves the attendance register out of the certificate rules (no attendance
+  completion, no attendance grade condition), and a minimum course grade of 0 drops the grade check. Used for "The
+  World Behind an Islamic Ruling", which is now sold as recorded: watching the classes and the feedback are enough.
+  PHPUnit case added.
 
 ## 2026-12-16 — Class page leftovers
 
