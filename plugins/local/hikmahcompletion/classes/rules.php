@@ -109,9 +109,11 @@ class rules {
             $changes[] = 'completion tracking on';
         }
 
-        // The register: grade to pass = attendance minimum, completed by passing.
+        // The register: grade to pass = attendance minimum, completed by passing. A course minimum of 0
+        // (a recorded course) leaves the register out of the rules, so watching the recordings is enough.
         $attendanceitem = null;
-        if ($attendancecm = self::first_cm($modinfo, 'attendance')) {
+        $attendancecm = self::first_cm($modinfo, 'attendance');
+        if ($attendancecm && $rules['attendance'] > 0) {
             $attendanceitem = \grade_item::fetch(['courseid' => $courseid, 'itemtype' => 'mod', 'itemmodule' => 'attendance',
                 'iteminstance' => $attendancecm->instance, 'itemnumber' => 0]);
             if ($attendanceitem && $attendanceitem->grademax > 0) {
@@ -145,8 +147,12 @@ class rules {
 
         // Course completion: every tracked activity (the certificate aside) and the minimum course grade.
         $required = array_map(static fn($cm) => $cm->modname, self::required($modinfo));
+        if ($attendancecm && $rules['attendance'] === 0) {
+            unset($required[$attendancecm->id]);
+        }
+        // A course minimum grade of 0 means no grade check at all (learners with no grade yet still qualify).
         $courseitem = \grade_item::fetch_course_item($courseid);
-        $gradepass = $courseitem && $courseitem->grademax > 0 ? round($courseitem->grademax * $rules['grade'] / 100, 5) : null;
+        $gradepass = $rules['grade'] > 0 && $courseitem && $courseitem->grademax > 0 ? round($courseitem->grademax * $rules['grade'] / 100, 5) : null;
         $changes = array_merge($changes, self::completion_criteria($course, $required, $gradepass));
 
         // The certificate opens only when the rules are met.

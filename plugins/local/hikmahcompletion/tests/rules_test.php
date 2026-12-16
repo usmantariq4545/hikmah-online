@@ -75,4 +75,38 @@ final class rules_test extends \advanced_testcase {
         $this->assertSame('&', $availability->op);
         $this->assertContains($quiz->cmid, array_column($availability->c, 'cm'));
     }
+
+    /**
+     * Minimums of 0 (a recorded course): no attendance and no grade check, so watching is enough.
+     */
+    public function test_zero_minimums_drop_attendance_and_grade(): void {
+        global $DB;
+        $this->resetAfterTest();
+        foreach (['mod_coursecertificate', 'mod_attendance'] as $component) {
+            if (!\core_component::get_component_directory($component)) {
+                $this->markTestSkipped("$component is not installed.");
+            }
+        }
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator();
+        $fields = $generator->get_plugin_generator('core_customfield');
+        $category = $fields->create_category(['component' => 'core_course', 'area' => 'course']);
+        foreach ([rules::FIELD_GRADE, rules::FIELD_ATTENDANCE] as $shortname) {
+            $fields->create_field(['categoryid' => $category->get('id'), 'type' => 'text', 'shortname' => $shortname]);
+        }
+        $course = $generator->create_course(['enablecompletion' => 1]);
+        $page = $generator->create_module('page', ['course' => $course->id, 'completion' => 2, 'completionview' => 1]);
+        $register = $generator->create_module('attendance', ['course' => $course->id, 'grade' => 100]);
+        $template = $generator->get_plugin_generator('tool_certificate')->create_template((object) ['name' => 'T']);
+        $certificate = $generator->create_module('coursecertificate', ['course' => $course->id,
+            'template' => $template->get_id()]);
+
+        rules::save($course->id, 0, 0);
+        rules::sync($course->id);
+
+        $availability = json_decode($DB->get_field('course_modules', 'availability', ['id' => $certificate->cmid]));
+        $this->assertContains($page->cmid, array_column($availability->c, 'cm'));
+        $this->assertNotContains($register->cmid, array_column($availability->c, 'cm'));
+        $this->assertNotContains('grade', array_column($availability->c, 'type'));
+    }
 }
