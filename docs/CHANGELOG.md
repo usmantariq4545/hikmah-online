@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-16 — Watch now opens the class, not a short re-join
+
+- With more than one playable recording in the class window, Watch now picks the longest (BigBlueButton's end minus
+  start time) instead of the newest; if no length is known it stays the newest. PHPUnit case added.
+
 ## 2026-12-16 — Recordings: a clean list for learners, tidy class page
 
 - Learners no longer get core's recordings table patched in the browser. The class page builds its own list on the
