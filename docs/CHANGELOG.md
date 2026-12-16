@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-16 — Recordings: a clean list for learners, tidy class page
+
+- Learners no longer get core's recordings table patched in the browser. The class page builds its own list on the
+  server (`live_classes::learner_list()`, from `recording::get_recordings_for_instance`): playable recordings inside the
+  class window and longer than 0 minutes, as Recording | Date | Length. The title ("Session 1 – Mon 14 Dec 2026") links
+  to the in-portal video; "Slides" is a small muted link under it. Core's table is hidden by CSS once the list is in place
+  (and stays if the list cannot be built). Own empty state "No recordings yet.". Cards on phones.
+- Teachers keep core's table, restyled in the site fonts (no Arial), no-wrap date and length, toolbar icons in one line.
+  The learner Watch recording button and format rewrite are gone from the page script (the top Watch now stays).
+- The page header shows one schedule line ("Mon 14 Dec 2026 · 03:00 PM–04:20 PM", viewer's time zone) instead of
+  "Started … Duration …". The description loses "The recording appears here a few hours after the class." and any
+  typed "… is live here on …" sentence on screen only (nothing saved). Watch now sits left under the description.
+- New strings `live_col_*`, `live_recordings`, `live_schedule`, `live_staleintro`; version bump. Builds on PR #136.
+
 ## 2026-12-15 — Live classes are named "Session N"
 
 - Every class that has an opening time is numbered by date within its course (`live_classes::session_numbers()`, one

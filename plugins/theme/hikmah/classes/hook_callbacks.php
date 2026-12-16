@@ -307,8 +307,11 @@ class hook_callbacks {
                 ) . ');</script>');
         }
         if (self::is_active() && str_starts_with($PAGE->pagetype, 'mod-bigbluebuttonbn-')) {
-            // The recordings table: date, duration and "No recordings yet." in the page language.
-            $hook->add_html(\theme_hikmah\local\live_classes::table_script($PAGE));
+            // Learners get our own recordings list; teachers (and a learner whose list failed) get core's table
+            // with the date, duration and "No recordings yet." in the page language.
+            $list = $PAGE->pagetype === 'mod-bigbluebuttonbn-view' ? \theme_hikmah\local\live_classes::learner_list($PAGE) : '';
+            $hook->add_html($list !== '' ? $list : \theme_hikmah\local\live_classes::table_script($PAGE));
+            $hook->add_html(\theme_hikmah\local\live_classes::intro_script());
             // The class's own page says "Starts … · Duration …" like the course page, not "Opened / Closed".
             $room = $PAGE->cm ? $DB->get_record('bigbluebuttonbn', ['id' => $PAGE->cm->instance], 'id, openingtime, closingtime')
                 : null;
@@ -317,7 +320,7 @@ class hook_callbacks {
                     . ' .activity-header [data-region="activity-dates"]\');'
                     . 'if(r){r.innerHTML=\'<div class="hk-livedates">\'+h+"</div>";}})'
                     . '(document,' . json_encode(
-                        \theme_hikmah\local\live_classes::dates($room),
+                        \theme_hikmah\local\live_classes::schedule_line($room),
                         JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
                     ) . ');</script>');
             }
