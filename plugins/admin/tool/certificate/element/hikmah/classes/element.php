@@ -118,8 +118,32 @@ class element extends \tool_certificate\element {
     public function render($pdf, $preview, $user, $issue) {
         $courseid = (int) ($issue->courseid ?? 0);
         $time = (!$preview && !empty($issue->timecreated)) ? (int) $issue->timecreated : time();
-        $html = $this->build_html($this->get_field(), $user, $courseid, $time, $preview);
+        $field = $this->get_field();
+        $html = $this->build_html($field, $user, $courseid, $time, $preview);
+        if ($field === self::FIELD_COURSE) {
+            $html = $this->fit_one_line($pdf, $html);
+        }
         \tool_certificate\element_helper::render_content($pdf, $this, $html);
+    }
+
+    /**
+     * Shrinks the course name so it stays on one line: a second line would run into the sub-line below it.
+     *
+     * @param \pdf $pdf
+     * @param string $html the course name HTML
+     * @return string
+     */
+    protected function fit_one_line($pdf, string $html): string {
+        $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        [$font, $attr] = \tool_certificate\element_helper::get_font($this);
+        $size = (float) $this->get_fontsize();
+        $room = (float) $this->get_width() - 4; // Margin for the highlight box padding.
+        $width = $pdf->GetStringWidth($text, $font, $attr, $size);
+        if ($room <= 0 || $width <= $room) {
+            return $html;
+        }
+        $fitted = max(14, floor($size * $room / $width * 10) / 10);
+        return '<span style="font-size:' . $fitted . 'pt">' . $html . '</span>';
     }
 
     /**
@@ -226,11 +250,28 @@ class element extends \tool_certificate\element {
             $teacher = $contact['username'];
             break;
         }
-        $dates = $this->format_range((int) $course->startdate, (int) $course->enddate);
+        [$first, $last] = $this->class_dates($course);
+        $dates = $this->format_range($first, $last);
         if ($teacher === '' || $dates === '') {
             return $generic;
         }
         return get_string('subline_live', 'certificateelement_hikmah', ['teacher' => $teacher, 'dates' => $dates]);
+    }
+
+    /**
+     * First and last live class of the course (BigBlueButton opening times), else the course start and end dates.
+     *
+     * @param \stdClass $course
+     * @return int[] [first, last]
+     */
+    protected function class_dates(\stdClass $course): array {
+        global $DB;
+        $range = $DB->get_record_sql('SELECT MIN(openingtime) AS first, MAX(openingtime) AS last FROM {bigbluebuttonbn}
+            WHERE course = ? AND openingtime > 0', [$course->id]);
+        if ($range && (int) $range->first > 0) {
+            return [(int) $range->first, (int) $range->last];
+        }
+        return [(int) $course->startdate, (int) $course->enddate];
     }
 
     /**
@@ -240,7 +281,7 @@ class element extends \tool_certificate\element {
      * @return string
      */
     protected function format_date(int $time): string {
-        $tz = \core_date::get_default_php_timezone();
+        $tz = \core_date::get_server_timezone();
         return (int) userdate($time, '%d', $tz) . ' ' . userdate($time, '%B %Y', $tz);
     }
 
@@ -255,7 +296,7 @@ class element extends \tool_certificate\element {
         if ($start <= 0) {
             return '';
         }
-        $tz = \core_date::get_default_php_timezone();
+        $tz = \core_date::get_server_timezone();
         $day = function (int $t) use ($tz): int {
             return (int) userdate($t, '%d', $tz);
         };

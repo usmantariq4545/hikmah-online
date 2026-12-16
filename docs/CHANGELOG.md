@@ -5,6 +5,15 @@
 - `creatornewroleid` = Manager (`050-roles.php`): the site admin is in every new course without showing as its
   instructor. Live: set with cfg.php; the admin was also added as Manager to the existing courses (17–20) and the
   Teacher role in the hidden test course 19 removed.
+## 2026-12-16 — Certificate: title on one line, right dates, no "Hikmah Institute"
+
+- The course name shrinks to fit one line (it wrapped into the sub-line below on long names).
+- The sub-line dates come from the course's live classes (first to last), in the site timezone; before, they used the
+  course start date in UTC, so the Islamic Ruling course showed 13 December instead of 14–16 December.
+- "Hikmah Institute" removed from the header; the course category sits beside the logo, centred on the divider.
+  Background re-rendered (`scripts/dev/make_certificate_bg.py`); layout `2026-12-16.1`.
+- Live data: the Islamic Ruling certificate's description read "Test coursecertificate 1" (test-data default);
+  replaced, and the course script now sets it.
 ## 2026-12-16 — Certificate rules: 0 means "no check" (recorded courses)
 
 - A course's minimum attendance of 0 leaves the attendance register out of the certificate rules (no attendance
