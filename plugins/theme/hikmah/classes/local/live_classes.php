@@ -400,6 +400,10 @@ JS;
             $inside = self::in_window($rows, (int) $room->openingtime, (int) $room->closingtime);
             $instance = \mod_bigbluebuttonbn\instance::get_from_cmid((int) $page->cm->id);
             $recordings = \mod_bigbluebuttonbn\recording::get_recordings_for_instance($instance);
+            if (!$recordings && $inside) {
+                // The server did not answer (or lists nothing) although the site knows of recordings: core's table decides.
+                return '';
+            }
             $items = self::list_items($recordings, $inside, $page, $room);
         } catch (\Throwable $e) {
             debugging('Hikmah recordings list failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
@@ -431,14 +435,18 @@ JS;
         $items = [];
         foreach ($recordings as $recording) {
             $id = (int) $recording->get('id');
-            if (!isset($inside[$id]) || !in_array((int) $inside[$id]->status, self::PLAYABLE, true)) {
+            if (
+                !isset($inside[$id]) || !in_array((int) $inside[$id]->status, self::PLAYABLE, true)
+                    || !$recording->get('published')
+            ) {
                 continue;
             }
             $urls = [];
             $minutes = 0;
             foreach ((array) $recording->get('playbacks') as $key => $playback) {
                 $type = (string) ($playback['type'] ?? $key);
-                $urls[$type] = (string) ($playback['url'] ?? '');
+                $url = $playback['url'] ?? '';
+                $urls[$type] = $url instanceof moodle_url ? $url->out(false) : (string) $url;
                 $minutes = max($minutes, (int) ($playback['length'] ?? 0));
             }
             if ($minutes <= 0) {
