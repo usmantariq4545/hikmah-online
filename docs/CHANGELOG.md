@@ -5,6 +5,12 @@
 - `creatornewroleid` = Manager (`050-roles.php`): the site admin is in every new course without showing as its
   instructor. Live: set with cfg.php; the admin was also added as Manager to the existing courses (17–20) and the
   Teacher role in the hidden test course 19 removed.
+## 2026-12-16 — Certificate rules: 0 means "no check" (recorded courses)
+
+- A course's minimum attendance of 0 leaves the attendance register out of the certificate rules (no attendance
+  completion, no attendance grade condition), and a minimum course grade of 0 drops the grade check. Used for "The
+  World Behind an Islamic Ruling", which is now sold as recorded: watching the classes and the feedback are enough.
+  PHPUnit case added.
 
 ## 2026-12-16 — Class page leftovers
 
