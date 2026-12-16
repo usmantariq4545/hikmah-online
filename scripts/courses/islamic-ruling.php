@@ -284,7 +284,8 @@ try {
     }
 
     if (!$find('coursecertificate', 3, 'Your certificate')) {
-        $add('coursecertificate', 3, ['name' => 'Your certificate', 'template' => $template->id]);
+        $add('coursecertificate', 3, ['name' => 'Your certificate', 'template' => $template->id,
+            'intro' => '<p>Your certificate of completion. It opens once you have completed the course.</p>']);
     }
 
     // ---- Completion rules: every tracked activity (the feedback included) + minimum grade + minimum attendance;
