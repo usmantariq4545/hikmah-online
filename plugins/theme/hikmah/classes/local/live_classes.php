@@ -157,11 +157,14 @@ class live_classes {
                         . self::button($joinurl, get_string('live_joinnow', 'theme_hikmah'), 'hk-btn--sun')];
                 continue;
             }
+            $inside = self::in_window($recordings[$room->id] ?? [], (int) $room->openingtime, (int) $room->closingtime);
             $choice = self::choose(
                 $room->openingtime,
                 $room->closingtime,
-                self::in_window($recordings[$room->id] ?? [], (int) $room->openingtime, (int) $room->closingtime),
-                $now
+                $inside,
+                $now,
+                0,
+                self::lengths((int) $cm->id, $inside)
             );
             if ($choice['state'] === 'ready') {
                 $playurl = $embed
@@ -269,10 +272,40 @@ class live_classes {
     }
 
     /**
+     * Lengths of a room's recordings from BigBlueButton's metadata. Asked for only when there is more than one
+     * playable recording to choose between.
+     *
+     * @param int $cmid the live class
+     * @param stdClass[] $recordings recording rows of the class, each with status
+     * @return int[] recording id => seconds; empty when not needed or the server does not answer
+     */
+    private static function lengths(int $cmid, array $recordings): array {
+        $playable = array_filter($recordings, fn($r) => in_array((int) $r->status, self::PLAYABLE, true));
+        if (count($playable) < 2) {
+            return [];
+        }
+        $lengths = [];
+        try {
+            $instance = \mod_bigbluebuttonbn\instance::get_from_cmid($cmid);
+            foreach (\mod_bigbluebuttonbn\recording::get_recordings_for_instance($instance) as $recording) {
+                // Both times are in milliseconds.
+                $seconds = intdiv((int) $recording->get('endtime') - (int) $recording->get('starttime'), 1000);
+                if ($seconds > 0) {
+                    $lengths[(int) $recording->get('id')] = $seconds;
+                }
+            }
+        } catch (\Throwable $e) {
+            debugging('Hikmah recording lengths failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+        return $lengths;
+    }
+
+    /**
      * Which stage a scheduled class is in, and which recording to open once it is over.
      *
-     * "upcoming" and "live" keep the Join button. After the class: "ready" (rid = newest playable
-     * recording), "preparing" (recordings exist but none can be played yet) or "none" (no recording).
+     * "upcoming" and "live" keep the Join button. After the class: "ready" (rid = longest playable
+     * recording, so a short re-join after class does not beat the class itself; the newest one when no
+     * length is known), "preparing" (recordings exist but none can be played yet) or "none" (no recording).
      * With $grace seconds, a class that ended less than that long ago and has no recording yet is
      * "preparing" rather than "none", because BigBlueButton adds the recording some time after the end.
      *
@@ -281,19 +314,36 @@ class live_classes {
      * @param stdClass[] $recordings recordings of the room, newest first, each with id and status
      * @param int $now current time
      * @param int $grace seconds after the end during which a missing recording still counts as being prepared
+     * @param int[] $lengths recording id => length in seconds, where known
      * @return array{state: string, rid: int}
      */
-    public static function choose(int $opening, int $closing, array $recordings, int $now, int $grace = 0): array {
+    public static function choose(
+        int $opening,
+        int $closing,
+        array $recordings,
+        int $now,
+        int $grace = 0,
+        array $lengths = []
+    ): array {
         if ($now < $opening) {
             return ['state' => 'upcoming', 'rid' => 0];
         }
         if ($now <= $closing) {
             return ['state' => 'live', 'rid' => 0];
         }
+        $rid = 0;
+        $best = -1;
         foreach ($recordings as $recording) {
-            if (in_array((int) $recording->status, self::PLAYABLE, true)) {
-                return ['state' => 'ready', 'rid' => (int) $recording->id];
+            if (!in_array((int) $recording->status, self::PLAYABLE, true)) {
+                continue;
             }
+            $length = $lengths[(int) $recording->id] ?? 0;
+            if ($length > $best) {
+                [$rid, $best] = [(int) $recording->id, $length];
+            }
+        }
+        if ($rid) {
+            return ['state' => 'ready', 'rid' => $rid];
         }
         $preparing = $recordings || $now - $closing < $grace;
         return ['state' => $preparing ? 'preparing' : 'none', 'rid' => 0];
@@ -537,7 +587,8 @@ JS;
             'id, status, timecreated'
         ));
         $recordings = array_values(self::in_window($recordings, (int) $room->openingtime, (int) $room->closingtime));
-        $choice = self::choose((int) $room->openingtime, $closing, $recordings, $now, 6 * HOURSECS);
+        $lengths = self::lengths((int) $page->cm->id, $recordings);
+        $choice = self::choose((int) $room->openingtime, $closing, $recordings, $now, 6 * HOURSECS, $lengths);
         $embed = (bool) get_config('theme_hikmah', 'embedclassroom');
         $editor = has_capability('mod/bigbluebuttonbn:addinstance', $page->context);
         $cfg = [

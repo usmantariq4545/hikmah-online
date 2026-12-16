@@ -50,6 +50,17 @@ final class live_classes_test extends \advanced_testcase {
         $this->assertSame(['state' => 'ready', 'rid' => 4], live_classes::choose(1000, 2000, $recs, 2001));
     }
 
+    public function test_choose_after_prefers_longest(): void {
+        // Newest first: a 6-minute re-join after class must not beat the class itself.
+        $recs = [$this->rec(20, 2), $this->rec(19, 2)];
+        $this->assertSame(19, live_classes::choose(1000, 2000, $recs, 5000, 0, [20 => 360, 19 => 6180])['rid']);
+        // No lengths known: newest playable.
+        $this->assertSame(20, live_classes::choose(1000, 2000, $recs, 5000)['rid']);
+        // A longer recording that cannot be played yet is not picked.
+        $recs = [$this->rec(20, 2), $this->rec(19, 1)];
+        $this->assertSame(20, live_classes::choose(1000, 2000, $recs, 5000, 0, [20 => 360, 19 => 6180])['rid']);
+    }
+
     public function test_choose_after_not_ready(): void {
         $this->assertSame(['state' => 'preparing', 'rid' => 0], live_classes::choose(1000, 2000, [$this->rec(1, 1)], 5000));
         $this->assertSame(['state' => 'none', 'rid' => 0], live_classes::choose(1000, 2000, [], 5000));
