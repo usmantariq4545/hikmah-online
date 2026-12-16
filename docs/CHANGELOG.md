@@ -9,7 +9,7 @@
   (and stays if the list cannot be built). Own empty state "No recordings yet.". Cards on phones.
 - Teachers keep core's table, restyled in the site fonts (no Arial), no-wrap date and length, toolbar icons in one line.
   The learner Watch recording button and format rewrite are gone from the page script (the top Watch now stays).
-- The page header shows one schedule line ("Mon 14 Dec 2026 · 03:00 PM–04:20 PM", viewer's time zone) instead of
+- The page header shows one schedule line ("Mon 14 Dec 2026 · 3:00 PM–4:20 PM", viewer's time zone) instead of
   "Started … Duration …". The description loses "The recording appears here a few hours after the class." and any
   typed "… is live here on …" sentence on screen only (nothing saved). Watch now sits left under the description.
 - New strings `live_col_*`, `live_recordings`, `live_schedule`, `live_staleintro`; version bump. Builds on PR #136.
