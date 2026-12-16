@@ -205,6 +205,8 @@ final class live_classes_test extends \advanced_testcase {
         set_config('earlyopen', 0, 'bbbext_hikmah');
         $room = (object) ['openingtime' => $start, 'closingtime' => $start + 4800];
         $this->assertSame('Mon 14 Dec 2026 · 3:00 PM–4:20 PM', live_classes::schedule_line($room));
+        $room->closingtime = 0;
+        $this->assertSame('Mon 14 Dec 2026 · 3:00 PM', live_classes::schedule_line($room));
         $intro = live_classes::intro_script();
         $this->assertStringContainsString('The recording appears here a few hours after the class.', $intro);
         $this->assertStringContainsString('live here on', $intro);

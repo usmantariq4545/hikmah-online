@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-16 — Class page leftovers
+
+- Watch now sits on the left under the status text, on desktop and phones. Core's "This room is ready" line is hidden
+  once Watch now is there.
+- A class with no end time shows "date · start time" instead of Moodle's "Opened:".
+- Phone recordings card: "Slides" under the title, no boxes around the cells.
+- Live data: class 21 (Session 2) got its missing end time, and the stale recording sentence was removed from classes
+  20 and 21 (`fix-live-classes.php`, limited to those two).
+
 ## 2026-12-16 — Watch now opens the class, not a short re-join
 
 - With more than one playable recording in the class window, Watch now picks the longest (BigBlueButton's end minus

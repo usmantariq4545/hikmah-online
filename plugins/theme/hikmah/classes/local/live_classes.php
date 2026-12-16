@@ -390,8 +390,13 @@ class live_classes {
     public static function schedule_line(stdClass $room): string {
         $start = self::start($room);
         $time = get_string('strftimetime', 'langconfig');
+        $date = userdate($start, get_string('live_recdateformat', 'theme_hikmah'));
+        if ((int) $room->closingtime <= (int) $room->openingtime) {
+            // No end time saved: say when it started and nothing more.
+            return $date . ' · ' . userdate($start, $time);
+        }
         return get_string('live_schedule', 'theme_hikmah', [
-            'date' => userdate($start, get_string('live_recdateformat', 'theme_hikmah')),
+            'date' => $date,
             'from' => userdate($start, $time),
             'to' => userdate((int) $room->closingtime, $time),
         ]);

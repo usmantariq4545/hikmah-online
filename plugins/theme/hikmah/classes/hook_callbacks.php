@@ -315,7 +315,7 @@ class hook_callbacks {
             // The class's own page says "Starts … · Duration …" like the course page, not "Opened / Closed".
             $room = $PAGE->cm ? $DB->get_record('bigbluebuttonbn', ['id' => $PAGE->cm->instance], 'id, openingtime, closingtime')
                 : null;
-            if ($room && $room->openingtime > 0 && $room->closingtime > $room->openingtime) {
+            if ($room && $room->openingtime > 0) {
                 $hook->add_html('<script>(function(d,h){var r=d.querySelector(\'#page-header [data-region="activity-dates"],'
                     . ' .activity-header [data-region="activity-dates"]\');'
                     . 'if(r){r.innerHTML=\'<div class="hk-livedates">\'+h+"</div>";}})'
