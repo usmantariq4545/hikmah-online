@@ -33,7 +33,7 @@ foreach (['coursecertificate'] as $module) {
 const HIKMAH_CERT_TEMPLATE = 'Hikmah Online — Standard certificate';
 // Version of the layout below, stored in core/hikmah_cert_layout when it is applied. Bumping it no longer
 // rebuilds a template that has elements; it only prints a note (see the header).
-const HIKMAH_CERT_LAYOUT = '2026-12-01.1';
+const HIKMAH_CERT_LAYOUT = '2026-12-16.1';
 
 // PDF fonts. Moodle only reads a custom font folder ($CFG->dataroot/fonts) when it also holds the standard
 // TCPDF fonts, so those are copied in first. Jost 500 and Inter 400/600 (SIL OFL, static instances in
@@ -125,9 +125,9 @@ if (!class_exists('\certificateelement_hikmah\element')) {
         return json_encode(['field' => $what]);
     };
     $elements = [
-        // Header line under HIKMAH INSTITUTE: the course category, white.
+        // Header line beside the logo: the course category, white, centred on the divider.
         ['hikmah', 'Header course line', ['data' => $field('category'), 'font' => 'hikmahjost500', 'fontsize' => 16.5,
-            'colour' => '#ffffff', 'posx' => 93.1, 'posy' => 31.75, 'width' => 120, 'refpoint' => 0]],
+            'colour' => '#ffffff', 'posx' => 93.1, 'posy' => 29, 'width' => 120, 'refpoint' => 0]],
         ['hikmah', 'Learner name', ['data' => $field('name'), 'font' => 'hikmahjost500', 'fontsize' => 36,
             'colour' => $ink, 'posx' => $left, 'posy' => 76.2, 'width' => 185, 'refpoint' => 0]],
         ['text', 'Completed', ['data' => 'has successfully completed the online course', 'font' => 'hikmahinter400',
