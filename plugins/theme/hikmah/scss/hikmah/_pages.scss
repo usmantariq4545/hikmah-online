@@ -2257,3 +2257,10 @@
 .path-report-progress #region-main {
     overflow-x: auto;
 }
+
+// Gradebook: Moodle pins the "Overall average" row to the bottom of the window, where it floats over the learners'
+// rows (owner, 2026-12-17). It stays at the end of the table instead.
+.gradereport-grader-table tr.pinned {
+    // stylelint-disable-next-line declaration-no-important
+    position: static !important;
+}

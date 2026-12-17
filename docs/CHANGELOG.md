@@ -5,6 +5,7 @@
 - `_pages.scss`: wide tables (attendance report, completion and progress reports) scroll
   sideways inside the content box instead of spilling past it and making the whole page scroll. The gradebook is
   left as Moodle has it (its pinned "Overall average" row would cover the last learner).
+- Gradebook: the "Overall average" row stays at the end of the table instead of floating over learners' rows.
 
 ## 2026-12-17 — New footer wording and links
 
