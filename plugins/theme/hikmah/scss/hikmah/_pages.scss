@@ -2247,13 +2247,11 @@
 }
 
 // Wide tables scroll sideways inside their box instead of spilling past it (owner, 2026-12-17). The attendance
-// report turns off Bootstrap's scrolling, the grader report and the completion reports have none of their own.
+// report turns off Bootstrap's scrolling, the completion reports have none of their own. The grader report is left as
+// Moodle has it: inside a scrolling box its pinned "Overall average" row covers the last learner.
 #region-main .table-responsive {
     // stylelint-disable-next-line declaration-no-important
     overflow-x: auto !important;
-}
-#region-main .gradeparent {
-    overflow-x: auto;
 }
 .path-report-completion #region-main,
 .path-report-progress #region-main {
