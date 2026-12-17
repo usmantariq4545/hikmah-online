@@ -57,5 +57,17 @@ function xmldb_bbbext_hikmah_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121500, 'bbbext', 'hikmah');
     }
 
+    if ($oldversion < 2026121700) {
+        // Rooms open 15 minutes early instead of 5 (owner, 2026-12-17): open every class earlier by the difference so
+        // its start stays the same. Skipped where the setting already holds the new value.
+        $old = (int) get_config('bbbext_hikmah', 'earlyopen');
+        $new = \bbbext_hikmah\local\schedule::EARLY;
+        if ($old && $old !== $new) {
+            $DB->execute('UPDATE {bigbluebuttonbn} SET openingtime = openingtime - ? WHERE openingtime > 0', [$new - $old]);
+            set_config('earlyopen', $new, 'bbbext_hikmah');
+        }
+        upgrade_plugin_savepoint(true, 2026121700, 'bbbext', 'hikmah');
+    }
+
     return true;
 }

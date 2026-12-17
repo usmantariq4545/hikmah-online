@@ -43,7 +43,7 @@ final class schedule_test extends \advanced_testcase {
 
         schedule::store_opening((int) $room->id, $start);
         $opening = (int) $DB->get_field('bigbluebuttonbn', 'openingtime', ['id' => $room->id]);
-        $this->assertSame($start - 5 * MINSECS, $opening);
+        $this->assertSame($start - 15 * MINSECS, $opening);
         $this->assertSame($start, schedule::start($opening));
         $this->assertSame(0, schedule::start(0));
 
