@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-17 — New footer wording and links
+
+- Footer text under the logo, a "Stay Connected" heading over the newsletter box, and four link groups: Explore, About
+  Us (with a Hikmah Institute link), Student Support (with Log In) and Policies (owner's wording).
+- `footer::DEFAULT_LINKS` changed; live's `theme_hikmah | footerlinks` was the old default and is set to the new one
+  after the release. Theme version bumped for the new string.
+
 ## 2026-12-17 — Previous/next bar no longer covers page content
 
 - `_pages.scss`: the previous/next activity bar is part of the page on every activity and section page (was the

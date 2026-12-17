@@ -96,7 +96,7 @@ final class settings_test extends \advanced_testcase {
 
         $default = footer::parse_links(footer::DEFAULT_LINKS);
         $this->assertSame([], $default['errors']);
-        $this->assertSame(['Learn', 'About', 'Help'], array_column($default['groups'], 'heading'));
+        $this->assertSame(['Explore', 'About Us', 'Student Support', 'Policies'], array_column($default['groups'], 'heading'));
     }
 
     public function test_links_resolve_site_paths(): void {
