@@ -45,18 +45,21 @@ class footer {
      * @var string Default of the "Footer links" setting: a line without "|" starts a column with that heading,
      * then one "Label|URL" per line. Site links are kept with ".php" so clean-link rewriting still applies.
      */
-    public const DEFAULT_LINKS = "Learn\n" .
-        "All courses|/theme/hikmah/catalog.php\n" .
-        "Browse by topic|/?redirect=0#hk2-topics\n" .
-        "Free courses|/theme/hikmah/catalog.php?price=free\n" .
-        "Upcoming live classes|/theme/hikmah/catalog.php?mode=live\n" .
-        "About\n" .
-        "About us|/theme/hikmah/about.php\n" .
-        "Our teachers|/?redirect=0#hk2-teachers\n" .
-        "Help\n" .
-        "FAQ|/theme/hikmah/faq.php\n" .
-        "Contact us|/theme/hikmah/contact.php\n" .
-        "Verify a certificate|/theme/hikmah/verify.php\n" .
+    public const DEFAULT_LINKS = "Explore\n" .
+        "All Courses|/theme/hikmah/catalog.php\n" .
+        "Browse by Topic|/?redirect=0#hk2-topics\n" .
+        "Upcoming Courses|/theme/hikmah/catalog.php?mode=live\n" .
+        "Free Courses|/theme/hikmah/catalog.php?price=free\n" .
+        "About Us\n" .
+        "About Hikmah Online|/theme/hikmah/about.php\n" .
+        "Hikmah Institute|https://hikmahinstitute.org.pk/\n" .
+        "Our Faculty|/?redirect=0#hk2-teachers\n" .
+        "Student Support\n" .
+        "Frequently Asked Questions|/theme/hikmah/faq.php\n" .
+        "Contact Us|/theme/hikmah/contact.php\n" .
+        "Verify Certificate|/theme/hikmah/verify.php\n" .
+        "Log In|/login/index.php\n" .
+        "Policies\n" .
         "Privacy Policy|/theme/hikmah/privacy.php\n" .
         "Terms of Use|/theme/hikmah/terms.php\n" .
         "Refund Policy|/theme/hikmah/refund.php";
