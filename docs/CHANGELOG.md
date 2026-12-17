@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Wide tables stay inside their box
+
+- `_pages.scss`: wide tables (attendance report, gradebook grader report, completion and progress reports) scroll
+  sideways inside the content box instead of spilling past it and making the whole page scroll.
+
 ## 2026-12-17 — New footer wording and links
 
 - Footer text under the logo, a "Stay Connected" heading over the newsletter box, and four link groups: Explore, About
