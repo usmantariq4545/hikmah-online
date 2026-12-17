@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Home page: no repeated date in "What you'll cover"
+
+- `featured::rooms()` leaves out a day's name when it is just the class date ("Tuesday 22 December"), so the list
+  reads "Session 1 (Tue 22 Dec)" instead of repeating the date.
+
 ## 2026-12-16 — Course creators join new courses as Manager
 
 - `creatornewroleid` = Manager (`050-roles.php`): the site admin is in every new course without showing as its
