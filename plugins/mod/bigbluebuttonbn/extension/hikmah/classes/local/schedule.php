@@ -17,11 +17,12 @@
 namespace bbbext_hikmah\local;
 
 /**
- * Live classes open a few minutes before they start (owner, 2026-11-28). Moodle lets nobody in before an activity's
- * opening time, so the stored opening time is the class start minus early(); everything Hikmah shows or measures
- * (activity form, course and dashboard times, attendance window) uses start(). Moodle's calendar entry keeps the
- * class start. The setting bbbext_hikmah | earlyopen holds early() in seconds; it is set once by db/install.php and
- * db/upgrade.php, which also moved every existing class. Changing it later would need the same move again.
+ * Live classes open 15 minutes before they start (owner, 2026-11-28; 15 minutes since 2026-12-17). Moodle lets
+ * nobody in before an activity's opening time, so the stored opening time is the class start minus early();
+ * everything Hikmah shows or measures (activity form, course and dashboard times, attendance window) uses
+ * start(). Moodle's calendar entry keeps the class start. The setting bbbext_hikmah | earlyopen holds early() in
+ * seconds; it is set once by db/install.php and db/upgrade.php, which also moves every existing class so its
+ * start stays the same.
  *
  * @package    bbbext_hikmah
  * @copyright  2026 Hikmah Institute
@@ -29,7 +30,7 @@ namespace bbbext_hikmah\local;
  */
 class schedule {
     /** @var int Seconds a live class opens before it starts. */
-    public const EARLY = 300;
+    public const EARLY = 900;
 
     /**
      * Seconds the room opens before the class starts (0 when this plugin is not set up).
