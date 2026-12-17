@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — Previous/next bar no longer covers page content
+
+- `_pages.scss`: the previous/next activity bar is part of the page on every activity and section page (was the
+  live class page only), so it no longer floats over the content. Save-button footers on forms are unchanged.
+
 ## 2026-12-17 — Home page: no repeated date in "What you'll cover"
 
 - `featured::rooms()` leaves out a day's name when it is just the class date ("Tuesday 22 December"), so the list
