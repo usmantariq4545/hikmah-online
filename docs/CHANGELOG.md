@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-17 — Live classes open 15 minutes early
+
+- `bbbext_hikmah` `schedule::EARLY` is 900 (was 300); upgrade step 2026121700 opens every class 10 minutes earlier so
+  its start stays the same. Live: applied by hand on 2026-12-17 (setting + rooms), so the step skips there.
+- Course 20 (How Islam Approached Slavery?) moved to 8:30-9:30 PM PKT on live: rooms open 8:15, attendance windows,
+  calendar, feedback opening and schedule text updated.
+
 ## 2026-12-16 — Course creators join new courses as Manager
 
 - `creatornewroleid` = Manager (`050-roles.php`): the site admin is in every new course without showing as its
