@@ -2235,13 +2235,13 @@
     white-space: nowrap;
 }
 
-// Live class page: the previous/next bar must sit below the recordings, not float over them.
-#page-mod-bigbluebuttonbn-view {
-    #sticky-footer {
-        position: static;
-        margin-top: 1.5rem;
-    }
-    .drawers.hasstickyfooter {
-        padding-bottom: 0;
-    }
+// Every activity and section page: Moodle's previous/next bar sits below the content, not floating over it
+// (owner, 2026-12-17). Other floating footers (form save buttons) stay as Moodle has them.
+#sticky-footer:has(.course-linear-navigation) {
+    // stylelint-disable-next-line declaration-no-important
+    position: static !important;
+    margin-top: 1.5rem;
+}
+.drawers.hasstickyfooter:has(#sticky-footer .course-linear-navigation) {
+    padding-bottom: 0;
 }
