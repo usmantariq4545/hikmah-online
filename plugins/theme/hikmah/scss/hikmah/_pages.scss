@@ -2264,3 +2264,8 @@
     // stylelint-disable-next-line declaration-no-important
     position: static !important;
 }
+// The row above the columns only repeats the course name when the gradebook has no sub-categories (owner,
+// 2026-12-17); it stays when there are categories to show.
+.gradereport-grader-table tr:has(> th.topleft):not(:has(.catlevel2)) {
+    display: none;
+}

@@ -6,6 +6,8 @@
   sideways inside the content box instead of spilling past it and making the whole page scroll. The gradebook is
   left as Moodle has it (its pinned "Overall average" row would cover the last learner).
 - Gradebook: the "Overall average" row stays at the end of the table instead of floating over learners' rows.
+- Gradebook: the row that only repeats the course name above the columns is hidden (kept when there are
+  sub-categories).
 
 ## 2026-12-17 — New footer wording and links
 
