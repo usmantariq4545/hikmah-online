@@ -232,14 +232,19 @@ class featured {
             $cm = $byinstance[$record->id];
             $section = $cm->get_section_info();
             $topic = $section && trim((string) $section->name) !== '' ? format_string($section->name) : '';
+            $start = class_exists('\bbbext_hikmah\local\schedule')
+                ? \bbbext_hikmah\local\schedule::start((int) $record->openingtime) : (int) $record->openingtime;
+            // A day named after its date ("Tuesday 22 December") would repeat the date shown beside it.
+            if ($topic !== '' && stripos($topic, self::zone_time($start, 'Asia/Karachi', 'j F')) !== false) {
+                $topic = '';
+            }
             $title = $topic !== '' ? $topic : format_string($cm->name);
             if (isset($numbers[$cm->id])) {
                 $title = live_classes::session_label($numbers[$cm->id], $topic);
             }
             $rooms[] = [
                 'title' => $title,
-                'start' => class_exists('\bbbext_hikmah\local\schedule')
-                    ? \bbbext_hikmah\local\schedule::start((int) $record->openingtime) : (int) $record->openingtime,
+                'start' => $start,
                 'end' => (int) $record->closingtime,
             ];
         }

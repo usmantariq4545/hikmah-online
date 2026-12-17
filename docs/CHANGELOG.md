@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-17 — Home page: no repeated date in "What you'll cover"
+
+- `featured::rooms()` leaves out a day's name when it is just the class date ("Tuesday 22 December"), so the list
+  reads "Session 1 (Tue 22 Dec)" instead of repeating the date.
 ## 2026-12-17 — Live classes open 15 minutes early
 
 - `bbbext_hikmah` `schedule::EARLY` is 900 (was 300); upgrade step 2026121700 opens every class 10 minutes earlier so
