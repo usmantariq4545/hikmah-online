@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 — Payment wording: bank transfer only
+
+- Course page, home page, FAQ, contact page and payment gateway description name only bank transfer (owner: JazzCash,
+  Easypaisa and Raast are not accepted). The payment page already showed only the methods that are filled in.
+- Terms of Use still name all four: a new revision would ask every learner to accept again.
+
 ## 2026-12-26 — Free masterclass inside a paid course
 
 - One course, one registration: a learner joins the free masterclass and can pay for the rest of the same course later.
