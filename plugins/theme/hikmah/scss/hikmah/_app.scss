@@ -2320,6 +2320,26 @@ body:not(.notloggedin) :is(.primary-navigation, .drawer-primary) a[href$="/theme
 }
 
 // ---- Learner pages with the dashboard banner (profile, grades, payments, preferences) ----------
+.hk-unlock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    margin-bottom: 1.5rem;
+    padding: 1.1rem 1.3rem;
+    border: 1px solid $hk-line;
+    border-inline-start: 4px solid $hk-sun;
+    border-radius: $hk-radius;
+    background: #fff;
+    > div {
+        flex: 1 1 18rem;
+    }
+    p {
+        margin: .25rem 0 0;
+        color: $hk-muted;
+    }
+}
 .hk-pagehero__lead {
     margin: .5rem 0 0;
     color: rgba(255, 255, 255, .72);

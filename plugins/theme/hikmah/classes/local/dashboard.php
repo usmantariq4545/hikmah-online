@@ -139,6 +139,13 @@ class dashboard {
                 if ($event->timestart + (int) $event->timeduration < $now) {
                     continue;
                 }
+                if ($event->modulename && $event->instance) {
+                    // Not for activities this learner cannot open (paid classes, when they have only a free place).
+                    $eventcm = get_fast_modinfo($event->courseid)->instances[$event->modulename][$event->instance] ?? null;
+                    if (!$eventcm || !$eventcm->uservisible) {
+                        continue;
+                    }
+                }
                 $islive = $event->modulename === 'bigbluebuttonbn';
                 $url = $event->modulename && $event->instance
                     ? self::module_url($event->modulename, (int) $event->instance, (int) $event->courseid)

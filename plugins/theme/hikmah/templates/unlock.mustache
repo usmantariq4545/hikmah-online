@@ -1,0 +1,36 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template theme_hikmah/unlock
+
+    Banner on a course page for a learner who only has the free masterclass: pay to open the full course.
+
+    Example context (json):
+    {
+        "title": "You have a free place in the masterclass.",
+        "text": "Unlock the full course for PKR 4,000.",
+        "label": "Unlock the full course",
+        "url": "#"
+    }
+}}
+<section class="hk-unlock" aria-label="{{label}}">
+    <div>
+        <strong>{{title}}</strong>
+        <p>{{text}}</p>
+    </div>
+    <a class="hk-btn hk-btn--sun" href="{{url}}">{{label}} <span class="hk-btn__arrow" aria-hidden="true">→</span></a>
+</section>

@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-26 — Free masterclass inside a paid course
+
+- One course, one registration: a learner joins the free masterclass and can pay for the rest of the same course later.
+  `paygw_hikmahtransfer\freeplace`: a course with a group of id number `hikmah-fullcourse` has free places (self
+  enrollment); anyone enrolled another way (paid, by hand) goes into the group and their free place is dropped.
+  The paid classes are restricted to that group. A learner on a free place may pay; everyone else already enrolled may not.
+- Course page: "Join the free masterclass" and "Enroll in the full course"; inside the course a banner with "Unlock the
+  full course". Home page box and catalog chip say the masterclass is free.
+- Attendance: learners who may not open a class (group restriction) are not marked absent for it.
+- Dashboard: upcoming classes leave out activities the learner cannot open.
+- `scripts/courses/sacred-bond.php`: The Sacred Bond, free masterclass 31 December 2026, paid classes 5, 7, 9 and 11
+  January 2027, PKR 4,000, paid enrollment without a closing date. Created hidden; `--publish` shows it.
+- Course 20 (How Islam Approached Slavery?) hidden on live: not continuing (owner).
+
 ## 2026-12-17 — Wide tables stay inside their box
 
 - `_pages.scss`: wide tables (attendance report, completion and progress reports) scroll

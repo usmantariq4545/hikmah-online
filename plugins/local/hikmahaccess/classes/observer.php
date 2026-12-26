@@ -93,7 +93,8 @@ class observer {
     /**
      * One enrollment per learner per course: when staff enrol by hand someone who already has active
      * access another way (paid, self, approval), the new, redundant manual enrollment is removed.
-     * Only manual: cohort sync would re-add its own, and paid ones are refused before payment.
+     * Only manual: cohort sync would re-add its own, and paid ones are refused before payment. A free place in a
+     * paid course does not count: enrolling that learner by hand gives them the full course.
      *
      * @param \core\event\user_enrolment_created $event
      */
@@ -106,12 +107,15 @@ class observer {
         if (!$ue) {
             return;
         }
+        $freeplaces = class_exists('\paygw_hikmahtransfer\freeplace')
+            && \paygw_hikmahtransfer\freeplace::group((int) $event->courseid);
         $others = $DB->record_exists_sql(
             "SELECT 1
                FROM {user_enrolments} ue
                JOIN {enrol} e ON e.id = ue.enrolid
               WHERE e.courseid = :courseid AND ue.userid = :userid AND ue.id <> :ueid
-                AND ue.status = :active AND e.status = :enabled",
+                AND ue.status = :active AND e.status = :enabled"
+                . ($freeplaces ? " AND e.enrol <> 'self'" : ''),
             [
                 'courseid' => $event->courseid,
                 'userid' => $ue->userid,

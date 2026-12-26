@@ -98,7 +98,9 @@ class featured {
         $card = catalog::build_card($course, $fields, $enrol[$id]);
         $detailurl = $card['url'];
         $action = course_detail::action(get_course($id), $enrol[$id], (int) $USER->id);
-        $actionurl = !empty($action['url']) && empty($action['disabled']) ? $action['url'] : $detailurl;
+        // With free places the course page offers both choices, so send people there.
+        $hasfree = ($enrol[$id]->free->state ?? '') === 'open';
+        $actionurl = !$hasfree && !empty($action['url']) && empty($action['disabled']) ? $action['url'] : $detailurl;
 
         // The last two words of a longer title get the accent colour, as in the design.
         $words = preg_split('/\s+/', trim($card['fullname']));
@@ -110,7 +112,7 @@ class featured {
 
         $rooms = self::rooms(get_course($id));
         $sessions = [];
-        foreach (array_slice($rooms, 0, 4) as $room) {
+        foreach (array_slice($rooms, 0, 5) as $room) {
             $sessions[] = [
                 'title' => $room['title'],
                 'when' => self::zone_time($room['start'], 'Asia/Karachi', 'D j M'),
@@ -140,6 +142,7 @@ class featured {
             'pricelabel' => $card['pricelabel'],
             'pricecurrency' => $card['pricecurrency'],
             'priceamount' => $card['priceamount'],
+            'hasfree' => $hasfree,
             'enrolurl' => $actionurl,
             'detailurl' => $detailurl,
         ];
