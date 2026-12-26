@@ -9,6 +9,7 @@
 - Course page: "Join the free masterclass" and "Enroll in the full course"; inside the course a banner with "Unlock the
   full course". Home page box and catalog chip say the masterclass is free.
 - Attendance: learners who may not open a class (group restriction) are not marked absent for it.
+- Dashboard: upcoming classes leave out activities the learner cannot open.
 - `scripts/courses/sacred-bond.php`: The Sacred Bond, free masterclass 31 December 2026, paid classes 5, 7, 9 and 11
   January 2027, PKR 4,000, paid enrollment without a closing date. Created hidden; `--publish` shows it.
 - Course 20 (How Islam Approached Slavery?) hidden on live: not continuing (owner).

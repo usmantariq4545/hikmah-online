@@ -8,7 +8,8 @@
 // Feed the file on stdin (inside the moodle container, as www-data):
 //   HIKMAH_ENV=prod scripts/dc.sh exec -T -u www-data -w /var/www/moodle moodle php - [--dry-run] [--publish] \
 //       < scripts/courses/sacred-bond.php
-// --dry-run does everything inside a database transaction and rolls it back.
+// --dry-run does everything inside a database transaction, checks what a free and a paying learner can open with a
+// temporary learner, and rolls it all back.
 //
 // Needs: the payment account "hikmah" (070-enrol.php), the certificate template (100-certificates.php) and the teacher.
 
@@ -81,7 +82,7 @@ $fields = [
         array_slice($days, 1)
     )),
 ];
-$welcome = 'Assalamu alaikum {$a->fullname},' . "\n\n"
+$welcome = 'Assalamu alaikum {$a->firstname},' . "\n\n"
     . 'Your place in the free masterclass of {$a->coursename} is confirmed.' . "\n\n"
     . 'When: Thursday 31 December 2026, 8:00 to 9:00 PM Pakistan time. The classroom opens at 7:45 PM.' . "\n"
     . 'Where: log in at ' . $CFG->wwwroot . ' and open the course from your dashboard.' . "\n\n"
@@ -310,7 +311,43 @@ try {
     }
 
     if ($options['dry-run']) {
-        throw new moodle_exception('dryrun');
+        // A temporary learner joins free, then has a paid enrolment: what can they open? (emailstop: no mail to them.)
+        $learner = $gen->create_user(['emailstop' => 1]);
+        $open = static function () use ($course, $learner): array {
+            get_fast_modinfo(0, 0, true);
+            $names = [];
+            foreach (get_fast_modinfo($course->id, $learner->id)->get_cms() as $cm) {
+                if ($cm->uservisible) {
+                    $names[] = $cm->sectionnum . ':' . $cm->modname;
+                }
+            }
+            sort($names);
+            return $names;
+        };
+        $enrol = static function (string $name) use ($DB, $course, $learner, $studentrole): void {
+            $instance = $DB->get_record('enrol', ['courseid' => $course->id, 'enrol' => $name], '*', MUST_EXIST);
+            enrol_get_plugin($name)->enrol_user($instance, $learner->id, $studentrole->id);
+        };
+        $rooms = static fn(array $names): int => count(array_filter($names, static fn($n) => str_ends_with($n, 'bigbluebuttonbn')));
+        $DB->set_field('course', 'visible', 1, ['id' => $course->id]);
+        $enrol('self');
+        $free = $open();
+        $say('free learner opens: ' . implode(', ', $free));
+        $enrol('fee');
+        $paid = $open();
+        $say('paying learner opens: ' . implode(', ', $paid));
+        $methods = $DB->get_fieldset_sql('SELECT e.enrol FROM {user_enrolments} ue JOIN {enrol} e ON e.id = ue.enrolid
+            WHERE e.courseid = ? AND ue.userid = ?', [$course->id, $learner->id]);
+        $checks = [
+            'free learner opens the masterclass and no paid activity' => $rooms($free) === 1
+                && !array_diff($free, ['0:forum', '1:bigbluebuttonbn']),
+            'paying learner opens all classes' => $rooms($paid) === count($days),
+            'one enrolment after paying' => $methods === ['fee'],
+        ];
+        foreach ($checks as $what => $ok) {
+            $say(($ok ? 'OK    ' : 'FAIL  ') . $what);
+        }
+        throw new moodle_exception(in_array(false, $checks, true) ? 'dryrunfailed' : 'dryrun');
     }
     $transaction->allow_commit();
 } catch (\Throwable $e) {
