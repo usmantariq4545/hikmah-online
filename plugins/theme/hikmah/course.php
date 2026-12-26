@@ -71,6 +71,8 @@ if ($enrolnow && data_submitted()) {
         \local_hikmahaccess\profilegate::redirect_if_needed($pageurl);
     }
     $info = catalog::get_enrol_info([$course->id])[$course->id] ?? null;
+    // A paid course may also have free places (a free masterclass).
+    $info = $info->free ?? $info;
     if ($info && $info->type === 'free' && $info->state === 'open' && !is_enrolled($context, $USER, '', true)) {
         $plugin = enrol_get_plugin('self');
         $instance = $info->instance;

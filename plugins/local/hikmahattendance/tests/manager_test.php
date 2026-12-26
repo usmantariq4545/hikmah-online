@@ -482,6 +482,23 @@ final class manager_test extends \advanced_testcase {
     }
 
     /**
+     * A class restricted to a group marks only that group: others (a free place in a paid course) are not absent.
+     */
+    public function test_roster_leaves_out_learners_who_cannot_open_the_class(): void {
+        global $DB;
+        $generator = $this->getDataGenerator();
+        $group = $generator->create_group(['courseid' => $this->course->id]);
+        $member = $this->users['fullstay'];
+        $generator->create_group_member(['groupid' => $group->id, 'userid' => $member->id]);
+        $this->assertCount(7, manager::roster($this->link)[0]);
+
+        $DB->set_field('course_modules', 'availability', json_encode(['op' => '&',
+            'c' => [['type' => 'group', 'id' => (int) $group->id]], 'showc' => [true]]), ['id' => $this->bbb->cmid]);
+        rebuild_course_cache($this->course->id, true);
+        $this->assertSame([(int) $member->id], manager::roster($this->link)[0]);
+    }
+
+    /**
      * Linking a live class: a non-editing teacher may use an existing session but not add one; an editing teacher
      * may do both; a student, or a teacher of another course, may do neither.
      */

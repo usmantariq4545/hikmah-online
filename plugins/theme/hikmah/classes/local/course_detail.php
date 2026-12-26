@@ -29,6 +29,10 @@ use stdClass;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class course_detail {
+    /** @var array An enrol button with nothing to press; every key the template reads. */
+    private const NO_ACTION = ['kind' => 'closed', 'label' => '', 'url' => '', 'disabled' => true, 'post' => false,
+        'note' => '', 'notice' => false];
+
     /**
      * Template context for a course detail page.
      *
@@ -124,7 +128,10 @@ class course_detail {
         $add('fact_starts', $course->startdate ? userdate($course->startdate, get_string('strftimedate', 'langconfig')) : '');
         $add('fact_ends', !empty($course->enddate) ? userdate($course->enddate, get_string('strftimedate', 'langconfig')) : '');
         if ($rooms) {
-            $first = $rooms[0];
+            // With a free masterclass first, the usual class time is that of the classes after it.
+            $hasfree = class_exists('\paygw_hikmahtransfer\freeplace')
+                && \paygw_hikmahtransfer\freeplace::group((int) $course->id);
+            $first = ($hasfree ? $rooms[1] ?? null : null) ?? $rooms[0];
             $text = get_string(
                 'localtime_pkt',
                 'theme_hikmah',
@@ -293,28 +300,159 @@ class course_detail {
     }
 
     /**
-     * Decide which enrol action the current user sees.
+     * The enrol action the current user sees. In a paid course with free places (a free masterclass) there is also a
+     * 'second' button: visitors choose between the free place and the full course, and a learner on a free place can
+     * pay for the rest.
+     *
+     * @param stdClass $course
+     * @param stdClass|null $enrol catalog::get_enrol_info() entry
+     * @param int $userid
+     * @return array template context for the enrol card
+     */
+    public static function action(stdClass $course, ?stdClass $enrol, int $userid): array {
+        $main = self::main_action($course, $enrol, $userid) + ['second' => false];
+        if (empty($enrol->free)) {
+            return $main;
+        }
+        if ($main['kind'] === 'enrolled' && \paygw_hikmahtransfer\freeplace::has((int) $course->id, $userid)) {
+            $main['notice'] = ['class' => 'hk-enrol__status--success', 'text' => get_string('status_freeplace', 'theme_hikmah')];
+            $pay = self::pay_action($enrol, $userid);
+            if ($enrol->state === 'open') {
+                if ($pay['kind'] === 'pay') {
+                    $pay['label'] = get_string('cta_unlock', 'theme_hikmah');
+                }
+                $main['notice'] = $pay['notice'] ?: $main['notice'];
+                $main['second'] = $pay;
+            }
+            return $main;
+        }
+        if ($enrol->free->state !== 'open' || in_array($main['kind'], ['enrolled', 'staff'], true)) {
+            return $main;
+        }
+        $free = self::free_action($course);
+        if ($main['kind'] === 'login') {
+            $free = array_merge($main, ['note' => '']);
+        }
+        $free['label'] = get_string('cta_joinfree', 'theme_hikmah');
+        $free['note'] = get_string('cta_joinfree_note', 'theme_hikmah');
+        $free['notice'] = $main['notice'];
+        if (in_array($main['kind'], ['pay', 'login'], true)) {
+            $main['label'] = get_string('cta_fullcourse', 'theme_hikmah');
+        }
+        $free['second'] = $main['disabled'] ? false : $main;
+        return $free;
+    }
+
+    /**
+     * The banner on the course's own pages for a learner on a free place: what the full course adds and the button to
+     * get it (or to see a payment already sent). Null for everyone else.
+     *
+     * @param stdClass $course
+     * @return array|null
+     */
+    public static function unlock(stdClass $course): ?array {
+        global $USER;
+        $enrol = catalog::get_enrol_info([$course->id])[$course->id];
+        if (!$enrol->free || !\paygw_hikmahtransfer\freeplace::has((int) $course->id, (int) $USER->id)) {
+            return null;
+        }
+        $second = self::action($course, $enrol, (int) $USER->id)['second'];
+        return $second ? [
+            'title' => get_string('status_freeplace', 'theme_hikmah'),
+            'text' => $second['notice']['text']
+                ?? get_string('unlock_text', 'theme_hikmah', catalog::price_label([], $enrol)['label']),
+            'label' => $second['label'],
+            'url' => $second['url'],
+        ] : null;
+    }
+
+    /**
+     * Free, instant enrolment: a one-click POST back to the detail page.
+     *
+     * @param stdClass $course
+     * @return array
+     */
+    private static function free_action(stdClass $course): array {
+        return array_merge(self::NO_ACTION, [
+            'kind' => 'free',
+            'label' => get_string('cta_enrolfree', 'theme_hikmah'),
+            'url' => (new moodle_url('/theme/hikmah/course.php', ['id' => $course->id]))->out(false),
+            'disabled' => false,
+            'post' => true,
+            'sesskey' => sesskey(),
+            'note' => get_string('cta_free_note', 'theme_hikmah'),
+        ]);
+    }
+
+    /**
+     * Pay by transfer, or the state of the payment this user already sent.
+     *
+     * @param stdClass $enrol catalog::get_enrol_info() entry of a paid course
+     * @param int $userid
+     * @return array
+     */
+    private static function pay_action(stdClass $enrol, int $userid): array {
+        $payurl = new moodle_url('/payment/gateway/hikmahtransfer/pay.php', [
+            'component' => 'enrol_fee',
+            'paymentarea' => 'fee',
+            'itemid' => $enrol->instance->id,
+        ]);
+        $action = array_merge(self::NO_ACTION, [
+            'kind' => 'pay',
+            'label' => get_string('cta_pay', 'theme_hikmah'),
+            'url' => $payurl->out(false),
+            'disabled' => false,
+            'note' => get_string('cta_pay_note', 'theme_hikmah'),
+        ]);
+        if (class_exists('\paygw_hikmahtransfer\request')) {
+            $request = \paygw_hikmahtransfer\request::latest_for_user('enrol_fee', 'fee', (int) $enrol->instance->id, $userid);
+            if ($request) {
+                $statusurl = new moodle_url('/payment/gateway/hikmahtransfer/status.php', ['id' => $request->id]);
+                switch ($request->status) {
+                    case 'pending':
+                        $action['kind'] = 'pending';
+                        $action['label'] = get_string('cta_viewpayment', 'theme_hikmah');
+                        $action['url'] = $statusurl->out(false);
+                        $action['notice'] = [
+                            'class' => 'hk-enrol__status--pending',
+                            'text' => get_string('status_paymentpending', 'theme_hikmah'),
+                        ];
+                        $action['note'] = '';
+                        break;
+                    case 'resubmit':
+                        $action['kind'] = 'resubmit';
+                        $action['label'] = get_string('cta_resubmit', 'theme_hikmah');
+                        $action['notice'] = [
+                            'class' => 'hk-enrol__status--pending',
+                            'text' => get_string('status_paymentresubmit', 'theme_hikmah'),
+                        ];
+                        break;
+                    case 'rejected':
+                        $action['notice'] = [
+                            'class' => 'hk-enrol__status--danger',
+                            'text' => get_string('status_paymentrejected', 'theme_hikmah'),
+                        ];
+                        break;
+                }
+            }
+        }
+        return $action;
+    }
+
+    /**
+     * Decide which single enrol action the current user sees.
      *
      * @param stdClass $course
      * @param stdClass|null $enrol
      * @param int $userid
      * @return array template context for the enrol card
      */
-    public static function action(stdClass $course, ?stdClass $enrol, int $userid): array {
+    private static function main_action(stdClass $course, ?stdClass $enrol, int $userid): array {
         global $DB;
 
         $context = \context_course::instance($course->id);
         $courseurl = new moodle_url('/course/view.php', ['id' => $course->id]);
-        $detailurl = new moodle_url('/theme/hikmah/course.php', ['id' => $course->id]);
-        $action = [
-            'kind' => 'closed',
-            'label' => get_string('cta_closed', 'theme_hikmah'),
-            'url' => '',
-            'disabled' => true,
-            'post' => false,
-            'note' => '',
-            'notice' => false,
-        ];
+        $action = array_merge(self::NO_ACTION, ['label' => get_string('cta_closed', 'theme_hikmah')]);
 
         $loggedin = isloggedin() && !isguestuser();
 
@@ -366,51 +504,7 @@ class course_detail {
         }
 
         if ($enrol->type === 'paid') {
-            $payurl = new moodle_url('/payment/gateway/hikmahtransfer/pay.php', [
-                'component' => 'enrol_fee',
-                'paymentarea' => 'fee',
-                'itemid' => $enrol->instance->id,
-            ]);
-            $action = array_merge($action, [
-                'kind' => 'pay',
-                'label' => get_string('cta_pay', 'theme_hikmah'),
-                'url' => $payurl->out(false),
-                'disabled' => false,
-                'note' => get_string('cta_pay_note', 'theme_hikmah'),
-            ]);
-            if (class_exists('\paygw_hikmahtransfer\request')) {
-                $request = \paygw_hikmahtransfer\request::latest_for_user('enrol_fee', 'fee', (int) $enrol->instance->id, $userid);
-                if ($request) {
-                    $statusurl = new moodle_url('/payment/gateway/hikmahtransfer/status.php', ['id' => $request->id]);
-                    switch ($request->status) {
-                        case 'pending':
-                            $action['kind'] = 'pending';
-                            $action['label'] = get_string('cta_viewpayment', 'theme_hikmah');
-                            $action['url'] = $statusurl->out(false);
-                            $action['notice'] = [
-                                'class' => 'hk-enrol__status--pending',
-                                'text' => get_string('status_paymentpending', 'theme_hikmah'),
-                            ];
-                            $action['note'] = '';
-                            break;
-                        case 'resubmit':
-                            $action['kind'] = 'resubmit';
-                            $action['label'] = get_string('cta_resubmit', 'theme_hikmah');
-                            $action['notice'] = [
-                                'class' => 'hk-enrol__status--pending',
-                                'text' => get_string('status_paymentresubmit', 'theme_hikmah'),
-                            ];
-                            break;
-                        case 'rejected':
-                            $action['notice'] = [
-                                'class' => 'hk-enrol__status--danger',
-                                'text' => get_string('status_paymentrejected', 'theme_hikmah'),
-                            ];
-                            break;
-                    }
-                }
-            }
-            return $action;
+            return self::pay_action($enrol, $userid);
         }
 
         if ($enrol->type === 'approval') {
@@ -439,15 +533,6 @@ class course_detail {
             ]);
         }
 
-        // Free, instant enrolment: a one-click POST back to the detail page.
-        return array_merge($action, [
-            'kind' => 'free',
-            'label' => get_string('cta_enrolfree', 'theme_hikmah'),
-            'url' => $detailurl->out(false),
-            'disabled' => false,
-            'post' => true,
-            'sesskey' => sesskey(),
-            'note' => get_string('cta_free_note', 'theme_hikmah'),
-        ]);
+        return self::free_action($course);
     }
 }

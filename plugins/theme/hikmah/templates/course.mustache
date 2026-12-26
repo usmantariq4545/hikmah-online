@@ -41,7 +41,7 @@
         "isfree": false,
         "pricecurrency": "PKR",
         "priceamount": "4,500",
-        "action": {"kind": "pay", "label": "Pay by transfer", "url": "#", "disabled": false, "post": false, "note": ""}
+        "action": {"kind": "pay", "label": "Pay by transfer", "url": "#", "disabled": false, "post": false, "note": "", "second": false}
     }
 }}
 <div class="hk-detail">
@@ -223,6 +223,10 @@
                                 </a>
                             {{/disabled}}
                         {{/post}}
+                        {{#second}}
+                            <a class="hk-btn hk-btn--ghost hk-btn--block mt-2" href="{{url}}">{{label}}</a>
+                            {{#note}}<p class="hk-enrol__note mt-2 mb-0">{{note}}</p>{{/note}}
+                        {{/second}}
                     {{/action}}
                     <ul class="hk-enrol__facts">
                         {{#facts}}<li><span>{{label}}</span><span>{{#istime}}<time data-hk-localtime="time" data-start="{{start}}" data-end="{{end}}" datetime="{{iso}}">{{value}}</time>{{/istime}}{{^istime}}{{value}}{{/istime}}</span></li>{{/facts}}

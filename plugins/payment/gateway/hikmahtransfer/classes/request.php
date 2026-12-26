@@ -341,7 +341,8 @@ class request {
 
     /**
      * Whether the learner already has active access to the course this item enrols into, by any
-     * enrollment method. Paying again would give them a second enrollment in the same course.
+     * enrollment method. Paying again would give them a second enrollment in the same course. A free place
+     * (freeplace) does not count: that learner may pay for the rest of the course.
      *
      * @param string $component
      * @param string $paymentarea
@@ -351,7 +352,8 @@ class request {
      */
     public static function already_enrolled(string $component, string $paymentarea, int $itemid, int $userid): bool {
         $courseid = self::resolve_courseid($component, $paymentarea, $itemid);
-        return $courseid && is_enrolled(\context_course::instance($courseid), $userid, '', true);
+        return $courseid && is_enrolled(\context_course::instance($courseid), $userid, '', true)
+            && !freeplace::has($courseid, $userid);
     }
 
     /**

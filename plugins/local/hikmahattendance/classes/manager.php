@@ -438,7 +438,8 @@ class manager {
     }
 
     /**
-     * Learners who can be marked for a link, and course staff who are excluded.
+     * Learners who can be marked for a link, and course staff who are excluded. Learners who may not open the class
+     * (it is restricted to a group they are not in, such as a free place in a paid course) are not marked.
      *
      * @param stdClass $link
      * @return array [int[] learner ids, int[] staff ids]
@@ -447,6 +448,10 @@ class manager {
         $context = \context_course::instance($link->courseid);
         $listed = get_enrolled_users($context, 'mod/attendance:canbelisted', 0, 'u.id', null, 0, 0, true);
         $staff = get_enrolled_users($context, 'mod/attendance:takeattendances', 0, 'u.id', null, 0, 0, false);
+        $cm = get_fast_modinfo($link->courseid)->instances['bigbluebuttonbn'][$link->bbbid] ?? null;
+        if ($cm && $listed) {
+            $listed = (new \core_availability\info_module($cm))->filter_user_list($listed);
+        }
         $staffids = array_map('intval', array_keys($staff));
         $learnerids = array_values(array_diff(array_map('intval', array_keys($listed)), $staffids));
         return [$learnerids, $staffids];

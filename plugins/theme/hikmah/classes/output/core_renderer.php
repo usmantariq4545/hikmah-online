@@ -243,6 +243,16 @@ class core_renderer extends \theme_boost\output\core_renderer {
             } catch (\Throwable $e) {
                 debugging('Hikmah page banner failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
             }
+        } else if (!$done && str_starts_with($this->page->pagetype, 'course-view-') && isloggedin() && !isguestuser()) {
+            // A learner on a free place sees how to get the rest of the course.
+            $done = true;
+            try {
+                if ($unlock = \theme_hikmah\local\course_detail::unlock($this->page->course)) {
+                    $html .= $this->render_from_template('theme_hikmah/unlock', $unlock);
+                }
+            } catch (\Throwable $e) {
+                debugging('Hikmah unlock banner failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
         }
         return $html;
     }

@@ -173,7 +173,8 @@ class catalog {
      * The enrolment route for each course: paid transfer, approval, instant, or closed.
      *
      * @param int[] $courseids
-     * @return array courseid => stdClass {type, instance, cost, currency, state, opens, closes}
+     * @return array courseid => stdClass {type, instance, cost, currency, state, opens, closes, free}; free is the same
+     *               kind of object for the free places of a paid course (paygw_hikmahtransfer\freeplace), else null
      */
     public static function get_enrol_info(array $courseids): array {
         global $DB;
@@ -199,54 +200,67 @@ class catalog {
             $bycourse[$instance->courseid][$instance->enrol] ??= $instance;
         }
 
-        $now = time();
         $result = [];
         foreach ($courseids as $courseid) {
-            $info = new stdClass();
-            $info->type = 'closed';
-            $info->instance = null;
-            $info->cost = 0.0;
-            $info->currency = '';
-            $info->state = 'closed';
-            $info->opens = 0;
-            $info->closes = 0;
-
+            $info = self::instance_info(null);
             foreach (self::ENROL_TYPES as $type) {
                 $instance = $bycourse[$courseid][$type] ?? null;
-                if (!$instance) {
+                if (!$instance || ($type === 'fee' && (float) $instance->cost <= 0)) {
                     continue;
                 }
-                if ($type === 'fee' && (float) $instance->cost <= 0) {
-                    continue;
-                }
-                $info->instance = $instance;
-                $info->type = ['fee' => 'paid', 'apply' => 'approval', 'self' => 'free'][$type];
-                if ($type === 'fee') {
-                    $info->cost = (float) $instance->cost;
-                    $info->currency = (string) $instance->currency;
-                }
-                $info->opens = (int) $instance->enrolstartdate;
-                $info->closes = (int) $instance->enrolenddate;
-                if ($info->opens && $info->opens > $now) {
-                    $info->state = 'notyet';
-                } else if ($info->closes && $info->closes < $now) {
-                    $info->state = 'ended';
-                } else if (
-                    $type === 'self' && (int) $instance->customint3 > 0 &&
-                        $DB->count_records('user_enrolments', ['enrolid' => $instance->id]) >= (int) $instance->customint3
-                ) {
-                    $info->state = 'full';
-                } else if ($type === 'self' && empty($instance->customint6)) {
-                    // Self enrolment instance exists but new enrolments are switched off.
-                    $info->state = 'closed';
-                } else {
-                    $info->state = 'open';
-                }
+                $info = self::instance_info($instance);
                 break;
+            }
+            $self = $bycourse[$courseid]['self'] ?? null;
+            if (
+                $info->type === 'paid' && $self && class_exists('\paygw_hikmahtransfer\freeplace')
+                    && \paygw_hikmahtransfer\freeplace::group((int) $courseid)
+            ) {
+                $info->free = self::instance_info($self);
             }
             $result[$courseid] = $info;
         }
         return $result;
+    }
+
+    /**
+     * What one enrolment instance offers right now (see get_enrol_info()); a closed route when there is none.
+     *
+     * @param stdClass|null $instance enrol record
+     * @return stdClass
+     */
+    private static function instance_info(?stdClass $instance): stdClass {
+        global $DB;
+        $info = (object) ['type' => 'closed', 'instance' => $instance, 'cost' => 0.0, 'currency' => '',
+            'state' => 'closed', 'opens' => 0, 'closes' => 0, 'free' => null];
+        if (!$instance) {
+            return $info;
+        }
+        $now = time();
+        $isself = $instance->enrol === 'self';
+        $info->type = ['fee' => 'paid', 'apply' => 'approval', 'self' => 'free'][$instance->enrol];
+        if ($info->type === 'paid') {
+            $info->cost = (float) $instance->cost;
+            $info->currency = (string) $instance->currency;
+        }
+        $info->opens = (int) $instance->enrolstartdate;
+        $info->closes = (int) $instance->enrolenddate;
+        if ($info->opens && $info->opens > $now) {
+            $info->state = 'notyet';
+        } else if ($info->closes && $info->closes < $now) {
+            $info->state = 'ended';
+        } else if (
+            $isself && (int) $instance->customint3 > 0 &&
+                $DB->count_records('user_enrolments', ['enrolid' => $instance->id]) >= (int) $instance->customint3
+        ) {
+            $info->state = 'full';
+        } else if ($isself && empty($instance->customint6)) {
+            // Self enrolment instance exists but new enrolments are switched off.
+            $info->state = 'closed';
+        } else {
+            $info->state = 'open';
+        }
+        return $info;
     }
 
     /**
@@ -373,6 +387,9 @@ class catalog {
     public static function status_chip(?stdClass $enrol): array {
         if (!$enrol || $enrol->type === 'closed' || $enrol->state === 'closed') {
             return ['label' => get_string('status_closed', 'theme_hikmah'), 'class' => ''];
+        }
+        if (($enrol->free->state ?? '') === 'open') {
+            return ['label' => get_string('status_freeplaces', 'theme_hikmah'), 'class' => 'hk-chip--success'];
         }
         switch ($enrol->state) {
             case 'notyet':
