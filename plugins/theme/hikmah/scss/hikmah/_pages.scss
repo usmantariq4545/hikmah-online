@@ -1268,7 +1268,8 @@
     &__card {
         width: 100%;
         max-width: 27rem;
-        animation: hk-rise .8s $hk-ease-out .1s both;
+        // Fade only: a moving ancestor takes "position: fixed" away from the cookie box inside this card.
+        animation: hk-fade .8s $hk-ease-out .1s both;
     }
     &__title {
         // stylelint-disable-next-line csstree/validator

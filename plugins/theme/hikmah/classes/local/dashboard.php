@@ -151,6 +151,11 @@ class dashboard {
                     ? self::module_url($event->modulename, (int) $event->instance, (int) $event->courseid)
                     : new moodle_url('/calendar/view.php', ['view' => 'day', 'time' => $event->timestart]);
                 $name = format_string($event->name);
+                if ($islive) {
+                    // Moodle calls every class "Live class is scheduled for".
+                    $number = live_classes::session_number((int) $event->courseid, (int) $eventcm->id);
+                    $name = $number ? live_classes::session_label($number) : get_string('dash_liveclass', 'theme_hikmah');
+                }
                 // A register session is a scheduled class: show it as one and link to the classroom.
                 if ($event->modulename === 'attendance') {
                     $name = get_string('dash_liveclass', 'theme_hikmah');

@@ -60,7 +60,7 @@
         </div>
     </div>
     <div class="hk-course__body">
-        <div class="hk-course__category">{{category}}</div>
+        {{#image}}<div class="hk-course__category">{{category}}</div>{{/image}}
         <h3 class="hk-course__title"><a href="{{url}}">{{{fullname}}}</a></h3>
         {{#summary}}<p class="hk-course__summary">{{summary}}</p>{{/summary}}
         <div class="hk-course__meta">

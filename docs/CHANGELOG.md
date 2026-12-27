@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-12-27 — Student pages: steadier, and nothing said twice
+
+- Every page has the same frame (class list, title, card, full-width footer), so nothing jumps between pages. The
+  entrance animation of the page and the counting numbers are gone; the soft cross-fade stays. The class list's height
+  is worked out at most once per frame while scrolling.
+- Said once instead of two or three times: class title on the class page, "Session N" on open classes (locked classes
+  keep it), "Done", the date in the recordings list, category on course cards, language and length on the course page.
+- Dashboard: upcoming classes read "Session N" instead of "Live class is scheduled for".
+- Footer: "Log In" only for visitors. Course page: "1 item".
+- Log in, sign up and password pages: the cookie box is back at the bottom of the window (it was partly off screen on
+  phones); fields line up with their heading. Contact page: "I'm not a robot" fits small phones.
+- `config/settings/010-site.php`: activity names in texts are no longer turned into links; every class has a "Live class"
+  and "Study material", so the links opened the wrong class.
+- `scripts/courses/islamic-ruling.php`: section texts without the title and date the page already shows.
+
 ## 2026-12-27 — Watched recordings count towards the certificate
 
 - Owner's decision: a live class counts when the learner was marked Present, or has really played at least 90% of its

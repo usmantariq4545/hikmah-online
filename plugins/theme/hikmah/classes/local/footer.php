@@ -152,10 +152,16 @@ class footer {
             }
             $links = [];
             foreach ($group['links'] as [$label, $url]) {
+                if (str_starts_with($url, '/login/') && isloggedin() && !isguestuser()) {
+                    continue;
+                }
                 $links[] = [
                     'label' => self::text($label),
                     'url' => str_starts_with($url, '/') ? (new moodle_url($url))->out(false) : $url,
                 ];
+            }
+            if (!$links) {
+                continue;
             }
             $heading = self::text($group['heading']);
             $groups[] = [

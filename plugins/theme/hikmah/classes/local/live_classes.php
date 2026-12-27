@@ -554,7 +554,8 @@ JS;
             $started = $started > 0 ? $started : (int) $inside[$id]->timecreated;
             $items[] = [
                 'time' => $started,
-                'title' => self::recording_name(format_string($room->name), $started, $session),
+                // The date has its own column.
+                'title' => $session ? self::session_label($session) : format_string($room->name),
                 'date' => userdate($started, get_string('live_recdateformat', 'theme_hikmah')),
                 'length' => self::duration_label($minutes),
                 'video' => $link('video') ?: $link('presentation'),

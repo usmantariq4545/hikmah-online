@@ -289,11 +289,14 @@ class hook_callbacks {
             // The footer sits over the side lists (_app.scss); shorten them to end where it starts, so their
             // last items (the final classes) stay reachable on short pages.
             // Runs once the page is parsed: this script comes before the footer.
-            $hook->add_html('<script>(function(d,w){function a(){var f=d.getElementById("page-footer");if(!f){return;}'
-                . 'var t=f.getBoundingClientRect().top;d.querySelectorAll(".drawer.drawer-left,.drawer.drawer-right")'
-                . '.forEach(function(x){x.style.height="";if(t<w.innerHeight&&w.innerWidth>=992){'
-                . 'x.style.height=Math.max(0,t-x.getBoundingClientRect().top)+"px";}});}'
-                . 'w.addEventListener("scroll",a,{passive:true});w.addEventListener("resize",a);'
+            // At most once per frame, and it writes only when the height changes, so scrolling stays smooth.
+            $hook->add_html('<script>(function(d,w){var q=0;function a(){q=0;var f=d.getElementById("page-footer");'
+                . 'if(!f){return;}var t=f.getBoundingClientRect().top,s=t<w.innerHeight&&w.innerWidth>=992;'
+                . 'd.querySelectorAll(".drawer.drawer-left,.drawer.drawer-right").forEach(function(x){'
+                . 'var h=s?Math.max(0,Math.round(t-x.getBoundingClientRect().top))+"px":"";'
+                . 'if(x.style.height!==h){x.style.height=h;}});}'
+                . 'function r(){if(!q){q=w.requestAnimationFrame(a);}}'
+                . 'w.addEventListener("scroll",r,{passive:true});w.addEventListener("resize",r);'
                 . 'd.addEventListener("DOMContentLoaded",a);w.addEventListener("load",a);})(document,window);</script>');
         }
         if (self::is_active() && str_starts_with($PAGE->pagetype, 'mod-attendance-')) {

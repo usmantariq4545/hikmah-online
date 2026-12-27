@@ -94,7 +94,8 @@ class course_items {
                 \core_text::strtolower($cm->name),
                 \core_text::strtolower($type)
             ) !== false ? [] : [$type];
-            if ($cm->modname === 'bigbluebuttonbn' && isset($numbers[$cm->id])) {
+            // An open class already has its number in its title (live_classes::for_course()).
+            if ($cm->modname === 'bigbluebuttonbn' && isset($numbers[$cm->id]) && !$cm->uservisible) {
                 $parts[] = \theme_hikmah\local\live_classes::session_label($numbers[$cm->id]);
             }
             if ($cm->modname === 'assign' && isset($submitted[$cm->instance])) {

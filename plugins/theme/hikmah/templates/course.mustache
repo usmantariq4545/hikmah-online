@@ -34,7 +34,7 @@
         "description": "<p>About the course</p>",
         "hasoutcomes": true,
         "outcomes": [{"text": "Recite with correct makharij"}],
-        "syllabus": [{"number": 1, "name": "Week 1", "count": 2, "hasitems": true, "open": true, "items": [{"name": "Lesson", "type": "Page", "icon": "icon.svg"}]}],
+        "syllabus": [{"number": 1, "name": "Week 1", "countlabel": "2 items", "hasitems": true, "open": true, "items": [{"name": "Lesson", "type": "Page", "icon": "icon.svg"}]}],
         "hasteacherlist": true,
         "teacherlist": [{"name": "Ustadh Ahmad", "role": "Teacher", "initials": "UA", "picture": "", "credentials": "LUMS graduate"}],
         "facts": [{"label": "Mode", "value": "Live", "istime": false}, {"label": "Class time", "value": "8:00–9:30 PM (Pakistan time)", "istime": true, "start": 1796137200, "end": 1796142600, "iso": "2026-12-01T15:00:00+00:00"}],
@@ -62,8 +62,6 @@
                             {{#islive}}<span class="hk-chip__dot"></span>{{/islive}}{{mode}}
                         </span>
                     {{/mode}}
-                    {{#language}}<span class="hk-chip hk-chip--ink">{{language}}</span>{{/language}}
-                    {{#length}}<span class="hk-chip hk-chip--ink">{{length}}</span>{{/length}}
                     {{#status}}<span class="hk-chip {{class}}">{{label}}</span>{{/status}}
                 </div>
             </div>
@@ -101,7 +99,7 @@
                                     <span class="hk-syllabus__num" aria-hidden="true">{{number}}</span>
                                     <span>{{{name}}}</span>
                                     {{#hidden}}<span class="hk-syllabus__hidden">{{#str}}syllabus_hidden, theme_hikmah{{/str}}</span>{{/hidden}}
-                                    {{#hasitems}}<span class="hk-syllabus__count">{{#str}}detail_items, theme_hikmah, {{count}}{{/str}}</span>{{/hasitems}}
+                                    {{#hasitems}}<span class="hk-syllabus__count">{{countlabel}}</span>{{/hasitems}}
                                 </summary>
                                 <div class="hk-syllabus__body" data-hk-acc-body>
                                     <div>

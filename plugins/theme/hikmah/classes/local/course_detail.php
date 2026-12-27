@@ -228,7 +228,8 @@ class course_detail {
                 'number' => $number,
                 'name' => $name,
                 'items' => $items,
-                'count' => count($items),
+                'countlabel' => count($items) === 1 ? get_string('detail_item', 'theme_hikmah')
+                    : get_string('detail_items', 'theme_hikmah', count($items)),
                 'hasitems' => !empty($items),
                 'open' => $number === 1,
                 'hidden' => !$section->visible,
