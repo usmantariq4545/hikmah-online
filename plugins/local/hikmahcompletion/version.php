@@ -26,8 +26,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_hikmahcompletion';
-$plugin->version = 2026112000;
+$plugin->version = 2026122700;
 $plugin->requires = 2026100500; // Moodle 5.3.
 $plugin->supported = [503, 503];
 $plugin->maturity = MATURITY_BETA;
-$plugin->release = '0.1.2';
+$plugin->release = '0.2.0';

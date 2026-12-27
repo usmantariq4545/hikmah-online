@@ -69,5 +69,35 @@ function xmldb_bbbext_hikmah_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026121700, 'bbbext', 'hikmah');
     }
 
+    if ($oldversion < 2026122700) {
+        // A class counts when attended live or when 90% of its recording was watched: the per class switch and what
+        // each learner has watched.
+        $dbman = $DB->get_manager();
+        $table = new xmldb_table('bbbext_hikmah');
+        $field = new xmldb_field('completionhikmahclass', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'extraformats');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        $table = new xmldb_table('bbbext_hikmah_watch');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            foreach (['bigbluebuttonbnid', 'userid', 'recordingid'] as $name) {
+                $table->add_field($name, XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            }
+            $table->add_field('segments', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+            $numbers = ['position', 'reclength', 'classlength', 'timeopened', 'openseconds', 'timewatched', 'timecreated',
+                'timemodified'];
+            foreach ($numbers as $name) {
+                $table->add_field($name, XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            }
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+            $table->add_index('recordinguser', XMLDB_INDEX_UNIQUE, ['recordingid', 'userid']);
+            $table->add_index('classuser', XMLDB_INDEX_NOTUNIQUE, ['bigbluebuttonbnid', 'userid']);
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026122700, 'bbbext', 'hikmah');
+    }
+
     return true;
 }

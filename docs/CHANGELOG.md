@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-27 — Watched recordings count towards the certificate
+
+- Owner's decision: a live class counts when the learner was marked Present, or has really played at least 90% of its
+  recording. Applies to every course with a certificate, scheduled live classes and a minimum attendance above 0. Every
+  such class must count (before: the register had to reach the minimum, 75% by default).
+- `bbbext_hikmah`: table `bbbext_hikmah_watch` (parts played, where to carry on), completion rule
+  `completionhikmahclass`, web service `bbbext_hikmah_save_watch`, privacy provider. More than could have been played
+  since the page opened (at double speed) is not credited.
+- `theme_hikmah`: the Video format of a class recording plays in our own player, which carries on where the learner stopped
+  and shows how much is watched. If the file cannot be played, BigBlueButton's page opens instead (not counted). Slides
+  and the Moodle app are not counted.
+- `local_hikmahcompletion`: switches the rule on per class; the register is then no condition itself, nor is the course
+  grade when nothing but attendance is graded. Courses with a minimum attendance of 0 (course 17) stay as they were.
+- `local_hikmahattendance`: marks in the register, by hand or automatic, update the class's completion. A cancelled class
+  counts as attended; for someone who enrolls after the cancellation, tick it in the activity completion report.
+- `scripts/courses/sacred-bond.php`: texts as on live (one teacher, shorter access text).
+
 ## 2026-12-26 — Payment wording: bank transfer only
 
 - Course page, home page, FAQ, contact page and payment gateway description name only bank transfer (owner: JazzCash,

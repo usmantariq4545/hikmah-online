@@ -38,7 +38,7 @@ jobs:
           - { name: local_hikmahattendance, path: plugins/local/hikmahattendance, extra: "danmarsden/moodle-mod_attendance" }
           - { name: theme_hikmah, path: plugins/theme/hikmah, extra: "" }
           - { name: local_hikmahaccess, path: plugins/local/hikmahaccess, extra: "" }
-          - { name: local_hikmahcompletion, path: plugins/local/hikmahcompletion, extra: "" }
+          - { name: local_hikmahcompletion, path: plugins/local/hikmahcompletion, extra: "danmarsden/moodle-mod_attendance moodleworkplace/moodle-tool_certificate moodleworkplace/moodle-mod_coursecertificate", own: "plugins/local/hikmahattendance plugins/mod/bigbluebuttonbn/extension/hikmah" }
           - { name: local_hikmahsetup, path: plugins/local/hikmahsetup, extra: "emeneo/moodle-enrol_apply" }
           - { name: local_hikmahurls, path: plugins/local/hikmahurls, extra: "" }
           - { name: certificateelement_hikmah, path: plugins/admin/tool/certificate/element/hikmah, extra: "moodleworkplace/moodle-tool_certificate" }
@@ -86,17 +86,24 @@ jobs:
         if: ${{ matrix.plugin.extra != '' }}
         env:
           EXTRA: ${{ matrix.plugin.extra }}
+          OWN: ${{ matrix.plugin.own }}
         run: |
-          commit="$(grep -E "^[a-z_]+\|${EXTRA}\|" repo/versions.lock | cut -d'|' -f3)"
-          [ -n "$commit" ] || { echo "No pinned commit for $EXTRA in versions.lock" >&2; exit 1; }
           # The folder "moodle-plugin-ci install" reads extra plugins from (its --extra-plugins default).
-          dir="moodle-plugin-ci-plugins/$(basename "$EXTRA")"
-          git init -q "$dir"
-          git -C "$dir" fetch -q --depth 1 "https://github.com/$EXTRA.git" "$commit"
-          git -C "$dir" checkout -q FETCH_HEAD
+          for repo in $EXTRA; do
+            commit="$(grep -E "^[a-z_]+\|${repo}\|" repo/versions.lock | cut -d'|' -f3)"
+            [ -n "$commit" ] || { echo "No pinned commit for $repo in versions.lock" >&2; exit 1; }
+            dir="moodle-plugin-ci-plugins/$(basename "$repo")"
+            git init -q "$dir"
+            git -C "$dir" fetch -q --depth 1 "https://github.com/$repo.git" "$commit"
+            git -C "$dir" checkout -q FETCH_HEAD
+            echo "$repo at $commit"
+          done
+          # Our own plugins that this one works with.
+          for path in $OWN; do
+            cp -r "repo/$path" "moodle-plugin-ci-plugins/$(echo "$path" | tr / -)"
+          done
           # "install" only reads this folder when EXTRA_PLUGINS_DIR is set (add-plugin normally writes it).
           echo "EXTRA_PLUGINS_DIR=$PWD/moodle-plugin-ci-plugins" >> "$GITHUB_ENV"
-          echo "$EXTRA at $commit"
 
       - name: Install Moodle with the plugin
         run: moodle-plugin-ci install --plugin ./repo/${{ matrix.plugin.path }} --db-host=127.0.0.1

@@ -18,6 +18,7 @@ namespace bbbext_hikmah\bigbluebuttonbn;
 
 use bbbext_hikmah\local\formats;
 use bbbext_hikmah\local\schedule;
+use bbbext_hikmah\local\watch;
 use stdClass;
 
 /**
@@ -82,11 +83,36 @@ class mod_form_addons extends \mod_bigbluebuttonbn\local\extension\mod_form_addo
     }
 
     /**
-     * No completion rules.
+     * The "attended or watched" rule is set by the course's certificate rules, so the form only says that it applies.
      *
      * @return array
      */
     public function add_completion_rules(): array {
-        return [];
+        if (!$this->class_rule()) {
+            return [];
+        }
+        $name = watch::RULE . '_info' . $this->suffix;
+        $info = get_string('completionhikmahclass_form', 'bbbext_hikmah', watch::NEEDED);
+        $this->mform->addElement('static', $name, '', $info);
+        return [$name];
+    }
+
+    /**
+     * Lets the form be saved with automatic completion when that rule is the only one.
+     *
+     * @param array $data
+     * @return bool
+     */
+    public function completion_rule_enabled(array $data): bool {
+        return $this->class_rule();
+    }
+
+    /**
+     * Whether this live class uses the rule.
+     *
+     * @return bool
+     */
+    private function class_rule(): bool {
+        return !empty($this->bigbluebuttonbndata->id) && watch::enabled((int) $this->bigbluebuttonbndata->id);
     }
 }

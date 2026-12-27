@@ -42,8 +42,7 @@ $say = static function (string $what): void {
 // Section 1 is the free masterclass; the others are the paid classes.
 $days = [
     1 => ['date' => '2026-12-31', 'end' => '21:00', 'title' => 'Free masterclass',
-        'about' => 'An introductory session with two scholars: Maulana Khizer Khalid and Mufti Muhammad ibn Adam al-Kawthari '
-            . '(Founder, Darul Iftaa Leicester; student of Mufti Taqi Usmani). Free for everyone.'],
+        'about' => 'An introductory session with Maulana Khizer Khalid. Free for everyone.'],
     2 => ['date' => '2027-01-05', 'end' => '21:30', 'title' => 'The Purpose of Marriage',
         'about' => 'Understanding marriage beyond companionship: its spiritual foundations, objectives, responsibilities, '
             . 'and place in the life of a Muslim.'],
@@ -60,8 +59,8 @@ $start = '20:00';
 $summary = '<p>Building a marriage rooted in faith, love and mercy. A five-session live course with Maulana Khizer Khalid, '
     . 'Co-founder, Hikmah Institute.</p>'
     . '<p><strong>Start with the free masterclass</strong> on Thursday 31 December 2026, 8:00-9:00 PM Pakistan time, with '
-    . 'Maulana Khizer Khalid and Mufti Muhammad ibn Adam al-Kawthari (Founder, Darul Iftaa Leicester). Come to the masterclass '
-    . 'only, or enroll in the full course for all four classes, their recordings and the certificate.</p>'
+    . 'Maulana Khizer Khalid. Come to the masterclass only, or enroll in the full course for all four classes, '
+    . 'their recordings and the certificate.</p>'
     . '<p>Taught in English and Urdu.</p>';
 $fields = [
     'mode' => 'Live',
@@ -72,8 +71,8 @@ $fields = [
         . 'USA Eastern 10:00-11:30 AM).',
     'price' => HK_PRICE,
     'currency' => 'PKR',
-    'accesspolicy' => 'The masterclass opens as soon as you join. The full course opens when your payment is approved; you can '
-        . 'enroll at any time and watch the recordings of classes you missed.',
+    'accesspolicy' => 'Masterclass: free, no payment needed. Full course: opens once your payment is approved. Join any time and '
+        . 'watch the recordings.',
     'eligibility' => 'Open to everyone.',
     'shortdesc' => 'Building a marriage rooted in faith, love and mercy. Starts with a free masterclass.',
     'credentials' => 'Co-Founder, Hikmah Institute · Aalimiyyah Graduate',

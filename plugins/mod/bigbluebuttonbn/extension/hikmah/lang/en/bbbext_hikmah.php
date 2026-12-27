@@ -26,8 +26,16 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['brandclient'] = 'Hikmah look for live classes';
 $string['brandclient_desc'] = 'Asks the BigBlueButton server to show live classes in Hikmah colours with the Hikmah logo. The server decides whether to honour this.';
+$string['completionhikmahclass_desc'] = 'Attend the live class, or watch at least {$a}% of its video recording on this website';
+$string['completionhikmahclass_form'] = 'Learners complete this class by being marked Present, or by watching at least {$a}% of its recording. This comes from the course\'s certificate rules.';
 $string['pluginname'] = 'Hikmah live class branding';
-$string['privacy:metadata'] = 'The Hikmah live class branding plugin does not store any personal data.';
+$string['privacy:metadata:watch'] = 'How much of each class recording a learner has watched, so that a watched recording can count towards the certificate.';
+$string['privacy:metadata:watch:position'] = 'Where the learner stopped, to carry on from there.';
+$string['privacy:metadata:watch:recordingid'] = 'The recording.';
+$string['privacy:metadata:watch:segments'] = 'The parts of the recording that were played.';
+$string['privacy:metadata:watch:timemodified'] = 'When the learner last watched the recording.';
+$string['privacy:metadata:watch:timewatched'] = 'When enough of the recording had been watched for the class to count.';
+$string['privacy:metadata:watch:userid'] = 'The learner.';
 $string['recformat_podcast'] = 'Podcast (audio only)';
 $string['recformat_quiz'] = 'Quiz';
 $string['recformat_summary'] = 'Summary';
