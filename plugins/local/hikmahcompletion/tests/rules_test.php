@@ -67,7 +67,7 @@ final class rules_test extends \advanced_testcase {
         $certificate = $generator->create_module('coursecertificate', ['course' => $course->id,
             'template' => $template->get_id()]);
 
-        $this->assertNotEmpty(rules::sync($course->id));
+        // Adding the certificate already applied the rules (observer), so there is nothing left to change.
         $this->assertSame([], rules::sync($course->id));
         $this->assertTrue($DB->record_exists('course_completion_criteria', ['course' => $course->id,
             'criteriatype' => COMPLETION_CRITERIA_TYPE_ACTIVITY, 'moduleinstance' => $quiz->cmid]));
