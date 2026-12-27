@@ -32,6 +32,7 @@
         "frameallow": "camera 'self' https://bbb.example.com; microphone 'self' https://bbb.example.com",
         "isrecording": false,
         "video": false,
+        "uncounted": "",
         "motifclass": "hk-classroom__motif hk-motif--animate"
     }
 }}
@@ -54,6 +55,7 @@
             {{^watched}}{{#str}}recording_progress, theme_hikmah, { "percent": {{percent}}, "needed": {{needed}} }{{/str}}{{/watched}}
         </p>
         {{/counts}}{{/video}}
+        {{#uncounted}}<p class="hk-classroom__progress">{{uncounted}}</p>{{/uncounted}}
         <div class="hk-classroom__actions">
             <a class="hk-classroom__action" href="{{frameurl}}" target="_blank" rel="noopener" data-hk-newtab{{#video}} hidden{{/video}}
                title="{{#str}}classroom_newtab_hint, theme_hikmah{{/str}}">

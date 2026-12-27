@@ -159,6 +159,15 @@ if (isset($videos[(int) $rid]) && class_exists(\bbbext_hikmah\local\watch::class
     \mod_bigbluebuttonbn\logger::log_recording_played_event($instance, (int) $rid);
 }
 
+// Opened in a way that cannot be counted, in a class where watching counts: say so before anyone watches it all.
+$uncounted = '';
+if (
+    $isrecording && !$video && class_exists(\bbbext_hikmah\local\watch::class)
+        && \bbbext_hikmah\local\watch::enabled((int) $cm->instance)
+) {
+    $uncounted = get_string($rtype === 'video' ? 'recording_notcounted' : 'recording_videoonly', 'theme_hikmah');
+}
+
 $data = [
     'classname' => $classname,
     'coursename' => format_string($course->fullname, true, ['context' => context_course::instance($course->id)]),
@@ -169,6 +178,7 @@ $data = [
     'frameallow' => $frameallow,
     'isrecording' => $isrecording,
     'video' => $video,
+    'uncounted' => $uncounted,
     'motifclass' => 'hk-classroom__motif hk-motif--animate',
 ];
 

@@ -560,6 +560,7 @@ $string['quote_text'] = 'He grants wisdom to whom He wills, and whoever has been
 $string['recording_counted'] = 'You have watched enough: this class counts for your certificate.';
 $string['recording_notcounted'] = 'Your watching cannot be counted right now. Reload the page to try again.';
 $string['recording_progress'] = '{$a->percent}% watched. At {$a->needed}% this class counts for your certificate.';
+$string['recording_videoonly'] = 'This format does not count for your certificate. Watch the Video of this class instead.';
 $string['region-side-pre'] = 'Right';
 $string['settings_classzones'] = 'Class time zones';
 $string['settings_classzones_desc'] = 'The time zones shown next to a live course\'s class time (home page featured card and course page), one per line as Label|Timezone, for example Pakistan|Asia/Karachi. The timezone is a name from the IANA list (Asia/Riyadh, Europe/London, America/New_York…); its abbreviation and GMT offset are worked out automatically, including summer time.';

@@ -26,7 +26,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['brandclient'] = 'Hikmah look for live classes';
 $string['brandclient_desc'] = 'Asks the BigBlueButton server to show live classes in Hikmah colours with the Hikmah logo. The server decides whether to honour this.';
-$string['completionhikmahclass_desc'] = 'Attend the live class, or watch at least {$a}% of its recording';
+$string['completionhikmahclass_desc'] = 'Attend the live class, or watch at least {$a}% of its video recording on this website';
 $string['completionhikmahclass_form'] = 'Learners complete this class by being marked Present, or by watching at least {$a}% of its recording. This comes from the course\'s certificate rules.';
 $string['pluginname'] = 'Hikmah live class branding';
 $string['privacy:metadata:watch'] = 'How much of each class recording a learner has watched, so that a watched recording can count towards the certificate.';

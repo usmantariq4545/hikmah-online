@@ -37,4 +37,8 @@ $observers = [
         'eventname' => '\mod_attendance\event\attendance_taken',
         'callback' => '\local_hikmahattendance\observer::marks_taken',
     ],
+    [
+        'eventname' => '\mod_attendance\event\attendance_taken_by_student',
+        'callback' => '\local_hikmahattendance\observer::marks_taken',
+    ],
 ];
