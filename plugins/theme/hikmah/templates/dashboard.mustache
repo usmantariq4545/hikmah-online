@@ -50,17 +50,17 @@
             {{#stats}}
                 <div>
                     <dt>{{label}}</dt>
-                    <dd class="hk-dash__num" data-hk-count="{{value}}" data-hk-suffix="{{suffix}}">{{value}}{{suffix}}</dd>
+                    <dd class="hk-dash__num">{{value}}{{suffix}}</dd>
                 </div>
             {{/stats}}
         </dl>
     </div>
 
     {{#work.0}}
-        <div class="hk-dash__work" data-hk-stagger>
+        <div class="hk-dash__work">
             {{#work}}
                 <a class="hk-work{{#urgent}} hk-work--urgent{{/urgent}}" href="{{url}}">
-                    <span class="hk-work__num" data-hk-count="{{value}}">{{value}}</span>
+                    <span class="hk-work__num">{{value}}</span>
                     <span class="hk-work__label">{{label}}</span>
                     <span class="hk-work__arrow" aria-hidden="true">→</span>
                 </a>
@@ -82,7 +82,7 @@
 
     {{#showgrid}}
     <div class="hk-dash__grid">
-        <div class="hk-dash__panel" data-hk-reveal>
+        <div class="hk-dash__panel">
             <div class="hk-dash__panel-head">
                 <h3>{{coursestitle}}</h3>
                 <a href="{{mycoursesurl}}">{{courseslink}}</a>
@@ -117,7 +117,7 @@
             {{/hascourses}}
         </div>
 
-        <div class="hk-dash__panel" data-hk-reveal style="--hk-d: 1">
+        <div class="hk-dash__panel">
             <div class="hk-dash__panel-head">
                 <h3>{{#str}}dash_upcoming, theme_hikmah{{/str}}</h3>
             </div>

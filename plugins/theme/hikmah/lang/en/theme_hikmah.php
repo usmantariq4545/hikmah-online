@@ -223,6 +223,7 @@ $string['detail_about'] = 'About this course';
 $string['detail_comingsoon'] = 'Lessons will appear here.';
 $string['detail_eligibility'] = 'Who can join';
 $string['detail_enrol'] = 'Enrollment';
+$string['detail_item'] = '1 item';
 $string['detail_items'] = '{$a} items';
 $string['detail_outcomes'] = 'What you will learn';
 $string['detail_prerequisites'] = 'Before you start';

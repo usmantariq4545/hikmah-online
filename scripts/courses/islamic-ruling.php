@@ -208,7 +208,7 @@ try {
 
         $section = $DB->get_record('course_sections', ['course' => $course->id, 'section' => $n], '*', MUST_EXIST);
         $sectiondata = ['name' => "Day $n", 'summaryformat' => FORMAT_HTML,
-            'summary' => '<p><strong>' . s($day['title']) . '</strong> (' . $label . ')</p><p>' . s($day['about']) . '</p>'];
+            'summary' => '<p>' . s($day['about']) . '</p>'];
         if ($section->name !== $sectiondata['name'] || $section->summary !== $sectiondata['summary']) {
             course_update_section($course, $section, $sectiondata);
             $say("section $n set");

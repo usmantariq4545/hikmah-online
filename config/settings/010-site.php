@@ -46,9 +46,13 @@ if ($DB->record_exists_select('course', "lang $insql", $params)) {
 // Maths rendering is not needed and MathJax loads from an outside CDN (build guide: no CDNs).
 require_once($CFG->libdir . '/filterlib.php');
 $filterstates = filter_get_global_states();
-if (isset($filterstates['mathjaxloader']) && (int) $filterstates['mathjaxloader']->active !== TEXTFILTER_DISABLED) {
-    filter_set_global_state('mathjaxloader', TEXTFILTER_DISABLED);
-    hk_changed('filter mathjaxloader disabled');
+// Activity names are not turned into links either: every class has the same names ("Live class", "Study material"),
+// so the links went to the wrong class.
+foreach (['mathjaxloader', 'activitynames'] as $filter) {
+    if (isset($filterstates[$filter]) && (int) $filterstates[$filter]->active !== TEXTFILTER_DISABLED) {
+        filter_set_global_state($filter, TEXTFILTER_DISABLED);
+        hk_changed("filter $filter disabled");
+    }
 }
 
 // Public: home, catalog, course detail, FAQ, certificate verification. Course content always needs
