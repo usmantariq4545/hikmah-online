@@ -220,6 +220,9 @@ class manager {
             $record->state = $record->cancelled ? self::LINK_CANCELLED : self::LINK_WAITING;
             $DB->update_record(self::TABLE_LINK, $record);
             self::audit((int) $record->id, $record->sessionid, null, $actorid, 'link_updated', '', '', '');
+            if ((int) $existing->cancelled !== $record->cancelled && class_exists('\bbbext_hikmah\local\watch')) {
+                \bbbext_hikmah\local\watch::recalculate($record->bbbid);
+            }
         } else {
             if ($DB->record_exists(self::TABLE_LINK, ['sessionid' => $record->sessionid])) {
                 throw new \moodle_exception('error:alreadylinked', 'local_hikmahattendance');
@@ -230,6 +233,27 @@ class manager {
             self::audit((int) $record->id, $record->sessionid, null, $actorid, 'link_created', '', '', '');
         }
         return self::get_link((int) $record->id);
+    }
+
+    /**
+     * Whether a live class counts as attended for a learner: marked Present in the register (by the live class or by
+     * hand), or the class was cancelled.
+     *
+     * @param int $bbbid
+     * @param int $userid
+     * @return bool
+     */
+    public static function class_attended(int $bbbid, int $userid): bool {
+        global $DB;
+        return $DB->record_exists_sql('SELECT 1
+              FROM {' . self::TABLE_LINK . '} l
+         LEFT JOIN {attendance_log} g ON g.sessionid = l.sessionid AND g.studentid = :userid
+         LEFT JOIN {attendance_statuses} s ON s.id = g.statusid
+             WHERE l.bbbid = :bbbid AND (l.cancelled = 1 OR s.acronym = :present)', [
+            'userid' => $userid,
+            'bbbid' => $bbbid,
+            'present' => self::acronym_for(calculator::STATUS_PRESENT),
+        ]);
     }
 
     /**

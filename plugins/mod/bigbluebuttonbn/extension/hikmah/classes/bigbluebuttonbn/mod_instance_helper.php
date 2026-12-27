@@ -18,6 +18,7 @@ namespace bbbext_hikmah\bigbluebuttonbn;
 
 use bbbext_hikmah\local\formats;
 use bbbext_hikmah\local\schedule;
+use bbbext_hikmah\local\watch;
 use stdClass;
 
 /**
@@ -50,13 +51,23 @@ class mod_instance_helper extends \mod_bigbluebuttonbn\local\extension\mod_insta
     }
 
     /**
-     * Activity deleted: its recording format choice goes with it.
+     * Activity deleted: its settings and what learners watched go with it.
      *
      * @param int $id activity instance id
      */
     public function delete_instance(int $id): void {
         global $DB;
         $DB->delete_records('bbbext_hikmah', ['bigbluebuttonbnid' => $id]);
+        $DB->delete_records(watch::TABLE, ['bigbluebuttonbnid' => $id]);
+    }
+
+    /**
+     * Core loads this table with every live class, so it finds the completion rule (watch::RULE).
+     *
+     * @return string[]
+     */
+    public function get_join_tables(): array {
+        return ['bbbext_hikmah'];
     }
 
     /**

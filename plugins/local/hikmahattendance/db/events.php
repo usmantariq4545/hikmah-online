@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Event observers: a scheduled live class gets its attendance session and link.
+ * Event observers: a scheduled live class gets its attendance session and link; marks can complete a live class.
  *
  * @package    local_hikmahattendance
  * @copyright  2026 Hikmah Institute
@@ -32,5 +32,9 @@ $observers = [
     [
         'eventname' => '\core\event\course_module_updated',
         'callback' => '\local_hikmahattendance\observer::room_saved',
+    ],
+    [
+        'eventname' => '\mod_attendance\event\attendance_taken',
+        'callback' => '\local_hikmahattendance\observer::marks_taken',
     ],
 ];

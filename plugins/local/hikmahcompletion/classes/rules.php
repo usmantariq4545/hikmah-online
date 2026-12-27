@@ -25,7 +25,9 @@ use stdClass;
  * certgrade and certattendance; empty means the site default). How much each quiz, assignment or
  * the register counts towards the course grade is set in Moodle's Gradebook setup. sync() then makes
  * Moodle enforce the rules:
- *  - the attendance register's grade to pass is the attendance minimum, and passing it completes it;
+ *  - each scheduled live class is complete when attended live or when its recording was watched (bbbext_hikmah);
+ *  - in a course without scheduled live classes, the attendance register's grade to pass is the attendance minimum,
+ *    and passing it completes it;
  *  - course completion needs every activity with completion tracking plus the minimum course grade;
  *  - the certificate opens only when those activities are complete and both minimums are met.
  *
@@ -113,7 +115,15 @@ class rules {
         // (a recorded course) leaves the register out of the rules, so watching the recordings is enough.
         $attendanceitem = null;
         $attendancecm = self::first_cm($modinfo, 'attendance');
-        if ($attendancecm && $rules['attendance'] > 0) {
+        $rooms = self::class_rooms($modinfo);
+        // Scheduled live classes: each one counts when attended live or when its recording was watched, so the register
+        // itself is not a condition (it stays 0 for someone who only watches recordings).
+        $perclass = $rooms && $attendancecm && $rules['attendance'] > 0;
+        if ($changed = self::class_rule($course, $rooms, $attendancecm, $perclass)) {
+            $changes = array_merge($changes, $changed);
+            $modinfo = get_fast_modinfo($courseid);
+        }
+        if ($attendancecm && $rules['attendance'] > 0 && !$perclass) {
             $attendanceitem = \grade_item::fetch(['courseid' => $courseid, 'itemtype' => 'mod', 'itemmodule' => 'attendance',
                 'iteminstance' => $attendancecm->instance, 'itemnumber' => 0]);
             if ($attendanceitem && $attendanceitem->grademax > 0) {
@@ -154,6 +164,9 @@ class rules {
         $courseitem = \grade_item::fetch_course_item($courseid);
         $gradepass = $rules['grade'] > 0 && $courseitem && $courseitem->grademax > 0
             ? round($courseitem->grademax * $rules['grade'] / 100, 5) : null;
+        if ($perclass && !self::graded_besides_attendance($courseid)) {
+            $gradepass = null; // The course grade would be the register alone.
+        }
         $changes = array_merge($changes, self::completion_criteria($course, $required, $gradepass));
 
         // The certificate opens only when the rules are met.
@@ -180,6 +193,90 @@ class rules {
             rebuild_course_cache($courseid, true);
         }
         return $changes;
+    }
+
+    /**
+     * Live classes with a start and end time that count for the certificate (visible, with completion tracking).
+     *
+     * @param \course_modinfo $modinfo
+     * @return \cm_info[]
+     */
+    private static function class_rooms(\course_modinfo $modinfo): array {
+        global $DB;
+        if (!class_exists('\bbbext_hikmah\local\watch')) {
+            return [];
+        }
+        $rooms = array_filter(self::required($modinfo), static fn($cm) => $cm->modname === 'bigbluebuttonbn');
+        if (!$rooms) {
+            return [];
+        }
+        [$in, $params] = $DB->get_in_or_equal(array_map(static fn($cm) => $cm->instance, $rooms));
+        $scheduled = $DB->get_records_select(
+            'bigbluebuttonbn',
+            "id $in AND openingtime > 0 AND closingtime > openingtime",
+            $params,
+            '',
+            'id'
+        );
+        return array_filter($rooms, static fn($cm) => isset($scheduled[$cm->instance]));
+    }
+
+    /**
+     * Switch the live classes between "attended live or recording watched" and "opened", and with the first take the
+     * register out of completion tracking.
+     *
+     * @param stdClass $course
+     * @param \cm_info[] $rooms
+     * @param \cm_info|null $register
+     * @param bool $on
+     * @return string[] changes
+     */
+    private static function class_rule(stdClass $course, array $rooms, ?\cm_info $register, bool $on): array {
+        global $DB;
+        $changes = [];
+        $switched = [];
+        foreach ($rooms as $cm) {
+            $bbbid = (int) $cm->instance;
+            $enabled = \bbbext_hikmah\local\watch::enabled($bbbid);
+            if ($enabled === $on && (!$on || ($cm->completion == COMPLETION_TRACKING_AUTOMATIC && !$cm->completionview))) {
+                continue;
+            }
+            \bbbext_hikmah\local\watch::set_enabled($bbbid, $on);
+            $DB->update_record('course_modules', (object) ['id' => $cm->id,
+                'completion' => COMPLETION_TRACKING_AUTOMATIC, 'completionview' => (int) !$on]);
+            $switched[] = $bbbid;
+            $changes[] = "live class {$cm->id} completes when " . ($on ? 'attended or watched' : 'opened');
+        }
+        if ($on && $register->completion != COMPLETION_TRACKING_NONE) {
+            $DB->update_record('course_modules', (object) ['id' => $register->id, 'completion' => COMPLETION_TRACKING_NONE,
+                'completionpassgrade' => 0, 'completiongradeitemnumber' => null]);
+            $changes[] = 'attendance register not a condition itself';
+        }
+        if ($changes) {
+            rebuild_course_cache($course->id, true);
+            foreach ($switched as $bbbid) {
+                \bbbext_hikmah\local\watch::recalculate($bbbid);
+            }
+        }
+        return $changes;
+    }
+
+    /**
+     * Whether anything but attendance is graded in the course.
+     *
+     * @param int $courseid
+     * @return bool
+     */
+    private static function graded_besides_attendance(int $courseid): bool {
+        foreach (\grade_item::fetch_all(['courseid' => $courseid]) ?: [] as $item) {
+            if (
+                in_array($item->itemtype, ['mod', 'manual'], true) && $item->itemmodule !== 'attendance'
+                    && in_array((int) $item->gradetype, [GRADE_TYPE_VALUE, GRADE_TYPE_SCALE], true)
+            ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

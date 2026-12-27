@@ -301,6 +301,39 @@ class live_classes {
     }
 
     /**
+     * The video files of a class's own recordings (inside the class window, published, longer than 0 minutes), for our
+     * own player.
+     *
+     * @param \mod_bigbluebuttonbn\instance $instance
+     * @return array recording id => [url, seconds]; empty when the server does not answer
+     */
+    public static function videos(\mod_bigbluebuttonbn\instance $instance): array {
+        global $DB;
+        $room = $DB->get_record('bigbluebuttonbn', ['id' => $instance->get_instance_id()], 'openingtime, closingtime', MUST_EXIST);
+        $videos = [];
+        try {
+            $recordings = \mod_bigbluebuttonbn\recording::get_recordings_for_instance($instance);
+            $rows = array_map(static fn($r) => (object) ['id' => (int) $r->get('id'),
+                'timecreated' => (int) $r->get('timecreated')], $recordings);
+            $inside = self::in_window($rows, (int) $room->openingtime, (int) $room->closingtime);
+            foreach (array_intersect_key($recordings, $inside) as $r) {
+                $minutes = 0;
+                foreach ((array) $r->get('playbacks') as $key => $playback) {
+                    $minutes = ($playback['type'] ?? $key) === 'video' ? (int) ($playback['length'] ?? 0) : $minutes;
+                }
+                $page = $minutes > 0 && $r->get('published') ? (string) $r->get_remote_playback_url('video') : '';
+                // BigBlueButton's video format is a page with this file beside it.
+                if (preg_match('~^https://[^?#]+$~', $page)) {
+                    $videos[(int) $r->get('id')] = ['url' => rtrim($page, '/') . '/video-0.m4v', 'seconds' => $minutes * MINSECS];
+                }
+            }
+        } catch (\Throwable $e) {
+            debugging('Hikmah recording videos failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+        return $videos;
+    }
+
+    /**
      * Which stage a scheduled class is in, and which recording to open once it is over.
      *
      * "upcoming" and "live" keep the Join button. After the class: "ready" (rid = longest playable

@@ -40,4 +40,31 @@ class observer {
             debugging('local_hikmahattendance: ' . $e->getMessage(), DEBUG_DEVELOPER);
         }
     }
+
+    /**
+     * Marks were written to the register, by hand or by us: work out again whether the live class counts for those
+     * learners (bbbext_hikmah's completion rule).
+     *
+     * @param \core\event\base $event attendance_taken
+     */
+    public static function marks_taken(\core\event\base $event): void {
+        global $DB;
+        if (!class_exists('\bbbext_hikmah\local\watch')) {
+            return;
+        }
+        $sessionid = (int) ($event->other['sessionid'] ?? 0);
+        $bbbid = (int) $DB->get_field(manager::TABLE_LINK, 'bbbid', ['sessionid' => $sessionid]);
+        if (!$bbbid || !\bbbext_hikmah\local\watch::enabled($bbbid)) {
+            return;
+        }
+        try {
+            \bbbext_hikmah\local\watch::recalculate(
+                $bbbid,
+                array_map('intval', $DB->get_fieldset_select('attendance_log', 'studentid', 'sessionid = ?', [$sessionid]))
+            );
+        } catch (\Throwable $e) {
+            // Taking attendance must not fail because of this.
+            debugging('local_hikmahattendance: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
 }

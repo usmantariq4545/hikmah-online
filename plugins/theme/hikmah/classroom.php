@@ -131,6 +131,34 @@ $frameallow = implode('; ', array_map(fn($f) => $f . ' ' . $allowlist, $features
 $session = \theme_hikmah\local\live_classes::session_number((int) $course->id, (int) $cm->id);
 $classname = $session ? \theme_hikmah\local\live_classes::session_label($session)
     : format_string($instance->get_meeting_name());
+
+// A class recording's video plays in our own player, which knows how much the learner has watched; the frame stays as the
+// fallback. Other formats, and recordings of other days, open in the frame.
+$video = null;
+$videos = $isrecording && $rtype === 'video' ? \theme_hikmah\local\live_classes::videos($instance) : [];
+if (isset($videos[(int) $rid]) && class_exists(\bbbext_hikmah\local\watch::class) && !isguestuser()) {
+    $watch = \bbbext_hikmah\local\watch::class;
+    $row = $watch::open(
+        (int) $cm->instance,
+        (int) $USER->id,
+        (int) $rid,
+        $videos[(int) $rid]['seconds'],
+        array_sum(array_column($videos, 'seconds'))
+    );
+    $video = [
+        'url' => $videos[(int) $rid]['url'],
+        'cmid' => $cm->id,
+        'recordingid' => (int) $rid,
+        'position' => (int) $row->position,
+        'percent' => $watch::percent((int) $cm->instance, (int) $USER->id),
+        'watched' => $watch::watched((int) $cm->instance, (int) $USER->id),
+        'needed' => $watch::NEEDED,
+        'counts' => $watch::enabled((int) $cm->instance),
+    ];
+    // The frame's play address would log this; the player does not go through it.
+    \mod_bigbluebuttonbn\logger::log_recording_played_event($instance, (int) $rid);
+}
+
 $data = [
     'classname' => $classname,
     'coursename' => format_string($course->fullname, true, ['context' => context_course::instance($course->id)]),
@@ -140,10 +168,11 @@ $data = [
     'frameurl' => $frameurl->out(false),
     'frameallow' => $frameallow,
     'isrecording' => $isrecording,
+    'video' => $video,
     'motifclass' => 'hk-classroom__motif hk-motif--animate',
 ];
 
-$PAGE->requires->js_call_amd('theme_hikmah/classroom', 'init');
+$PAGE->requires->js_call_amd($video ? 'theme_hikmah/recording' : 'theme_hikmah/classroom', 'init');
 
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('theme_hikmah/classroom', $data);
