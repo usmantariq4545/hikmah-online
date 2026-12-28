@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-28 — Hikmah recording player; Previous and Next buttons
+
+- Class recordings (Video) play in a player with our own buttons: play, 10 seconds back and forward, timeline, sound,
+  speed (up to 2x, the most that counts), full screen, keyboard keys.
+- The grey and white bars BigBlueButton films around the slides and the teacher are cut out while the video plays
+  (`theme_hikmah/recording_picture`), also for old recordings. An empty white screen shows a Hikmah panel instead.
+  `live_classes::video_source()` finds the file behind the recording server's redirect, because only that one may be read. If it may not,
+  the video plays with its bars and watching still counts.
+- Previous and Next: buttons on section pages (`section_nav`) and in the recording player; the links on activity pages look like
+  buttons. The live class page is unchanged.
+
 ## 2026-12-27 — Student pages: steadier, and nothing said twice
 
 - Every page has the same frame (class list, title, card, full-width footer), so nothing jumps between pages. The

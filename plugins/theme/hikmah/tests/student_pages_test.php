@@ -19,6 +19,7 @@ namespace theme_hikmah;
 use theme_hikmah\local\course_items;
 use theme_hikmah\local\dashboard;
 use theme_hikmah\local\footer;
+use theme_hikmah\local\section_nav;
 
 /**
  * What students read on the class list, the dashboard and the footer.
@@ -29,6 +30,7 @@ use theme_hikmah\local\footer;
  * @covers     \theme_hikmah\local\course_items
  * @covers     \theme_hikmah\local\dashboard
  * @covers     \theme_hikmah\local\footer
+ * @covers     \theme_hikmah\local\section_nav
  */
 final class student_pages_test extends \advanced_testcase {
     /**
@@ -72,5 +74,26 @@ final class student_pages_test extends \advanced_testcase {
         $this->setUser($this->getDataGenerator()->create_user());
         $this->assertNotContains('Log In', $labels());
         $this->assertContains('Contact Us', $labels());
+    }
+
+    /**
+     * Section pages lead to the sections around them, leaving out hidden ones.
+     */
+    public function test_section_nav(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['numsections' => 3], ['createsections' => true]);
+        $student = $gen->create_and_enrol($course, 'student');
+        set_section_visible($course->id, 2, 0);
+        $this->setUser($student);
+        $sections = get_fast_modinfo($course)->get_section_info_all();
+        $id = fn(array $nav, string $to): int => (int) (new \moodle_url($nav[$to]['url']))->param('id');
+
+        $middle = section_nav::export($course, (int) $sections[1]->id);
+        $this->assertSame((int) $sections[0]->id, $id($middle, 'previous'));
+        $this->assertSame((int) $sections[3]->id, $id($middle, 'next'));
+        $this->assertSame(['previous'], array_keys(section_nav::export($course, (int) $sections[3]->id)));
+        $this->assertSame(['next'], array_keys(section_nav::export($course, (int) $sections[0]->id)));
+        $this->assertSame([], section_nav::export($course, 0));
     }
 }

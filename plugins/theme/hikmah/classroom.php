@@ -145,8 +145,11 @@ if (isset($videos[(int) $rid]) && class_exists(\bbbext_hikmah\local\watch::class
         $videos[(int) $rid]['seconds'],
         array_sum(array_column($videos, 'seconds'))
     );
+    $source = \theme_hikmah\local\live_classes::video_source($videos[(int) $rid]['url']);
     $video = [
-        'url' => $videos[(int) $rid]['url'],
+        'url' => $source['url'],
+        'readable' => $source['readable'],
+        'plainurl' => $videos[(int) $rid]['url'],
         'cmid' => $cm->id,
         'recordingid' => (int) $rid,
         'position' => (int) $row->position,
@@ -168,6 +171,10 @@ if (
     $uncounted = get_string($rtype === 'video' ? 'recording_notcounted' : 'recording_videoonly', 'theme_hikmah');
 }
 
+// Previous and Next lead to the same places as on the course's activity pages.
+$nav = $isrecording && \core_courseformat\local\linearnavigationsettings::is_linear_navigation_enabled($course)
+    ? (new \core_courseformat\output\local\linearnavigation\footer_content($cm))->export_for_template($OUTPUT) : [];
+
 $data = [
     'classname' => $classname,
     'coursename' => format_string($course->fullname, true, ['context' => context_course::instance($course->id)]),
@@ -179,6 +186,8 @@ $data = [
     'isrecording' => $isrecording,
     'video' => $video,
     'uncounted' => $uncounted,
+    'previousurl' => $nav['previousurl'] ?? '',
+    'nexturl' => $nav['nexturl'] ?? '',
     'motifclass' => 'hk-classroom__motif hk-motif--animate',
 ];
 

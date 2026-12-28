@@ -256,4 +256,23 @@ class core_renderer extends \theme_boost\output\core_renderer {
         }
         return $html;
     }
+
+    /**
+     * Previous and Next at the end of a course section's own page; Moodle has them on activity pages only.
+     *
+     * @param bool $onlyifnotcalledbefore
+     * @return string HTML
+     */
+    public function course_content_footer($onlyifnotcalledbefore = false) {
+        $html = parent::course_content_footer($onlyifnotcalledbefore);
+        static $done = false;
+        if (!$done && $this->page->has_set_url() && str_starts_with($this->page->pagetype, 'course-view-section')) {
+            $done = true;
+            $sectionid = (int) $this->page->url->get_param('id');
+            if ($nav = \theme_hikmah\local\section_nav::export($this->page->course, $sectionid)) {
+                $html .= $this->render_from_template('theme_hikmah/section_nav', $nav);
+            }
+        }
+        return $html;
+    }
 }
