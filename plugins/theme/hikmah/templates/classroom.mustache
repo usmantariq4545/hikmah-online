@@ -94,7 +94,7 @@
                 allow="{{frameallow}}"
                 allowfullscreen></iframe>
         {{#video}}
-        <div class="hk-player__backdrop" data-hk-player aria-hidden="true"></div>
+        <div class="hk-player__backdrop" data-hk-player data-hk-backdrop aria-hidden="true"></div>
         <video class="hk-classroom__video" src="{{url}}"{{#readable}} crossorigin="anonymous"{{/readable}} data-plain="{{plainurl}}" controls playsinline preload="metadata" controlslist="nodownload"
                aria-label="{{classname}}" data-hk-video data-cmid="{{cmid}}" data-recordingid="{{recordingid}}"
                data-position="{{position}}" data-needed="{{needed}}"{{#watched}} data-watched="1"{{/watched}}></video>

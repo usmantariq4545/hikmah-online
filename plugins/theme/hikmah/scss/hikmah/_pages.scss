@@ -2009,8 +2009,7 @@
             scale: 1.06;
             background: $hk-sun-deep;
         }
-        [data-hk-stage]:not([data-paused]) &,
-        [data-hk-stage][data-busy] & {
+        [data-hk-stage]:not([data-paused]) & {
             display: none;
         }
     }
@@ -2027,7 +2026,7 @@
         border-radius: 50%;
         animation: hk-spin 1s linear infinite;
         pointer-events: none;
-        [data-hk-stage][data-busy] & {
+        [data-hk-stage][data-busy]:not([data-paused]) & {
             display: block;
         }
     }

@@ -126,8 +126,17 @@ export const init = (stage, video) => {
     });
 
     // A mouse click on the picture plays or pauses; a tap shows or hides the buttons.
-    video.addEventListener('click', (e) => {
-        if (e.pointerType !== 'touch') {
+    // The parts of the video that are cut out do not get clicks, the backdrop behind them does. Safari's clicks do not say
+    // whether they were a tap.
+    let pointer = '';
+    stage.addEventListener('pointerdown', (e) => {
+        pointer = e.pointerType;
+    });
+    stage.addEventListener('click', (e) => {
+        if (e.target !== video && !e.target.matches('[data-hk-backdrop]')) {
+            return;
+        }
+        if (pointer !== 'touch') {
             toggle();
         } else if (stage.hasAttribute('data-idle') || video.paused) {
             show();
@@ -144,6 +153,7 @@ export const init = (stage, video) => {
     bar.addEventListener('focusin', show);
 
     document.addEventListener('keydown', (e) => {
+        show(); // Hidden buttons cannot be reached with Tab.
         if (e.ctrlKey || e.metaKey || e.altKey || !stage.contains(video) || e.target.closest('select')) {
             return;
         }
@@ -160,7 +170,6 @@ export const init = (stage, video) => {
         if (action) {
             e.preventDefault();
             action();
-            show();
         }
     });
 

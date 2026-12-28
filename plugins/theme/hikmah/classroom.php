@@ -172,8 +172,12 @@ if (
 }
 
 // Previous and Next lead to the same places as on the course's activity pages.
-$nav = $isrecording && \core_courseformat\local\linearnavigationsettings::is_linear_navigation_enabled($course)
-    ? (new \core_courseformat\output\local\linearnavigation\footer_content($cm))->export_for_template($OUTPUT) : [];
+$nav = [];
+if ($isrecording && \core_courseformat\local\linearnavigationsettings::is_linear_navigation_enabled($course)) {
+    // Not $OUTPUT: before the page header it is only Moodle's stand-in, which this call refuses.
+    $nav = (new \core_courseformat\output\local\linearnavigation\footer_content($cm))
+        ->export_for_template($PAGE->get_renderer('core'));
+}
 
 $data = [
     'classname' => $classname,
