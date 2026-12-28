@@ -53,6 +53,26 @@ final class news_test extends \advanced_testcase {
     }
 
     /**
+     * Leaving the list also unticks the news box of the account with that address, and only that one.
+     */
+    public function test_unsubscribe_unticks_account(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->redirectEmails();
+        $this->getDataGenerator()->create_custom_profile_field(['shortname' => 'hkconsentcomms', 'name' => 'News',
+            'datatype' => 'checkbox']);
+        foreach (['Sana@example.com', 'omar@example.com'] as $email) {
+            $this->getDataGenerator()->create_user(['email' => $email, 'profile_field_hkconsentcomms' => 1]);
+        }
+        news::subscribe('sana@example.com');
+        news::confirm($DB->get_field(news::TABLE, 'token', ['email' => 'sana@example.com']));
+        $this->assertCount(2, news::audience());
+
+        $this->assertTrue(news::unsubscribe($DB->get_field(news::TABLE, 'token', ['email' => 'sana@example.com'])));
+        $this->assertSame(['omar@example.com'], array_column(news::audience(), 'email'));
+    }
+
+    /**
      * Once the site has sent HOURLY_LIMIT confirmation emails in an hour, further sign-ups look accepted but
      * store and send nothing.
      */

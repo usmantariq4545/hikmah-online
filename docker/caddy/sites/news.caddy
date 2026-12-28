@@ -1,0 +1,47 @@
+# Email tool (listmonk). The public reaches only what an email needs: unsubscribe pages, tracked links, the opens image,
+# "view in browser", pictures and Amazon SES's bounce notices. Everything else (the program itself and its API) asks for
+# the gate password first, then for a personal login.
+{$NEWS_HOST} {
+	encode zstd gzip
+	request_body {
+		max_size 20MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Frame-Options SAMEORIGIN
+		X-Content-Type-Options nosniff
+		X-Robots-Tag "noindex, nofollow"
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# The sign-up form and self-service export/deletion stay closed: people join and leave through Hikmah Online.
+	@closed path /subscription/form /subscription/optin/* /subscription/export/* /subscription/wipe/* /api/public/* /webhooks/bounce /archive*
+	handle @closed {
+		respond 404
+	}
+
+	@public path /subscription/* /link/* /campaign/* /public/* /uploads/* /webhooks/service/ses /health /robots.txt
+	handle @public {
+		reverse_proxy listmonk:9000 {
+			header_up -Authorization
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	handle / {
+		redir https://{$NEWS_HOST}/admin
+	}
+
+	handle {
+		basic_auth {
+			{$NEWS_GATE_USER} {$NEWS_GATE_HASH}
+		}
+		reverse_proxy listmonk:9000 {
+			# The gate password is not for listmonk (it would read it as an API login). This also means the API's own
+			# token works only from inside the server.
+			header_up -Authorization
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+}

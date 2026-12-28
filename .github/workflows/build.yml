@@ -1,6 +1,6 @@
 name: Build images
 
-# On a version tag: build the Moodle and Nginx images for amd64 (VPS) and arm64 (Oracle A1) and
+# On a version tag: build the Moodle, Nginx and listmonk (email tool) images for amd64 (VPS) and arm64 (Oracle A1) and
 # push them to GitHub Container Registry. Servers only ever pull these images.
 on:
   push:
@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        target: [moodle, nginx]
+        target: [moodle, nginx, listmonk]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -43,8 +43,8 @@ jobs:
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
         with:
           context: .
-          file: docker/moodle/Dockerfile
-          target: ${{ matrix.target }}
+          file: docker/${{ matrix.target == 'listmonk' && 'listmonk' || 'moodle' }}/Dockerfile
+          target: ${{ matrix.target != 'listmonk' && matrix.target || '' }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}

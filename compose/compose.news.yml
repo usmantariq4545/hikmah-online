@@ -1,0 +1,49 @@
+# Hikmah Online — email tool (listmonk). Off unless NEWS_ENABLED=1 in the env file; scripts/dc.sh adds this file then.
+# Switch it on with scripts/server/enable-news.sh; see docs/runbooks/email-tool.md.
+services:
+  listmonk:
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    image: ${NEWS_IMAGE:-hikmah-listmonk:local}
+    build:
+      context: ..
+      dockerfile: docker/listmonk/Dockerfile
+    restart: unless-stopped
+    init: true
+    # data: the database, and Moodle's calls to its API. news: Caddy.
+    networks: [data, news]
+    environment:
+      LISTMONK_app__address: 0.0.0.0:9000
+      LISTMONK_db__host: postgres
+      LISTMONK_db__port: "5432"
+      LISTMONK_db__user: listmonk
+      LISTMONK_db__password: ${NEWS_DB_PASSWORD:?set NEWS_DB_PASSWORD (scripts/server/enable-news.sh)}
+      LISTMONK_db__database: listmonk
+      LISTMONK_db__ssl_mode: disable
+      LISTMONK_db__max_open: "10"
+      LISTMONK_db__max_idle: "5"
+      LISTMONK_db__max_lifetime: 300s
+      TZ: Asia/Karachi
+    volumes:
+      - newsuploads:/listmonk/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # A deploy stops it here: long enough to finish the emails already in its hands.
+    stop_grace_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+networks:
+  news: {}
+
+volumes:
+  newsuploads:

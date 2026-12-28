@@ -1,0 +1,83 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_hikmahnews/page
+
+    The email tool page.
+
+    Example context (json):
+    {
+        "enabled": true, "openurl": "https://news.example.org/admin/campaigns", "syncbutton": "", "last": "Today",
+        "late": false, "people": 26, "stopped": 2, "blocked": 1, "hascampaigns": true,
+        "lists": [{"name": "Learners: all", "count": 26}],
+        "campaigns": [{"subject": "A new course", "status": "Sent", "when": "1/01/27, 09:00", "sent": 26, "opens": 14,
+            "clicks": 6, "bounces": 0, "short": false}]
+    }
+}}
+{{^enabled}}<div class="alert alert-info">{{#str}} off, local_hikmahnews {{/str}}</div>{{/enabled}}
+{{#enabled}}
+<p>{{#str}} intro, local_hikmahnews {{/str}}</p>
+{{#error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/error}}
+{{#late}}<div class="alert alert-warning" role="alert">{{#str}} late, local_hikmahnews {{/str}}</div>{{/late}}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <a class="btn btn-primary" href="{{openurl}}" target="_blank" rel="noopener">{{#str}} open, local_hikmahnews {{/str}}</a>
+    {{{syncbutton}}}
+</div>
+<p class="text-muted small">{{#str}} lastcopied, local_hikmahnews, {{last}} {{/str}}</p>
+<ul class="list-unstyled d-flex flex-wrap gap-4">
+    <li><strong class="h3">{{people}}</strong> {{#str}} people, local_hikmahnews {{/str}}</li>
+    <li><strong class="h3">{{stopped}}</strong> {{#str}} stopped, local_hikmahnews {{/str}}</li>
+    <li><strong class="h3">{{blocked}}</strong> {{#str}} blocked, local_hikmahnews {{/str}}</li>
+</ul>
+<h3>{{#str}} campaigns, local_hikmahnews {{/str}}</h3>
+{{^hascampaigns}}<p>{{#str}} nocampaigns, local_hikmahnews {{/str}}</p>{{/hascampaigns}}
+{{#hascampaigns}}
+<div class="table-responsive">
+    <table class="table">
+        <thead><tr>
+            <th scope="col">{{#str}} subject, local_hikmahnews {{/str}}</th>
+            <th scope="col">{{#str}} status, local_hikmahnews {{/str}}</th>
+            <th scope="col">{{#str}} when, local_hikmahnews {{/str}}</th>
+            <th scope="col">{{#str}} sent, local_hikmahnews {{/str}}</th>
+            <th scope="col">{{#str}} opens, local_hikmahnews {{/str}}</th>
+            <th scope="col">{{#str}} clicks, local_hikmahnews {{/str}}</th>
+            <th scope="col">{{#str}} bounces, local_hikmahnews {{/str}}</th>
+        </tr></thead>
+        <tbody>
+        {{#campaigns}}
+        <tr><td>{{subject}}</td><td>{{status}}{{#short}}<br><span class="text-danger">{{#str}} short, local_hikmahnews {{/str}}</span>{{/short}}</td><td>{{when}}</td><td>{{sent}}</td><td>{{opens}}</td><td>{{clicks}}</td><td>{{bounces}}</td></tr>
+        {{/campaigns}}
+        </tbody>
+    </table>
+</div>
+<p class="text-muted small">{{#str}} numbersnote, local_hikmahnews {{/str}}</p>
+{{/hascampaigns}}
+<h3>{{#str}} lists, local_hikmahnews {{/str}}</h3>
+<div class="table-responsive">
+    <table class="table">
+        <thead><tr>
+            <th scope="col">{{#str}} list, local_hikmahnews {{/str}}</th>
+            <th scope="col">{{#str}} count, local_hikmahnews {{/str}}</th>
+        </tr></thead>
+        <tbody>
+        {{#lists}}
+        <tr><td>{{name}}</td><td>{{count}}</td></tr>
+        {{/lists}}
+        </tbody>
+    </table>
+</div>
+{{/enabled}}

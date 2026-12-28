@@ -9,6 +9,7 @@
 | `database.dump` | `pg_dump -Fc` of the Moodle database |
 | `moodledata.tgz` | moodledata without `cache`, `localcache`, `sessions`, `temp`, `trashdir`, `lock`, `muc` |
 | `muc-config.php` | cache store mapping (Redis) |
+| `listmonk.dump`, `listmonk-uploads.tgz` | the email tool, when it is switched on (docs/runbooks/email-tool.md) |
 | `versions.lock` | the Moodle and plugin versions the data belongs to |
 | `SHA256SUMS` | checksums, verified before every restore |
 

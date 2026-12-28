@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-28 — Email tool for newsletters and announcements (listmonk), switched off
+
+- Owner's choice: listmonk 6.2.0 on our own server, off until `NEWS_ENABLED=1`. Own database, own address, own mail settings
+  (never `SMTP_*`). `scripts/server/enable-news.sh`, `docs/runbooks/email-tool.md`.
+- New plugin `local_hikmahnews`: every 5 minutes copies the people who asked for news into audiences (course, country, paid,
+  free, no course yet) and brings unsubscribes, failed addresses and complaints back. Leaves out demo, suspended, staff and
+  under-18 accounts. Page: Site administration → Users → Email tool.
+- Three email templates with example campaigns; roles Writer (cannot send) and Approver. Opens and clicks as totals only.
+- `local_hikmahaccess`: unsubscribing with the link of the footer newsletter now also unticks the account's news box.
+- Backups and restores include it; after a restore, waiting campaigns are paused.
+
 ## 2026-12-28 — The Sacred Bond in its own category
 
 - New category "Family and Community" (a home page topic); The Sacred Bond moved there from "Sharia and Ethics" on live.

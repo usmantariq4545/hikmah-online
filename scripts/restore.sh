@@ -47,6 +47,26 @@ if [ -s "$SRC/muc-config.php" ]; then
 fi
 fi
 
+NEWS=0
+if news_enabled && [ -f "$SRC/listmonk.dump" ]; then
+    NEWS=1
+    say "Restoring the email tool"
+    dc stop listmonk >/dev/null 2>&1 || true
+    "$SCRIPTS_DIR/news-setup.sh" --database
+    dc exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" --force listmonk && createdb -U "$POSTGRES_USER" -O listmonk listmonk'
+    dc exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d listmonk --no-owner --role=listmonk' < "$SRC/listmonk.dump"
+    # Campaigns that were running or waiting when the backup was made must not go out again by themselves, and the mail
+    # server in the backup may be another site's (160-news.php sets this site's).
+    dc exec -T postgres sh -c 'psql -q -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d listmonk' <<'SQL'
+UPDATE campaigns SET status = 'paused' WHERE status IN ('running', 'scheduled');
+UPDATE settings SET value = jsonb_build_array(jsonb_set(value->0, '{host}', '"not-set-up.invalid"')) WHERE key = 'smtp';
+SQL
+    dc run --rm -T --no-deps --entrypoint sh listmonk -c \
+        'find uploads -mindepth 1 -delete && tar -xzf - -C uploads' < "$SRC/listmonk-uploads.tgz"
+elif news_enabled; then
+    echo "This backup has no email tool data: that part stays as it is now." >&2
+fi
+
 say "Starting services"
 redis_cli FLUSHALL >/dev/null
 dc up -d
@@ -56,6 +76,12 @@ say "Purging caches"
 moodle_cli purge_caches.php
 # A backup taken with --maintenance carries maintenance mode inside it; switch it off again.
 moodle_cli maintenance.php --disable
+
+if [ "$NEWS" = 1 ]; then
+    "$SCRIPTS_DIR/news-setup.sh"
+    moodle_exec php /opt/hikmah/settings/160-news.php
+    echo "Email tool: campaigns that were running or scheduled are paused. Check each one before starting it again."
+fi
 
 "$SCRIPTS_DIR/smoke-test.sh"
 echo "Restore complete."

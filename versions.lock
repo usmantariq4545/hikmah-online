@@ -29,3 +29,9 @@ tool_certificate|moodleworkplace/moodle-tool_certificate|95a1569701b5a9a77da8f6d
 mod_coursecertificate|moodleworkplace/moodle-mod_coursecertificate|fa0b2de42727cd7638646f787734ccb031deaaca|public/mod/coursecertificate
 enrol_apply|emeneo/moodle-enrol_apply|867e248c9b3473254c5d131c59e3529b6f4a3cab|public/enrol/apply
 '
+
+# listmonk (newsletter program, docker/listmonk/Dockerfile): release archive and its SHA-256 per processor type, from the
+# release's checksums file. Stay on 6.x: 7.0 was still in beta on 2026-12-28 and changes the SES webhook settings.
+LISTMONK_VERSION=6.2.0
+LISTMONK_SHA256_AMD64=ce78c89d8aac0df3ffe0e110b008e7bb5dae13e6ad0c57b43aa7094971e8698e
+LISTMONK_SHA256_ARM64=7e8f77dcdd2caf83b4b7774ecc44de7cea6852596084a4a2b5aab15464a45549

@@ -67,6 +67,7 @@ COPY plugins/payment/gateway/hikmahtransfer/ /var/www/moodle/public/payment/gate
 COPY plugins/local/hikmahattendance/ /var/www/moodle/public/local/hikmahattendance/
 COPY plugins/local/hikmahaccess/ /var/www/moodle/public/local/hikmahaccess/
 COPY plugins/local/hikmahcompletion/ /var/www/moodle/public/local/hikmahcompletion/
+COPY plugins/local/hikmahnews/ /var/www/moodle/public/local/hikmahnews/
 COPY plugins/local/hikmahsetup/ /var/www/moodle/public/local/hikmahsetup/
 COPY plugins/local/hikmahurls/ /var/www/moodle/public/local/hikmahurls/
 COPY plugins/theme/hikmah/ /var/www/moodle/public/theme/hikmah/

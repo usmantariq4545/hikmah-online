@@ -57,8 +57,19 @@ gzip -t "$DEST/moodledata.tgz"
 # The MUC configuration is small and needed to keep the Redis mapping after a restore.
 dc exec -T -u www-data moodle sh -c 'cat /var/moodledata/muc/config.php 2>/dev/null || true' > "$DEST/muc-config.php"
 
+FILES="database.dump moodledata.tgz muc-config.php versions.lock"
+if news_enabled; then
+    say "Email tool: database and pictures"
+    dc exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d listmonk -Fc' > "$DEST/listmonk.dump"
+    dc exec -T postgres pg_restore --list < "$DEST/listmonk.dump" > /dev/null
+    dc run --rm -T --no-deps --entrypoint tar listmonk -czf - -C /listmonk/uploads . > "$DEST/listmonk-uploads.tgz"
+    gzip -t "$DEST/listmonk-uploads.tgz"
+    FILES="$FILES listmonk.dump listmonk-uploads.tgz"
+fi
+
 cp "$ROOT_DIR/versions.lock" "$DEST/versions.lock"
-( cd "$DEST" && sha256sum database.dump moodledata.tgz muc-config.php versions.lock > SHA256SUMS )
+# shellcheck disable=SC2086
+( cd "$DEST" && sha256sum $FILES > SHA256SUMS )
 
 if [ "$MAINTENANCE" = "1" ]; then
     moodle_cli maintenance.php --disable

@@ -193,6 +193,7 @@ scripts/configure.sh runs every file in config/settings/ in order, using admin/c
 | 110-messaging.php | SMTP from env, no-reply address, notification defaults for enrolment, payment, grading, certificates |
 | 120-theme.php | Theme hikmah as default, brand colours, logo, catalog settings |
 | 130-privacy.php | Site policies (privacy, terms, consent), data retention categories and periods (receipts, recordings, attendance events) |
+| 160-news.php | Email tool (listmonk): connection, templates, sending settings. Off unless NEWS_ENABLED=1 (docs/runbooks/email-tool.md) |
 
 Roles and capability overrides are also exported to config/roles/*.xml (Moodle role export) for review.
 

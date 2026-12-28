@@ -56,3 +56,6 @@
 		import down_page
 	}
 }
+
+# Email tool on its own address; "none" (an empty file) while it is off.
+import /etc/caddy/sites/{$NEWS_SITE:none}.caddy

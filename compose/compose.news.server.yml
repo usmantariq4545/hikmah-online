@@ -1,0 +1,13 @@
+# Email tool on staging/prod: Caddy serves it on its own address (docker/caddy/sites/news.caddy).
+services:
+  listmonk:
+    pull_policy: ${IMAGE_PULL_POLICY:-always}
+
+  caddy:
+    networks:
+      news: {}
+    environment:
+      NEWS_SITE: news
+      NEWS_HOST: ${NEWS_HOST:?set NEWS_HOST (for example news.example.org)}
+      NEWS_GATE_USER: ${NEWS_GATE_USER:?set NEWS_GATE_USER (scripts/server/enable-news.sh)}
+      NEWS_GATE_HASH: ${NEWS_GATE_HASH:?set NEWS_GATE_HASH (scripts/server/enable-news.sh)}

@@ -23,9 +23,16 @@ case "$ENVNAME" in
     *) echo "Unknown HIKMAH_ENV '$ENVNAME' (dev|staging|prod)" >&2; exit 1 ;;
 esac
 
+# Email tool (listmonk): only when the env file switches it on.
+NEWS=()
+if grep -qE '^NEWS_ENABLED=1([[:space:]]|$)' "$ENVFILE"; then
+    [ "$ENVNAME" = dev ] && kind=dev || kind=server
+    NEWS=(-f "$ROOT/compose/compose.news.yml" -f "$ROOT/compose/compose.news.$kind.yml")
+fi
+
 # Git Bash on Windows rewrites /unix/paths in arguments; containers need them untouched.
 export MSYS_NO_PATHCONV=1
 export MSYS2_ARG_CONV_EXCL='*'
 
 exec docker compose --env-file "$ENVFILE" \
-    -f "$ROOT/compose/compose.base.yml" -f "$OVERLAY" "$@"
+    -f "$ROOT/compose/compose.base.yml" -f "$OVERLAY" ${NEWS[@]+"${NEWS[@]}"} "$@"

@@ -39,6 +39,7 @@ jobs:
           - { name: theme_hikmah, path: plugins/theme/hikmah, extra: "" }
           - { name: local_hikmahaccess, path: plugins/local/hikmahaccess, extra: "" }
           - { name: local_hikmahcompletion, path: plugins/local/hikmahcompletion, extra: "danmarsden/moodle-mod_attendance moodleworkplace/moodle-tool_certificate moodleworkplace/moodle-mod_coursecertificate", own: "plugins/local/hikmahattendance plugins/mod/bigbluebuttonbn/extension/hikmah" }
+          - { name: local_hikmahnews, path: plugins/local/hikmahnews, extra: "", own: "plugins/local/hikmahaccess" }
           - { name: local_hikmahsetup, path: plugins/local/hikmahsetup, extra: "emeneo/moodle-enrol_apply" }
           - { name: local_hikmahurls, path: plugins/local/hikmahurls, extra: "" }
           - { name: certificateelement_hikmah, path: plugins/admin/tool/certificate/element/hikmah, extra: "moodleworkplace/moodle-tool_certificate" }
@@ -83,12 +84,13 @@ jobs:
           echo "NVM_DIR=$HOME/.nvm" >> "$GITHUB_ENV"
 
       - name: Add plugin dependencies (the commits pinned in versions.lock, as in the image)
-        if: ${{ matrix.plugin.extra != '' }}
+        if: ${{ matrix.plugin.extra != '' || matrix.plugin.own != '' }}
         env:
           EXTRA: ${{ matrix.plugin.extra }}
           OWN: ${{ matrix.plugin.own }}
         run: |
           # The folder "moodle-plugin-ci install" reads extra plugins from (its --extra-plugins default).
+          mkdir -p moodle-plugin-ci-plugins
           for repo in $EXTRA; do
             commit="$(grep -E "^[a-z_]+\|${repo}\|" repo/versions.lock | cut -d'|' -f3)"
             [ -n "$commit" ] || { echo "No pinned commit for $repo in versions.lock" >&2; exit 1; }

@@ -6,6 +6,7 @@ x-dev-code: &dev-code
   - ../plugins/local/hikmahattendance:/var/www/moodle/public/local/hikmahattendance
   - ../plugins/local/hikmahaccess:/var/www/moodle/public/local/hikmahaccess
   - ../plugins/local/hikmahsetup:/var/www/moodle/public/local/hikmahsetup
+  - ../plugins/local/hikmahnews:/var/www/moodle/public/local/hikmahnews
   - ../plugins/local/hikmahurls:/var/www/moodle/public/local/hikmahurls
   - ../plugins/theme/hikmah:/var/www/moodle/public/theme/hikmah
   - ../plugins/mod/bigbluebuttonbn/extension/hikmah:/var/www/moodle/public/mod/bigbluebuttonbn/extension/hikmah
@@ -25,6 +26,11 @@ services:
       SMTP_SECURE: ""
       SMTP_USER: ""
       SMTP_PASSWORD: ""
+      NEWS_SMTP_HOST: mailpit
+      NEWS_SMTP_PORT: "1025"
+      NEWS_SMTP_SECURE: ""
+      NEWS_SMTP_USER: ""
+      NEWS_SMTP_PASSWORD: ""
     volumes:
       - moodledata:/var/moodledata
       - localcache:/var/localcache
@@ -33,6 +39,7 @@ services:
       - ../plugins/local/hikmahattendance:/var/www/moodle/public/local/hikmahattendance
       - ../plugins/local/hikmahaccess:/var/www/moodle/public/local/hikmahaccess
       - ../plugins/local/hikmahsetup:/var/www/moodle/public/local/hikmahsetup
+      - ../plugins/local/hikmahnews:/var/www/moodle/public/local/hikmahnews
       - ../plugins/theme/hikmah:/var/www/moodle/public/theme/hikmah
       - ../plugins/mod/bigbluebuttonbn/extension/hikmah:/var/www/moodle/public/mod/bigbluebuttonbn/extension/hikmah
       - ../config/config.php:/var/www/moodle/config.php:ro
@@ -54,6 +61,11 @@ services:
       SMTP_SECURE: ""
       SMTP_USER: ""
       SMTP_PASSWORD: ""
+      NEWS_SMTP_HOST: mailpit
+      NEWS_SMTP_PORT: "1025"
+      NEWS_SMTP_SECURE: ""
+      NEWS_SMTP_USER: ""
+      NEWS_SMTP_PASSWORD: ""
     volumes:
       - moodledata:/var/moodledata
       - cronlocalcache:/var/localcache
@@ -61,6 +73,7 @@ services:
       - ../plugins/local/hikmahattendance:/var/www/moodle/public/local/hikmahattendance
       - ../plugins/local/hikmahaccess:/var/www/moodle/public/local/hikmahaccess
       - ../plugins/local/hikmahsetup:/var/www/moodle/public/local/hikmahsetup
+      - ../plugins/local/hikmahnews:/var/www/moodle/public/local/hikmahnews
       - ../plugins/theme/hikmah:/var/www/moodle/public/theme/hikmah
       - ../plugins/mod/bigbluebuttonbn/extension/hikmah:/var/www/moodle/public/mod/bigbluebuttonbn/extension/hikmah
       - ../config/config.php:/var/www/moodle/config.php:ro
@@ -74,6 +87,7 @@ services:
       - ../plugins/local/hikmahattendance:/var/www/moodle/public/local/hikmahattendance:ro
       - ../plugins/local/hikmahaccess:/var/www/moodle/public/local/hikmahaccess:ro
       - ../plugins/local/hikmahsetup:/var/www/moodle/public/local/hikmahsetup:ro
+      - ../plugins/local/hikmahnews:/var/www/moodle/public/local/hikmahnews:ro
       - ../plugins/theme/hikmah:/var/www/moodle/public/theme/hikmah:ro
       - ../plugins/mod/bigbluebuttonbn/extension/hikmah:/var/www/moodle/public/mod/bigbluebuttonbn/extension/hikmah:ro
 

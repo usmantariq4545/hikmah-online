@@ -130,8 +130,36 @@ class news {
      */
     public static function unsubscribe(string $token): bool {
         global $DB;
-        return $token !== '' && $DB->record_exists(self::TABLE, ['token' => $token])
-            && $DB->delete_records(self::TABLE, ['token' => $token]);
+        $email = $token === '' ? false : $DB->get_field(self::TABLE, 'email', ['token' => $token]);
+        if ($email === false) {
+            return false;
+        }
+        self::withdraw($email);
+        return true;
+    }
+
+    /**
+     * Stops all news for an address: takes it off the list and unticks the news box of the account that uses it, so
+     * saying no in one place counts everywhere.
+     *
+     * @param string $email
+     */
+    public static function withdraw(string $email): void {
+        global $DB;
+        $email = \core_text::strtolower(trim($email));
+        if ($email === '') {
+            return;
+        }
+        $DB->delete_records(self::TABLE, ['email' => $email]);
+        $sql = "SELECT d.id, d.userid
+                  FROM {user_info_data} d
+                  JOIN {user_info_field} f ON f.id = d.fieldid AND f.shortname = :field
+                  JOIN {user} u ON u.id = d.userid AND u.deleted = 0
+                 WHERE LOWER(u.email) = :email AND d.data = :yes";
+        foreach ($DB->get_records_sql($sql, ['field' => 'hkconsentcomms', 'email' => $email, 'yes' => '1']) as $row) {
+            $DB->set_field('user_info_data', 'data', '0', ['id' => $row->id]);
+            \core\event\user_updated::create_from_userid($row->userid)->trigger();
+        }
     }
 
     /**

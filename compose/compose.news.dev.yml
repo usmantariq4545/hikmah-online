@@ -1,0 +1,5 @@
+# Email tool on the laptop: http://localhost:9100. Mail goes to Mailpit.
+services:
+  listmonk:
+    ports:
+      - "127.0.0.1:${NEWS_PORT:-9100}:9000"

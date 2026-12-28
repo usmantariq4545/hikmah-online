@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{ .Campaign.Subject }}</title>
+<style>
+.hk-body a { color: #0a6a9c; font-weight: 600; }
+.hk-body h1, .hk-body h2, .hk-body h3 { font-family: Jost, 'Segoe UI', Helvetica, Arial, sans-serif; font-weight: 500; line-height: 1.25; color: #1a1a1a; }
+.hk-body h1 { font-size: 28px; margin: 0 0 16px; }
+.hk-body h2 { font-size: 22px; margin: 28px 0 10px; }
+.hk-body h3 { font-size: 18px; margin: 20px 0 8px; }
+.hk-body p { margin: 0 0 16px; }
+.hk-body ul, .hk-body ol { padding-left: 22px; margin: 0 0 16px; }
+.hk-body img { max-width: 100%; height: auto; border-radius: 12px; }
+.hk-body hr { border: 0; border-top: 1px solid #e6e4dc; margin: 28px 0; }
+@media (max-width: 600px) { .hk-card { padding: 26px 20px !important; } }
+</style>
+</head>
+<body style="margin:0; padding:0; background:#fbfaf6;">
+<table role="presentation" style="width:100%; border-collapse:collapse; background:#fbfaf6;">
+<tr><td style="text-align:center; padding:24px 12px;">
+    <table role="presentation" style="width:100%; max-width:600px; margin:0 auto; border-collapse:separate; border-spacing:0; text-align:left;">
+<!--if:announcement,newsletter-->
+    <tr><td style="text-align:center; background:#1a1a1a; border-radius:20px 20px 0 0; padding:24px 24px 20px;">
+        <a href="__WWWROOT__" style="text-decoration:none; color:#ffffff;"><img src="__WWWROOT__/theme/hikmah/pix/logo-light.png" width="150" alt="Hikmah Online" style="display:block; margin:0 auto; width:150px; height:auto; border:0; color:#ffffff;"></a>
+    </td></tr>
+<!--end-->
+<!--if:newsletter-->
+    <tr><td style="background:#ffe000; padding:9px 36px; font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:14px; font-weight:600; color:#1a1a1a;">Newsletter · {{ Date "2 January 2006" }}</td></tr>
+<!--end-->
+<!--if:announcement,newsletter-->
+    <tr><td class="hk-card hk-body" style="background:#ffffff; border-radius:0 0 20px 20px; padding:32px 36px; border:1px solid #e6e4dc; border-top:0; font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:16px; line-height:1.6; color:#1a1a1a;">
+<!--end-->
+<!--if:note-->
+    <tr><td class="hk-card hk-body" style="background:#ffffff; border-radius:20px; padding:32px 36px; border:1px solid #e6e4dc; font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:16px; line-height:1.6; color:#1a1a1a;">
+<!--end-->
+        <p>Assalamu alaikum{{ with .Subscriber.Attribs.firstname }} {{ . }}{{ end }},</p>
+        {{ template "content" . }}
+    </td></tr>
+    <tr><td style="text-align:center; padding:20px 24px; font-family:Inter, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size:13px; line-height:1.6; color:#5c5b55;">
+        <span style="font-family:Jost, 'Segoe UI', sans-serif; font-weight:500; color:#1a1a1a;">Seek knowledge with wisdom</span><br>
+        <a href="__WWWROOT__" style="color:#5c5b55;">Hikmah Online</a> · __ADDRESS__<br>
+        You get this because you asked for news from Hikmah Online.<br>
+        <a href="{{ UnsubscribeURL }}" style="color:#5c5b55;">Unsubscribe</a> · <a href="{{ MessageURL }}" style="color:#5c5b55;">View in browser</a>
+        {{ TrackView }}
+    </td></tr>
+    </table>
+</td></tr>
+</table>
+</body>
+</html>

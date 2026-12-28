@@ -31,6 +31,11 @@ env_value() {
     grep -E "^$1=" "$ROOT_DIR/.env.$HIKMAH_ENV" | tail -n 1 | cut -d= -f2-
 }
 
+# Whether the email tool (listmonk) is switched on in the active env file.
+news_enabled() {
+    grep -qE '^NEWS_ENABLED=1([[:space:]]|$)' "$ROOT_DIR/.env.$HIKMAH_ENV"
+}
+
 is_installed() {
     moodle_exec php -r '
         define("CLI_SCRIPT", true);
