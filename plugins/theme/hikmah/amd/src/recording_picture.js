@@ -28,8 +28,8 @@ const WIDTH = 320;
 const HEIGHT = 180;
 const RADIUS = 10;
 // Where the camera starts, as a share of the width: beside slides, and beside a shared screen.
-const SLIDES = .75;
-const SCREEN = .8125;
+const SLIDES = 0.75;
+const SCREEN = 0.8125;
 
 const isSlate = (r, g, b) => Math.abs(r - 0xe0) <= 8 && Math.abs(g - 0xe6) <= 8 && Math.abs(b - 0xec) <= 8;
 const isWhite = (r, g, b) => Math.min(r, g, b) >= 250;
@@ -92,7 +92,7 @@ export const detect = ({data, width, height}) => {
         if (camera.even) {
             // White around the left side, or nothing, is only trusted next to the exact shape of a camera (16:9 or 4:3).
             const shape = (width - split) / (height - camera.top - camera.bottom);
-            if (left || Math.abs(shape - 16 / 9) < .1 || Math.abs(shape - 4 / 3) < .07) {
+            if (left || Math.abs(shape - 16 / 9) < 0.1 || Math.abs(shape - 4 / 3) < 0.07) {
                 return {blank: false, parts: [
                     left || slides(0, split - 1, isWhite) || part(0, 0, split - 1, height),
                     part(split + 1, camera.top, width, height - camera.bottom),

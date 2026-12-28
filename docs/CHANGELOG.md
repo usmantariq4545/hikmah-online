@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-28 — The Sacred Bond in its own category
+
+- New category "Family and Community" (a home page topic); The Sacred Bond moved there from "Sharia and Ethics" on live.
+  `scripts/courses/sacred-bond.php` uses it too.
+
 ## 2026-12-28 — Hikmah recording player; Previous and Next buttons
 
 - Class recordings (Video) play in a player with our own buttons: play, 10 seconds back and forward, timeline, sound,
