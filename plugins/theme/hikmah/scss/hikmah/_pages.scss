@@ -1729,7 +1729,7 @@
         inset: 0;
         width: 100%;
         height: 100%;
-        background: #000;
+        background: transparent;
     }
 
     &__progress {
@@ -1841,6 +1841,304 @@
                 clip-path: inset(50%);
                 white-space: nowrap;
             }
+        }
+    }
+}
+// The recording player: our own buttons over the video. BigBlueButton's empty bars are cut out of the picture
+// (theme_hikmah/recording_picture), so the backdrop shows through there.
+.hk-player {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 2;
+    // stylelint-disable-next-line csstree/validator
+    padding: 1.25rem clamp(.75rem, 2vw, 1.4rem) .6rem;
+    background: linear-gradient(to top, rgba(26, 26, 26, .94) 30%, rgba(26, 26, 26, 0));
+    color: #fff;
+    transition: opacity .3s $hk-ease, visibility .3s;
+    pointer-events: none;
+    > * {
+        pointer-events: auto;
+    }
+    [data-hk-stage][data-idle] & {
+        opacity: 0;
+        visibility: hidden;
+    }
+    &__backdrop,
+    &__blank {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        isolation: isolate;
+        background: radial-gradient(46rem 30rem at 50% 55%, rgba(21, 151, 213, .2), transparent 62%), $hk-ink;
+    }
+    &__blank {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        pointer-events: none;
+        // In the middle of the rosette, where the play button is while the video is paused.
+        p {
+            max-width: 13rem;
+            margin: 0;
+        }
+        [data-hk-stage][data-paused] & p,
+        [data-hk-stage][data-busy] & p {
+            display: none;
+        }
+        [data-hk-stage][data-blank] & {
+            display: flex;
+        }
+    }
+    &__row {
+        display: flex;
+        align-items: center;
+        gap: .25rem;
+    }
+    &__space {
+        flex: 1 1 auto;
+    }
+    &__btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: #fff;
+        transition: background .2s $hk-ease, color .2s $hk-ease;
+        &[hidden] {
+            display: none;
+        }
+        .icon {
+            margin: 0;
+            font-size: 1.1rem;
+            width: auto;
+            height: auto;
+        }
+        &:hover {
+            background: rgba(255, 255, 255, .14);
+            color: $hk-sun;
+        }
+        &:not([data-active]) [data-when="on"],
+        &[data-active] [data-when="off"] {
+            display: none;
+        }
+    }
+    &__time {
+        padding-inline: .5rem;
+        font-size: .86rem;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+    &__speed {
+        min-height: 2.25rem;
+        padding: 0 .6rem;
+        border: 1px solid rgba(255, 255, 255, .24);
+        border-radius: 999px;
+        background: $hk-ink;
+        color: #fff;
+        font-size: .86rem;
+    }
+    &__range {
+        --hk-fill: 0%;
+        appearance: none;
+        display: block;
+        width: 100%;
+        height: 1.5rem;
+        margin: 0;
+        background: transparent;
+        cursor: pointer;
+        &::-webkit-slider-runnable-track {
+            height: 5px;
+            border-radius: 5px;
+            // stylelint-disable-next-line csstree/validator
+            background: linear-gradient(to right, $hk-sun var(--hk-fill), rgba(255, 255, 255, .28) var(--hk-fill));
+        }
+        &::-moz-range-track {
+            height: 5px;
+            border-radius: 5px;
+            // stylelint-disable-next-line csstree/validator
+            background: linear-gradient(to right, $hk-sun var(--hk-fill), rgba(255, 255, 255, .28) var(--hk-fill));
+        }
+        &::-webkit-slider-thumb {
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            margin-top: -5px;
+            border: 0;
+            border-radius: 50%;
+            background: $hk-sun;
+        }
+        &::-moz-range-thumb {
+            width: 15px;
+            height: 15px;
+            border: 0;
+            border-radius: 50%;
+            background: $hk-sun;
+        }
+    }
+    &__volume {
+        width: 5.5rem;
+    }
+    &__big {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        z-index: 1;
+        width: 5rem;
+        height: 5rem;
+        border: 0;
+        border-radius: 50%;
+        background: $hk-sun;
+        color: $hk-ink;
+        translate: -50% -50%;
+        box-shadow: 0 .75rem 2.5rem rgba(0, 0, 0, .35);
+        transition: scale .25s $hk-ease, background .25s $hk-ease;
+        .icon {
+            margin: 0 0 0 .2rem;
+            font-size: 1.7rem;
+            width: auto;
+            height: auto;
+        }
+        &:hover {
+            scale: 1.06;
+            background: $hk-sun-deep;
+        }
+        [data-hk-stage]:not([data-paused]) & {
+            display: none;
+        }
+    }
+    &__busy {
+        display: none;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 3.5rem;
+        height: 3.5rem;
+        margin: -1.75rem 0 0 -1.75rem;
+        border: 4px solid rgba(26, 26, 26, .35);
+        border-top-color: $hk-sun;
+        border-radius: 50%;
+        // stylelint-disable-next-line no-unknown-animations
+        animation: hk-spin 1s linear infinite;
+        pointer-events: none;
+        [data-hk-stage][data-busy]:not([data-paused]) & {
+            display: block;
+        }
+    }
+    &__btn:focus-visible,
+    &__big:focus-visible,
+    &__speed:focus-visible,
+    &__range:focus-visible {
+        outline: 2px solid $hk-sun;
+        outline-offset: 2px;
+    }
+}
+[data-hk-stage][data-idle] {
+    cursor: none;
+}
+// Room for the class name next to Previous and Next.
+@media (max-width: 991.98px) {
+    .hk-classroom[data-recording] .hk-classroom__badge {
+        display: none;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .hk-player__volume {
+        display: none;
+    }
+    .hk-player__big {
+        width: 3.75rem;
+        height: 3.75rem;
+        .icon {
+            font-size: 1.3rem;
+        }
+    }
+    .hk-player__time {
+        padding-inline: .2rem;
+        font-size: .78rem;
+    }
+}
+
+// Previous and Next: the same buttons on activity pages (Moodle's links) and on section pages (theme_hikmah/section_nav).
+.course-linear-navigation-footer-content .course-linear-navigation-link,
+.hk-sectionnav__link {
+    min-height: 2.75rem;
+    padding: .5rem 1.15rem;
+    border: 1px solid $hk-line-strong;
+    border-radius: 999px;
+    background: #fff;
+    color: $hk-ink;
+    font-weight: 500;
+    line-height: 1.25;
+    transition: background .2s $hk-ease, border-color .2s $hk-ease;
+    &:hover,
+    &:focus-visible {
+        border-color: $hk-ink;
+        color: $hk-ink;
+        text-decoration: none;
+    }
+    &:focus-visible {
+        outline: 2px solid $hk-sky-deep;
+        outline-offset: 2px;
+    }
+    .icon {
+        flex: 0 0 auto;
+        margin: 0;
+    }
+}
+.course-linear-navigation-footer-content .course-linear-navigation-link[href$="/next"],
+.hk-sectionnav__link--next {
+    background: $hk-sun;
+    border-color: $hk-sun;
+    &:hover,
+    &:focus-visible {
+        background: $hk-sun-deep;
+    }
+}
+.hk-sectionnav {
+    display: flex;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-top: 1.75rem;
+    &__link {
+        display: inline-flex;
+        align-items: center;
+        gap: .7rem;
+        max-width: 24rem;
+        padding-block: .6rem;
+        border-radius: $hk-radius;
+        small {
+            display: block;
+            font-size: .78rem;
+            font-weight: 400;
+        }
+        &--next {
+            margin-inline-start: auto;
+            text-align: end;
+        }
+        [dir="rtl"] & .icon {
+            transform: scaleX(-1);
+        }
+    }
+}
+
+@media (max-width: 575.98px) {
+    .hk-sectionnav {
+        flex-direction: column-reverse;
+        &__link {
+            max-width: none;
+        }
+        &__link--next {
+            justify-content: space-between;
+            margin-inline-start: 0;
+            text-align: start;
         }
     }
 }

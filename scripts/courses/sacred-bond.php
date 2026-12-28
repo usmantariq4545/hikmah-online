@@ -29,7 +29,7 @@ use paygw_hikmahtransfer\freeplace;
 
 const HK_IDNUMBER = 'sacred-bond';
 const HK_TEMPLATE = 'Hikmah Online — Standard certificate';
-const HK_CATEGORY = 'Sharia and Ethics';
+const HK_CATEGORY = 'Family and Community';
 const HK_PRICE = '4000';
 
 $zone = new DateTimeZone('Asia/Karachi');

@@ -334,6 +334,28 @@ class live_classes {
     }
 
     /**
+     * Where a recording's video file really is, and whether our player may read its picture (to hide the empty bars).
+     *
+     * The recording server answers with a redirect that carries no permission; the file behind it does. When the check
+     * fails, the address stays as it was and the video plays with its bars.
+     *
+     * @param string $url
+     * @return array{url: string, readable: bool}
+     */
+    public static function video_source(string $url): array {
+        global $CFG;
+        require_once($CFG->libdir . '/filelib.php');
+        $curl = new \curl();
+        $curl->head($url, [], ['CURLOPT_TIMEOUT' => 4, 'CURLOPT_CONNECTTIMEOUT' => 2]);
+        $info = $curl->get_info();
+        $final = (string) ($info['url'] ?? '');
+        $headers = array_change_key_case((array) $curl->getResponse());
+        $readable = !$curl->get_errno() && (int) ($info['http_code'] ?? 0) === 200 && str_starts_with($final, 'https://')
+            && ($headers['access-control-allow-origin'] ?? '') === '*';
+        return ['url' => $readable ? $final : $url, 'readable' => $readable];
+    }
+
+    /**
      * Which stage a scheduled class is in, and which recording to open once it is over.
      *
      * "upcoming" and "live" keep the Join button. After the class: "ready" (rid = longest playable

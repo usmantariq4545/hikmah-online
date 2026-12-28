@@ -33,6 +33,8 @@
         "isrecording": false,
         "video": false,
         "uncounted": "",
+        "previousurl": "",
+        "nexturl": "",
         "motifclass": "hk-classroom__motif hk-motif--animate"
     }
 }}
@@ -57,6 +59,18 @@
         {{/counts}}{{/video}}
         {{#uncounted}}<p class="hk-classroom__progress">{{uncounted}}</p>{{/uncounted}}
         <div class="hk-classroom__actions">
+            {{#previousurl}}
+            <a class="hk-classroom__action" href="{{.}}" data-hk-leave>
+                <i class="icon fa fa-arrow-left fa-fw" aria-hidden="true"></i>
+                <span>{{#str}}previous, core{{/str}}</span>
+            </a>
+            {{/previousurl}}
+            {{#nexturl}}
+            <a class="hk-classroom__action hk-classroom__action--next" href="{{.}}" data-hk-leave>
+                <span>{{#str}}next, core{{/str}}</span>
+                <i class="icon fa fa-arrow-right fa-fw" aria-hidden="true"></i>
+            </a>
+            {{/nexturl}}
             <a class="hk-classroom__action" href="{{frameurl}}" target="_blank" rel="noopener" data-hk-newtab{{#video}} hidden{{/video}}
                title="{{#str}}classroom_newtab_hint, theme_hikmah{{/str}}">
                 <i class="icon fa fa-arrow-up-right-from-square fa-fw" aria-hidden="true"></i>
@@ -80,9 +94,61 @@
                 allow="{{frameallow}}"
                 allowfullscreen></iframe>
         {{#video}}
-        <video class="hk-classroom__video" src="{{url}}" controls playsinline preload="metadata" controlslist="nodownload"
+        <div class="hk-player__backdrop" data-hk-player data-hk-backdrop aria-hidden="true"></div>
+        <video class="hk-classroom__video" src="{{url}}"{{#readable}} crossorigin="anonymous"{{/readable}} data-plain="{{plainurl}}" controls playsinline preload="metadata" controlslist="nodownload"
                aria-label="{{classname}}" data-hk-video data-cmid="{{cmid}}" data-recordingid="{{recordingid}}"
                data-position="{{position}}" data-needed="{{needed}}"{{#watched}} data-watched="1"{{/watched}}></video>
+        <div class="hk-player__blank" data-hk-player>
+            {{> theme_hikmah/motif }}
+            <p>{{#str}}player_blank, theme_hikmah{{/str}}</p>
+        </div>
+        <span class="hk-player__busy" data-hk-player aria-hidden="true"></span>
+        <button type="button" class="hk-player__big" data-hk-player data-hk-play data-hk-bigplay hidden
+                data-off="{{#str}}player_play, theme_hikmah{{/str}}" data-on="{{#str}}player_pause, theme_hikmah{{/str}}">
+            <i class="icon fa fa-play fa-fw" aria-hidden="true"></i>
+        </button>
+        <div class="hk-player" data-hk-player data-hk-controls role="group" aria-label="{{#str}}player, theme_hikmah{{/str}}" dir="ltr" hidden>
+            <input type="range" class="hk-player__range hk-player__seek" data-hk-seek min="0" max="0" step="1" value="0"
+                   aria-label="{{#str}}player_seek, theme_hikmah{{/str}}">
+            <div class="hk-player__row">
+                <button type="button" class="hk-player__btn" data-hk-play
+                        data-off="{{#str}}player_play, theme_hikmah{{/str}}" data-on="{{#str}}player_pause, theme_hikmah{{/str}}">
+                    <i class="icon fa fa-play fa-fw" data-when="off" aria-hidden="true"></i>
+                    <i class="icon fa fa-pause fa-fw" data-when="on" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="hk-player__btn" data-hk-jump="-10" title="{{#str}}player_back, theme_hikmah{{/str}}"
+                        aria-label="{{#str}}player_back, theme_hikmah{{/str}}">
+                    <i class="icon fa fa-rotate-left fa-fw" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="hk-player__btn" data-hk-jump="10" title="{{#str}}player_forward, theme_hikmah{{/str}}"
+                        aria-label="{{#str}}player_forward, theme_hikmah{{/str}}">
+                    <i class="icon fa fa-rotate-right fa-fw" aria-hidden="true"></i>
+                </button>
+                <span class="hk-player__time" data-hk-time></span>
+                <span class="hk-player__space"></span>
+                <button type="button" class="hk-player__btn" data-hk-mute
+                        data-off="{{#str}}player_mute, theme_hikmah{{/str}}" data-on="{{#str}}player_unmute, theme_hikmah{{/str}}">
+                    <i class="icon fa fa-volume-high fa-fw" data-when="off" aria-hidden="true"></i>
+                    <i class="icon fa fa-volume-xmark fa-fw" data-when="on" aria-hidden="true"></i>
+                </button>
+                <input type="range" class="hk-player__range hk-player__volume" data-hk-volume min="0" max="1" step="0.05" value="1"
+                       aria-label="{{#str}}player_volume, theme_hikmah{{/str}}">
+                <select class="hk-player__speed" data-hk-speed title="{{#str}}player_speed, theme_hikmah{{/str}}"
+                        aria-label="{{#str}}player_speed, theme_hikmah{{/str}}">
+                    <option value="0.75">0.75×</option>
+                    <option value="1" selected>1×</option>
+                    <option value="1.25">1.25×</option>
+                    <option value="1.5">1.5×</option>
+                    <option value="1.75">1.75×</option>
+                    <option value="2">2×</option>
+                </select>
+                <button type="button" class="hk-player__btn" data-hk-full
+                        data-off="{{#str}}classroom_fullscreen, theme_hikmah{{/str}}" data-on="{{#str}}player_exitfull, theme_hikmah{{/str}}">
+                    <i class="icon fa fa-expand fa-fw" data-when="off" aria-hidden="true"></i>
+                    <i class="icon fa fa-compress fa-fw" data-when="on" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
         {{/video}}
 
         <div class="hk-classroom__panel hk-classroom__panel--loading" role="status">
