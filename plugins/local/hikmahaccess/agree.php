@@ -16,7 +16,8 @@
 
 /**
  * Continue with Google from the sign-up form, after ticking the agreement box (signup.js sends the button here).
- * Remembers the agreement in this visitor's own session for ten minutes, then goes on to the Google sign-in;
+ * Remembers the agreement, and the answer to the news question if there was one, in this visitor's own session for ten
+ * minutes, then goes on to the Google sign-in;
  * local_hikmahaccess\observer::user_created records the policy acceptances when the account is made.
  *
  * @package    local_hikmahaccess
@@ -33,5 +34,5 @@ if ($next->get_path() !== (new moodle_url('/auth/oauth2/login.php'))->get_path()
     // Only the OAuth sign-in may follow: this page is not a general redirector.
     redirect(new moodle_url('/login/signup.php'));
 }
-\local_hikmahaccess\observer::remember_agreement();
+\local_hikmahaccess\observer::remember_agreement(optional_param('news', null, PARAM_BOOL));
 redirect($next);

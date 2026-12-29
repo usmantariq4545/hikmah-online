@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-29 — News by email: everyone is asked, and every address has a label
+
+- Sign-up form: the optional checkbox is now the question "Would you like to hear about new courses?" with Yes or No.
+  Neither is chosen beforehand and one is needed, so "no" and "never asked" are no longer the same.
+- Continue with Google keeps that answer (it was lost before). People who never answered, which is most Google accounts, are
+  asked once on their dashboard (`news_choice.php`).
+- "Newsletter list" is now "Email list": all active accounts and confirmed footer addresses, labelled Wants news and offers, Said
+  no or Not answered, with a download per label. `news::audience()` is still only those who said yes; an account's "no" now
+  counts for more than the same address on the footer list, and unsubscribing or confirming by link also updates the account.
+- local_hikmahaccess and theme_hikmah version 2026122900.
+
 ## 2026-12-28 — The Sacred Bond in its own category
 
 - New category "Family and Community" (a home page topic); The Sacred Bond moved there from "Sharia and Ethics" on live.

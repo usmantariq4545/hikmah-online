@@ -741,6 +741,25 @@
         display: grid;
         gap: .5rem;
     }
+    &__news {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem 2rem;
+        h3 {
+            margin: 0 0 .25rem;
+        }
+        p {
+            margin: 0;
+            color: $hk-muted;
+        }
+    }
+    &__news-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: .6rem;
+    }
     &__payment {
         display: flex;
         align-items: center;
@@ -2192,6 +2211,22 @@ body:not(.notloggedin) :is(.primary-navigation, .drawer-primary) a[href$="/theme
     > #fitem_id_firstname,
     > #fitem_id_lastname {
         grid-column: auto;
+    }
+}
+// News question: Yes and No under each other, at the start of the line.
+.hk-authpage [data-groupname="hknews"] {
+    .form-check-inline {
+        display: flex;
+        align-items: flex-start;
+        gap: .55rem;
+        width: 100%;
+        margin: 0 0 .45rem;
+        padding: 0;
+    }
+    .form-check-input {
+        flex: none;
+        float: none;
+        margin: .2em 0 0;
     }
 }
 // Password checklist and strength bar under the password box; the rules tick green as they are met.

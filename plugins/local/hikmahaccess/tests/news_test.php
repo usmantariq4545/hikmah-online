@@ -53,6 +53,65 @@ final class news_test extends \advanced_testcase {
     }
 
     /**
+     * Every address gets the right label, and only "yes" is in the audience.
+     */
+    public function test_contacts_labels(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $gen->create_custom_profile_field(['shortname' => news::FIELD, 'name' => 'News', 'datatype' => 'checkbox']);
+        $yes = $gen->create_user(['email' => 'yes@example.com']);
+        $no = $gen->create_user(['email' => 'no@example.com']);
+        $gen->create_user(['email' => 'open@example.com', 'firstname' => 'Sana']);
+        $gen->create_user(['email' => 'demo@example.com', 'username' => 'demo.student']);
+        $gen->create_user(['email' => 'gone@example.com', 'suspended' => 1]);
+        news::set_choice((int) $yes->id, true);
+        news::set_choice((int) $no->id, false);
+        foreach (['no@example.com' => 1, 'visitor@example.com' => 1, 'bot@example.com' => 0] as $email => $confirmed) {
+            $DB->insert_record(news::TABLE, (object) ['email' => $email, 'confirmed' => $confirmed, 'timeconfirmed' => 1,
+                'token' => $email, 'timecreated' => time()]);
+        }
+
+        $labels = array_column(news::contacts(), 'label', 'email');
+        unset($labels[\core_text::strtolower(get_admin()->email)]);
+        ksort($labels);
+        $this->assertSame([
+            'no@example.com' => 'no',
+            'open@example.com' => 'unanswered',
+            'visitor@example.com' => 'yes',
+            'yes@example.com' => 'yes',
+        ], $labels);
+        $audience = array_column(news::audience(), 'email');
+        sort($audience);
+        $this->assertSame(['visitor@example.com', 'yes@example.com'], $audience);
+
+        // Unsubscribing by link also changes the account's answer.
+        $DB->set_field(news::TABLE, 'email', 'yes@example.com', ['token' => 'visitor@example.com']);
+        $this->assertTrue(news::unsubscribe('visitor@example.com'));
+        $this->assertFalse(news::choice((int) $yes->id));
+        $this->assertSame([], news::audience());
+    }
+
+    /**
+     * The dashboard asks until there is an answer, and never asks guests or administrators.
+     */
+    public function test_should_ask(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $user = $gen->create_user();
+        $this->setUser($user);
+        $this->assertFalse(news::should_ask(), 'No such profile field');
+        $gen->create_custom_profile_field(['shortname' => news::FIELD, 'name' => 'News', 'datatype' => 'checkbox']);
+        $this->assertTrue(news::should_ask());
+        news::set_choice((int) $user->id, false);
+        $this->assertFalse(news::should_ask());
+        $this->setGuestUser();
+        $this->assertFalse(news::should_ask());
+        $this->setAdminUser();
+        $this->assertFalse(news::should_ask());
+    }
+
+    /**
      * Once the site has sent HOURLY_LIMIT confirmation emails in an hour, further sign-ups look accepted but
      * store and send nothing.
      */

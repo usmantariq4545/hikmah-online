@@ -86,6 +86,18 @@
     update();
 })();
 
+// The news question needs an answer before Create account (the server checks it too, but then the passwords must be typed
+// again). Cancel must still work without one.
+(function() {
+    var cancel = document.getElementById('id_cancel');
+    if (cancel) {
+        cancel.formNoValidate = true;
+    }
+    document.querySelectorAll('input[name="profile_field_hkconsentcomms"]').forEach(function(radio) {
+        radio.required = true;
+    });
+})();
+
 // Continue with Google: the agreement box must be ticked first. The button then goes through agree.php, which
 // remembers the choice in the visitor's session for ten minutes (read by local_hikmahaccess\observer::user_created)
 // so the policy tool does not ask again after sign-up.
@@ -103,8 +115,11 @@
                 return;
             }
             e.preventDefault();
+            // The news answer goes along when it was given; otherwise the dashboard asks once.
+            var news = document.querySelector('input[name="profile_field_hkconsentcomms"]:checked');
             window.location.href = M.cfg.wwwroot + '/local/hikmahaccess/agree.php?sesskey=' +
-                encodeURIComponent(M.cfg.sesskey) + '&next=' + encodeURIComponent(a.href);
+                encodeURIComponent(M.cfg.sesskey) + (news ? '&news=' + news.value : '') +
+                '&next=' + encodeURIComponent(a.href);
         });
     });
 })();

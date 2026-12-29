@@ -32,6 +32,9 @@ class news {
     /** @var string Table name. */
     public const TABLE = 'local_hikmahaccess_news';
 
+    /** @var string Profile field with an account's answer: 1 yes, 0 no, no value when never asked. */
+    public const FIELD = 'hkconsentcomms';
+
     /** @var int At most this many confirmation emails an hour for the whole site, so bots cannot mail in bulk. */
     public const HOURLY_LIMIT = 50;
 
@@ -118,6 +121,7 @@ class news {
         }
         if (!$row->confirmed) {
             $DB->update_record(self::TABLE, (object) ['id' => $row->id, 'confirmed' => 1, 'timeconfirmed' => time()]);
+            self::set_choice_by_email($row->email, true);
         }
         return true;
     }
@@ -130,8 +134,12 @@ class news {
      */
     public static function unsubscribe(string $token): bool {
         global $DB;
-        return $token !== '' && $DB->record_exists(self::TABLE, ['token' => $token])
-            && $DB->delete_records(self::TABLE, ['token' => $token]);
+        $row = $token === '' ? false : $DB->get_record(self::TABLE, ['token' => $token]);
+        if (!$row) {
+            return false;
+        }
+        self::set_choice_by_email($row->email, false);
+        return $DB->delete_records(self::TABLE, ['id' => $row->id]);
     }
 
     /**
@@ -146,31 +154,103 @@ class news {
     }
 
     /**
-     * Everyone who wants the news: confirmed list addresses, and active accounts with the sign-up news box ticked.
+     * What an account answered to the news question.
      *
-     * @return array of objects with email, source, time and unsubscribeurl (empty for accounts)
+     * @param int $userid
+     * @return bool|null null when it was never answered
      */
-    public static function audience(): array {
+    public static function choice(int $userid): ?bool {
         global $DB;
+        $data = $DB->get_field_sql(
+            "SELECT d.data FROM {user_info_data} d JOIN {user_info_field} f ON f.id = d.fieldid
+              WHERE f.shortname = :field AND d.userid = :userid",
+            ['field' => self::FIELD, 'userid' => $userid]
+        );
+        return in_array($data, ['0', '1'], true) ? $data === '1' : null;
+    }
+
+    /**
+     * Stores an account's answer to the news question (the same profile field as on the profile page).
+     *
+     * @param int $userid
+     * @param bool $yes
+     */
+    public static function set_choice(int $userid, bool $yes): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/user/profile/lib.php');
+        profile_save_custom_fields($userid, [self::FIELD => $yes ? '1' : '0']);
+    }
+
+    /**
+     * Whether the dashboard should ask the current person: signed in as themselves, not an administrator, never answered.
+     *
+     * @return bool
+     */
+    public static function should_ask(): bool {
+        global $DB, $USER;
+        return isloggedin() && !isguestuser() && !is_siteadmin() && !\core\session\manager::is_loggedinas()
+            && $DB->record_exists('user_info_field', ['shortname' => self::FIELD])
+            && self::choice((int) $USER->id) === null;
+    }
+
+    /**
+     * Gives the account with this address, if there is one, the answer given through a link in an email.
+     *
+     * @param string $email lower case
+     * @param bool $yes
+     */
+    private static function set_choice_by_email(string $email, bool $yes): void {
+        global $DB;
+        $ids = $DB->get_fieldset_select('user', 'id', 'LOWER(email) = :email AND deleted = 0', ['email' => $email]);
+        foreach ($ids as $userid) {
+            self::set_choice((int) $userid, $yes);
+        }
+    }
+
+    /**
+     * Every address the site knows, each with a label: "yes" (wants news and offers), "no" (said no) or "unanswered".
+     * Only "yes" may get news and offers; the others may only get emails about their own account and courses.
+     * Confirmed footer addresses and active accounts; not demo accounts, nor footer addresses that were never confirmed.
+     * An account's own "no" counts for more than the same address on the footer list.
+     *
+     * @return array of objects with email, firstname, label, source, time and unsubscribeurl (empty for accounts)
+     */
+    public static function contacts(): array {
+        global $CFG, $DB;
         $people = [];
         foreach ($DB->get_records(self::TABLE, ['confirmed' => 1], 'timeconfirmed DESC') as $row) {
-            $people[$row->email] = (object) ['email' => $row->email, 'source' => 'list', 'time' => $row->timeconfirmed,
-                'unsubscribeurl' => self::url('unsubscribe', $row->token)->out(false)];
+            $people[$row->email] = (object) ['email' => $row->email, 'firstname' => '', 'label' => 'yes', 'source' => 'list',
+                'time' => $row->timeconfirmed, 'unsubscribeurl' => self::url('unsubscribe', $row->token)->out(false)];
         }
-        $sql = "SELECT u.id, u.email, u.timecreated
+        $sql = "SELECT u.id, u.email, u.firstname, u.timecreated, d.data
                   FROM {user} u
-                  JOIN {user_info_data} d ON d.userid = u.id
-                  JOIN {user_info_field} f ON f.id = d.fieldid AND f.shortname = :field
-                 WHERE d.data = :yes AND u.deleted = 0 AND u.suspended = 0
+             LEFT JOIN {user_info_field} f ON f.shortname = :field
+             LEFT JOIN {user_info_data} d ON d.userid = u.id AND d.fieldid = f.id
+                 WHERE u.deleted = 0 AND u.suspended = 0 AND u.confirmed = 1 AND u.id <> :guest
+                       AND " . $DB->sql_like('u.username', ':demo', true, true, true) . "
               ORDER BY u.timecreated DESC";
-        foreach ($DB->get_records_sql($sql, ['field' => 'hkconsentcomms', 'yes' => '1']) as $user) {
+        $params = ['field' => self::FIELD, 'guest' => $CFG->siteguest, 'demo' => 'demo.%'];
+        foreach ($DB->get_records_sql($sql, $params) as $user) {
             $email = \core_text::strtolower($user->email);
-            if (!isset($people[$email])) {
-                $people[$email] = (object) ['email' => $email, 'source' => 'account', 'time' => $user->timecreated,
-                    'unsubscribeurl' => ''];
+            $label = ['1' => 'yes', '0' => 'no'][(string) $user->data] ?? 'unanswered';
+            if (isset($people[$email])) {
+                $people[$email]->firstname = $user->firstname;
+                $people[$email]->label = $label === 'no' ? 'no' : $people[$email]->label;
+                continue;
             }
+            $people[$email] = (object) ['email' => $email, 'firstname' => $user->firstname, 'label' => $label,
+                'source' => 'account', 'time' => $user->timecreated, 'unsubscribeurl' => ''];
         }
         return array_values($people);
+    }
+
+    /**
+     * Everyone who wants the news.
+     *
+     * @return array the contacts() labelled "yes"
+     */
+    public static function audience(): array {
+        return array_values(array_filter(self::contacts(), fn($p) => $p->label === 'yes'));
     }
 
     /**

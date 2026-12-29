@@ -36,7 +36,10 @@
         "coursestitle": "Continue learning",
         "courseslink": "All my courses",
         "mycoursesurl": "#",
-        "catalogurl": "#"
+        "catalogurl": "#",
+        "asknews": true,
+        "newsurl": "#",
+        "sesskey": "abc"
     }
 }}
 <section class="hk-dash" aria-label="{{#str}}dash_label, theme_hikmah{{/str}}">
@@ -79,6 +82,20 @@
             {{/payments}}
         </div>
     {{/haspayments}}
+
+    {{#asknews}}
+        <form class="hk-dash__panel hk-dash__news" method="post" action="{{newsurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <div>
+                <h3>{{#str}}news_ask, local_hikmahaccess{{/str}}</h3>
+                <p>{{#str}}news_ask_text, local_hikmahaccess{{/str}}</p>
+            </div>
+            <div class="hk-dash__news-actions">
+                <button class="hk-btn hk-btn--sun hk-btn--sm" name="news" value="1">{{#str}}dash_newsyes, theme_hikmah{{/str}}</button>
+                <button class="hk-btn hk-btn--ghost hk-btn--sm" name="news" value="0">{{#str}}news_no, local_hikmahaccess{{/str}}</button>
+            </div>
+        </form>
+    {{/asknews}}
 
     {{#showgrid}}
     <div class="hk-dash__grid">

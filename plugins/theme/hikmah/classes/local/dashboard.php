@@ -295,6 +295,10 @@ class dashboard {
             'paymentsurl' => (new moodle_url('/payment/gateway/hikmahtransfer/status.php'))->out(false),
             'certificatesurl' => $certificates ? (new moodle_url('/admin/tool/certificate/my.php'))->out(false) : '',
             'work' => self::staff_work(),
+            // People who never answered the news question (most Google accounts) are asked once.
+            'asknews' => class_exists('\local_hikmahaccess\news') && \local_hikmahaccess\news::should_ask(),
+            'newsurl' => (new moodle_url('/local/hikmahaccess/news_choice.php'))->out(false),
+            'sesskey' => sesskey(),
         ];
     }
 

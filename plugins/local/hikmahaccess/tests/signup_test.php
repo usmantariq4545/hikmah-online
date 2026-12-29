@@ -85,4 +85,43 @@ final class signup_test extends \advanced_testcase {
         $manual = $this->getDataGenerator()->create_user(['auth' => 'manual']);
         $this->assertSame(0, $DB->count_records('tool_policy_acceptances', ['userid' => $manual->id]));
     }
+
+    /**
+     * The news answer given before Continue with Google goes to that one account; no answer stays open.
+     *
+     * @covers \local_hikmahaccess\observer::user_created
+     */
+    public function test_google_signup_keeps_news_answer(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $gen->create_custom_profile_field(['shortname' => news::FIELD, 'name' => 'News', 'datatype' => 'checkbox']);
+        foreach ([true, false, null] as $answer) {
+            observer::remember_agreement($answer);
+            $user = $gen->create_user(['auth' => 'oauth2']);
+            $this->assertSame($answer, news::choice((int) $user->id));
+            $next = $gen->create_user(['auth' => 'oauth2']);
+            $this->assertNull(news::choice((int) $next->id));
+        }
+    }
+
+    /**
+     * The sign-up form needs a Yes or a No to the news question; both are fine.
+     *
+     * @covers ::local_hikmahaccess_validate_extend_signup_form
+     */
+    public function test_signup_needs_news_answer(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/local/hikmahaccess/lib.php');
+        $this->resetAfterTest();
+        $data = ['hkagree' => 1, 'password' => 'a', 'hkpassword2' => 'a'];
+        $this->assertSame([], local_hikmahaccess_validate_extend_signup_form($data));
+        $this->getDataGenerator()->create_custom_profile_field(
+            ['shortname' => news::FIELD, 'name' => 'News', 'datatype' => 'checkbox']
+        );
+        $this->assertSame(['hknews'], array_keys(local_hikmahaccess_validate_extend_signup_form($data)));
+        foreach ([0, 1] as $answer) {
+            $sent = $data + ['profile_field_' . news::FIELD => $answer];
+            $this->assertSame([], local_hikmahaccess_validate_extend_signup_form($sent));
+        }
+    }
 }

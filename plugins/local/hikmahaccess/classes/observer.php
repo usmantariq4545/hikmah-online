@@ -40,10 +40,13 @@ class observer {
     /**
      * Remembers, in this visitor's own session, that they ticked the agreement box and chose Continue with Google
      * (agree.php). Kept on the server so it cannot be forged and does not carry over to another person.
+     *
+     * @param bool|null $news the answer to the news question; null when it was left open
      */
-    public static function remember_agreement(): void {
+    public static function remember_agreement(?bool $news = null): void {
         global $SESSION;
         $SESSION->local_hikmahaccess_agreed = time();
+        $SESSION->local_hikmahaccess_news = $news;
     }
 
     /**
@@ -56,13 +59,18 @@ class observer {
     public static function user_created(\core\event\user_created $event): void {
         global $CFG, $DB, $SESSION;
         $agreed = (int) ($SESSION->local_hikmahaccess_agreed ?? 0);
-        if (!$agreed || $agreed < time() - self::AGREEMENT_TTL || ($CFG->sitepolicyhandler ?? '') !== 'tool_policy') {
+        if (!$agreed || $agreed < time() - self::AGREEMENT_TTL) {
             return;
         }
         if ($DB->record_exists('user', ['id' => $event->objectid, 'auth' => 'oauth2'])) {
-            self::accept_compulsory_policies((int) $event->objectid);
+            if (($CFG->sitepolicyhandler ?? '') === 'tool_policy') {
+                self::accept_compulsory_policies((int) $event->objectid);
+            }
+            if (isset($SESSION->local_hikmahaccess_news)) {
+                news::set_choice((int) $event->objectid, $SESSION->local_hikmahaccess_news);
+            }
             // One account per tick: a second account made in this session must agree for itself.
-            unset($SESSION->local_hikmahaccess_agreed);
+            unset($SESSION->local_hikmahaccess_agreed, $SESSION->local_hikmahaccess_news);
         }
     }
 

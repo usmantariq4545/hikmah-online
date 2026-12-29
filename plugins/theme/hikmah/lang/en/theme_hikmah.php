@@ -208,6 +208,7 @@ $string['dash_liveclass'] = 'Live class';
 $string['dash_livenow'] = 'Live now';
 $string['dash_managecourses'] = 'Manage courses';
 $string['dash_morning'] = 'Good morning';
+$string['dash_newsyes'] = 'Yes, email me';
 $string['dash_nocourses'] = 'You are not enrolled in a course yet.';
 $string['dash_noevents'] = 'No classes or deadlines in the next two weeks.';
 $string['dash_payapproved'] = 'Approved (30 days)';

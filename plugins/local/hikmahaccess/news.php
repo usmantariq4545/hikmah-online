@@ -28,38 +28,52 @@ require_once($CFG->libdir . '/adminlib.php');
 
 admin_externalpage_setup('local_hikmahaccess_news');
 
-$people = \local_hikmahaccess\news::audience();
+$labels = ['yes', 'no', 'unanswered'];
+$show = optional_param('show', 'yes', PARAM_ALPHA);
+$show = in_array($show, $labels, true) ? $show : 'all';
+$contacts = \local_hikmahaccess\news::contacts();
+$count = array_count_values(array_column($contacts, 'label'));
+$people = $show === 'all' ? $contacts : array_values(array_filter($contacts, fn($p) => $p->label === $show));
+$label = fn($p) => get_string('news_label_' . $p->label, 'local_hikmahaccess');
 $source = fn($p) => get_string('news_source_' . $p->source, 'local_hikmahaccess');
 
 if (optional_param('download', 0, PARAM_BOOL)) {
     require_sesskey();
     \core\dataformat::download_data(
-        'hikmah-newsletter-' . date('Y-m-d'),
+        'hikmah-emails-' . $show . '-' . date('Y-m-d'),
         'csv',
-        ['email' => get_string('email'), 'source' => get_string('news_source', 'local_hikmahaccess'),
+        ['email' => get_string('email'), 'firstname' => get_string('firstname'),
+            'label' => get_string('news_label', 'local_hikmahaccess'), 'source' => get_string('news_source', 'local_hikmahaccess'),
             'since' => get_string('news_since', 'local_hikmahaccess'),
             'unsubscribe' => get_string('news_unsubscribelink', 'local_hikmahaccess')],
         new ArrayIterator($people),
-        fn($p) => \local_hikmahaccess\csv::row(['email' => $p->email, 'source' => $source($p),
-            'since' => userdate($p->time, '%Y-%m-%d', 99, false), 'unsubscribe' => $p->unsubscribeurl])
+        fn($p) => \local_hikmahaccess\csv::row(['email' => $p->email, 'firstname' => $p->firstname,
+            'label' => $label($p), 'source' => $source($p), 'since' => userdate($p->time, '%Y-%m-%d', 99, false), 'unsubscribe' => $p->unsubscribeurl])
     );
     die();
 }
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('news_admin', 'local_hikmahaccess'));
-echo html_writer::tag('p', get_string('news_admin_intro', 'local_hikmahaccess', count($people)));
+echo html_writer::tag('p', get_string('news_admin_intro', 'local_hikmahaccess'));
+$tabs = [];
+foreach (array_merge($labels, ['all']) as $name) {
+    $total = $name === 'all' ? count($contacts) : ($count[$name] ?? 0);
+    $text = get_string('news_label_' . $name, 'local_hikmahaccess') . ' (' . $total . ')';
+    $tabs[] = new tabobject($name, new moodle_url($PAGE->url, ['show' => $name]), $text);
+}
+echo $OUTPUT->tabtree($tabs, $show);
 if ($people) {
     echo $OUTPUT->single_button(
-        new moodle_url($PAGE->url, ['download' => 1, 'sesskey' => sesskey()]),
+        new moodle_url($PAGE->url, ['show' => $show, 'download' => 1, 'sesskey' => sesskey()]),
         get_string('news_download', 'local_hikmahaccess'),
         'get'
     );
     $table = new html_table();
-    $table->head = [get_string('email'), get_string('news_source', 'local_hikmahaccess'),
-        get_string('news_since', 'local_hikmahaccess')];
+    $table->head = [get_string('email'), get_string('news_label', 'local_hikmahaccess'),
+        get_string('news_source', 'local_hikmahaccess'), get_string('news_since', 'local_hikmahaccess')];
     foreach ($people as $p) {
-        $table->data[] = [s($p->email), $source($p), userdate($p->time, get_string('strftimedate', 'langconfig'))];
+        $table->data[] = [s($p->email), $label($p), $source($p), userdate($p->time, get_string('strftimedate', 'langconfig'))];
     }
     echo html_writer::table($table);
 }
