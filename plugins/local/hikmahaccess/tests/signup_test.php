@@ -134,6 +134,7 @@ final class signup_test extends \advanced_testcase {
         global $CFG, $PAGE;
         require_once($CFG->dirroot . '/login/signup_form.php');
         $this->resetAfterTest();
+        $CFG->registerauth = 'email';
         $PAGE->set_url('/login/signup.php');
         $this->getDataGenerator()->create_custom_profile_field(
             ['shortname' => news::FIELD, 'name' => 'News', 'datatype' => 'checkbox']
