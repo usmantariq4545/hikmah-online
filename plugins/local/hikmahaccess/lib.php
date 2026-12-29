@@ -134,9 +134,10 @@ function local_hikmahaccess_extend_signup_form(MoodleQuickForm $mform): void {
     // it would add a section of its own.
     if ($DB->record_exists('user_info_field', ['shortname' => \local_hikmahaccess\news::FIELD])) {
         $name = 'profile_field_' . \local_hikmahaccess\news::FIELD;
+        // Strings: with a number 0, Moodle shows No as already chosen.
         $mform->addGroup([
-            $mform->createElement('radio', $name, '', get_string('news_yes', 'local_hikmahaccess'), 1),
-            $mform->createElement('radio', $name, '', get_string('news_no', 'local_hikmahaccess'), 0),
+            $mform->createElement('radio', $name, '', get_string('news_yes', 'local_hikmahaccess'), '1'),
+            $mform->createElement('radio', $name, '', get_string('news_no', 'local_hikmahaccess'), '0'),
         ], 'hknews', get_string('news_ask', 'local_hikmahaccess'), '', false);
         $mform->setType($name, PARAM_INT);
     }

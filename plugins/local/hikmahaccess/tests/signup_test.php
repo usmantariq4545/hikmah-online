@@ -124,4 +124,23 @@ final class signup_test extends \advanced_testcase {
             $this->assertSame([], local_hikmahaccess_validate_extend_signup_form($sent));
         }
     }
+
+    /**
+     * Neither Yes nor No is chosen before the visitor chooses.
+     *
+     * @covers ::local_hikmahaccess_extend_signup_form
+     */
+    public function test_signup_news_starts_open(): void {
+        global $CFG, $PAGE;
+        require_once($CFG->dirroot . '/login/signup_form.php');
+        $this->resetAfterTest();
+        $PAGE->set_url('/login/signup.php');
+        $this->getDataGenerator()->create_custom_profile_field(
+            ['shortname' => news::FIELD, 'name' => 'News', 'datatype' => 'checkbox']
+        );
+        $html = (new \login_signup_form(null, null, 'post', '', ['autocomplete' => 'on']))->render();
+        preg_match_all('/<input type="radio"[^>]*name="profile_field_' . news::FIELD . '"[^>]*>/', $html, $radios);
+        $this->assertCount(2, $radios[0]);
+        $this->assertStringNotContainsString('checked', implode('', $radios[0]));
+    }
 }
