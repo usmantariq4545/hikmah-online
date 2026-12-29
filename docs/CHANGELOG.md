@@ -9,7 +9,9 @@
 - "Newsletter list" is now "Email list": all active accounts and confirmed footer addresses, labelled Wants news and offers, Said
   no or Not answered, with a download per label. `news::audience()` is still only those who said yes; an account's "no" now
   counts for more than the same address on the footer list, and unsubscribing or confirming by link also updates the account.
-- local_hikmahaccess and theme_hikmah version 2026122900.
+- Newsletter form in the footer: visitors confirm "I'm not a robot" on a second step before any email is sent. A bot had
+  entered 42 addresses since 22 December, none confirmed.
+- local_hikmahaccess version 2026122901, theme_hikmah 2026122900.
 
 ## 2026-12-28 — The Sacred Bond in its own category
 

@@ -158,4 +158,40 @@ final class news_test extends \advanced_testcase {
         $this->assertTrue($DB->record_exists(news::TABLE, ['email' => 'kept@example.com']));
         $this->assertTrue($DB->record_exists(news::TABLE, ['email' => 'new@example.com']));
     }
+
+    /**
+     * Visitors must pass the "I'm not a robot" check; signed-in people and sites without keys need not.
+     *
+     * @covers \local_hikmahaccess\form\newssubscribe
+     */
+    public function test_robot_check(): void {
+        global $CFG, $PAGE;
+        require_once($CFG->libdir . '/filelib.php');
+        $this->resetAfterTest();
+        $PAGE->set_url('/local/hikmahaccess/news_subscribe.php');
+        $CFG->recaptchapublickey = $CFG->recaptchaprivatekey = '';
+        $this->assertFalse(form\newssubscribe::needed());
+        $CFG->recaptchapublickey = $CFG->recaptchaprivatekey = 'key';
+        $this->assertTrue(form\newssubscribe::needed());
+
+        // Sent without the box ticked: refused, so nothing is stored or emailed.
+        $data = ['email' => 'sana@example.com', 'returnurl' => '/'];
+        form\newssubscribe::mock_submit($data);
+        $form = new form\newssubscribe(null, $data);
+        $this->assertTrue($form->is_submitted());
+        $this->assertNull($form->get_data());
+        $this->assertSame(['recaptcha_element'], array_keys($form->validation($data, [])));
+
+        // A made-up answer that Google refuses is refused here too; one that Google confirms is accepted.
+        $answers = ['{"success":false,"error-codes":["invalid-input-response"]}' => false, '{"success":true}' => true];
+        foreach ($answers as $json => $ok) {
+            \curl::mock_response($json);
+            form\newssubscribe::mock_submit($data + ['g-recaptcha-response' => 'answer']);
+            $form = new form\newssubscribe(null, $data);
+            $this->assertSame($ok, (bool) $form->get_data());
+        }
+
+        $this->setUser($this->getDataGenerator()->create_user());
+        $this->assertFalse(form\newssubscribe::needed());
+    }
 }
