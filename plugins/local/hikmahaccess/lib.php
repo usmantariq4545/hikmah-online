@@ -49,7 +49,8 @@ function local_hikmahaccess_extend_navigation_user_settings(
 /**
  * Sign-up form, in the order most sites use (owner, 2026-11-27): first and last name, email, password with a
  * live checklist of the password rules, confirm password, "I'm not a robot", the agreement to the Terms of Use,
- * Privacy Policy and Refund Policy, the optional news opt-in, Create account, then "or" and Continue with Google.
+ * Privacy Policy and Refund Policy, Create account, then "or" and Continue with Google. Before the "I'm not a robot" box
+ * it asks whether to send news by email: Yes or No, neither chosen beforehand (2026-12-29).
  * No username and no "Email (again)": the hook in classes/hook_callbacks.php fills both from the email address
  * when the form is sent. City, country and the Hikmah profile questions are asked after the first sign-in.
  *
@@ -128,16 +129,22 @@ function local_hikmahaccess_extend_signup_form(MoodleQuickForm $mform): void {
     // Checked on submit (validate_extend_signup_form below); no "*" marker, which would sit on a line of its own.
     $mform->addElement('checkbox', 'hkagree', '', get_string('signupagree', 'local_hikmahaccess', (object) $links));
 
-    // Optional marketing opt-in, unticked. Named after the profile field so auth_email's profile_save_data() stores
-    // it on the new account; the field itself stays off the sign-up form, where it would add a section of its own.
-    if ($DB->record_exists('user_info_field', ['shortname' => 'hkconsentcomms'])) {
-        $label = get_string('signupmarketing', 'local_hikmahaccess');
-        $mform->addElement('checkbox', 'profile_field_hkconsentcomms', '', $label);
+    // News by email: a Yes or No answer, so "no" and "never asked" stay apart. Named after the profile field so
+    // auth_email's profile_save_data() stores it on the new account; the field itself stays off the sign-up form, where
+    // it would add a section of its own.
+    if ($DB->record_exists('user_info_field', ['shortname' => \local_hikmahaccess\news::FIELD])) {
+        $name = 'profile_field_' . \local_hikmahaccess\news::FIELD;
+        // Strings: with a number 0, Moodle shows No as already chosen.
+        $mform->addGroup([
+            $mform->createElement('radio', $name, '', get_string('news_yes', 'local_hikmahaccess'), '1'),
+            $mform->createElement('radio', $name, '', get_string('news_no', 'local_hikmahaccess'), '0'),
+        ], 'hknews', get_string('news_ask', 'local_hikmahaccess'), '', false);
+        $mform->setType($name, PARAM_INT);
     }
 
     // The fields in the owner's order; anything not listed (hidden fields) keeps its place.
-    $order = ['firstname', 'lastname', 'email', 'password', 'hkpasswordrules', 'hkpassword2', 'recaptcha_element', 'hkagree',
-        'profile_field_hkconsentcomms'];
+    $order = ['firstname', 'lastname', 'email', 'password', 'hkpasswordrules', 'hkpassword2', 'hknews',
+        'recaptcha_element', 'hkagree'];
     foreach ($order as $name) {
         if ($mform->elementExists($name)) {
             $mform->addElement($mform->removeElement($name, false));
@@ -168,13 +175,21 @@ function local_hikmahaccess_extend_signup_form(MoodleQuickForm $mform): void {
 }
 
 /**
- * The agreement checkbox must be ticked and both passwords must match.
+ * The agreement checkbox must be ticked, the news question answered and both passwords must match.
  *
  * @param array $data
  * @return array errors
  */
 function local_hikmahaccess_validate_extend_signup_form(array $data): array {
+    global $DB;
     $errors = [];
+    $news = \local_hikmahaccess\news::FIELD;
+    if (
+        !in_array((string) ($data['profile_field_' . $news] ?? ''), ['0', '1'], true)
+            && $DB->record_exists('user_info_field', ['shortname' => $news])
+    ) {
+        $errors['hknews'] = get_string('news_required', 'local_hikmahaccess');
+    }
     if (empty($data['hkagree'])) {
         $errors['hkagree'] = get_string('signupagree_required', 'local_hikmahaccess');
     }

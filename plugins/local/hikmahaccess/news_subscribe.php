@@ -34,6 +34,26 @@ if (optional_param('website', '', PARAM_RAW_TRIMMED) !== '') {
     redirect($return, get_string('news_checkinbox', 'local_hikmahaccess'), null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
+// Visitors must show they are not a robot before any email is sent (2026-12-29: a bot was entering strangers' addresses).
+if (\local_hikmahaccess\form\newssubscribe::needed()) {
+    $PAGE->set_context(context_system::instance());
+    $PAGE->set_url(new moodle_url('/local/hikmahaccess/news_subscribe.php'));
+    $PAGE->set_pagelayout('standard');
+    $PAGE->set_title(get_string('news_confirm', 'local_hikmahaccess'));
+    $PAGE->set_heading(get_string('news_confirm', 'local_hikmahaccess'));
+    $form = new \local_hikmahaccess\form\newssubscribe($PAGE->url->out(false), [
+        'email' => $email,
+        'returnurl' => $return->out_as_local_url(false),
+    ]);
+    if (!$form->get_data()) {
+        echo $OUTPUT->header();
+        echo html_writer::tag('p', get_string('news_robotcheck', 'local_hikmahaccess'));
+        $form->display();
+        echo $OUTPUT->footer();
+        die();
+    }
+}
+
 // A few sign-ups per browser session at most, so the form cannot be used to send mail to many addresses.
 $SESSION->hknewscount = ($SESSION->hknewscount ?? 0) + 1;
 if ($SESSION->hknewscount > 3) {
