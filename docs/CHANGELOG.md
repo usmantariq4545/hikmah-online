@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-30 — The Sacred Bond postponed: notice to registrants
+
+- `scripts/courses/sacred-bond-postponed.php`: one email with the owner's poster to everyone registered for the free masterclass
+  or the course (also applications and payments being checked). Rehearses unless `--send`; nobody gets it twice.
+
 ## 2026-12-28 — Email tool for newsletters and announcements (listmonk), switched off
 
 - Owner's choice: listmonk 6.2.0 on our own server, off until `NEWS_ENABLED=1`. Own database, own address, own mail settings
