@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-31 — Database: a slow health check no longer restarts PostgreSQL
+
+- On live, PostgreSQL restarted itself twice at 15:17 UTC and pages failed for about 40 seconds. Most likely cause: a
+  health check timed out on a slow server, its leftover `pg_isready` ended with code 2, and PostgreSQL, being the
+  container's first process, took that for a crash of its own.
+  A test with a stalled database gave the same log line with the old settings and no restart with the new ones.
+- The postgres container now has an init process (`init: true`), and the health check may take 10 seconds instead of 3.
+- Release with `--infra` in a quiet hour. A normal release leaves the postgres container alone, so afterwards run
+  `HIKMAH_ENV=prod scripts/dc.sh up -d --no-deps postgres` on the server (a short interruption), then the smoke test.
+
 ## 2026-12-29 — News by email: everyone is asked, and every address has a label
 
 - Sign-up form: the optional checkbox is now the question "Would you like to hear about new courses?" with Yes or No.

@@ -140,6 +140,9 @@ services:
     networks: [data]
     image: postgres:17-bookworm
     restart: unless-stopped
+    # Without an init process PostgreSQL is PID 1 and inherits the pg_isready of a timed-out health check. Its exit
+    # code 2 then looks like a crashed server process, and PostgreSQL restarts itself (live, 2026-12-31).
+    init: true
     environment:
       POSTGRES_DB: ${DB_NAME:-moodle}
       POSTGRES_USER: ${DB_USER:-moodle}
@@ -150,7 +153,7 @@ services:
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
-      timeout: 3s
+      timeout: 10s # longer than the 3 s pg_isready waits by itself
       retries: 30
       start_period: 10s
     logging: *logging
